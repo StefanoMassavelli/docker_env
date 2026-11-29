@@ -1,0 +1,14 @@
+# DyCon v4 overlay (passed as --config by the dycon4 entry points when no --config is given).
+# Only keys that differ from dycon/config/dycon.yaml (+ the v4 section of dycon4/config/defaults.yaml).
+v4:
+  enabled: true            # build dycon4.agent.V4Agent instead of DyConAgent
+model:
+  n_roles: 5               # v4: 5 job types (harvest red / green / blue, intercept, scout) instead of 3 latent roles
+  q_read_psi: false        # v4: the Q-head reads no message; shared information reaches the action only through the plan
+  invader_psi: false       # v4: the invader report is part of the shared map (psi), not a separate option
+assumptions:
+  d_psi: 46                # v4: explicit psi = [own position 2; held colour one-hot 4; map 8 landmarks x 5] (no W_psi)
+loss:
+  use_balance: false       # v4: job types have a meaning; no pressure to spread them uniformly
+  lambda_div: 0.0          # v4: plan losses off (as in v2)
+  lambda_cap: 0.0

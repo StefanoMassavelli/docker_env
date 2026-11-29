@@ -1,0 +1,17 @@
+experiment:
+  name: smoke
+  methods: [copa, copa_without_vi, aqmix, aqmix_full]
+  seeds: [0]
+training:
+  total_steps: 2320
+  device: cuda
+  max_parallel: 2
+logging:
+  backend: tensorboard
+  wandb:
+    mode: offline
+evaluation:
+  episodes: 2
+  environments: [training_distribution, five_agents, six_agents]
+  gif:
+    episodes_per_run: 0

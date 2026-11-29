@@ -1,0 +1,42 @@
+# ==============================
+# Claude Code (da non caricare)
+# ==============================
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+
+# ==============================
+# Docker e variabili d'ambiente
+# ==============================
+.env
+*.env
+docker-compose.override.yml
+
+# ==============================
+# Python
+# ==============================
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# ==============================
+# Node (se presente)
+# ==============================
+node_modules/
+
+# ==============================
+# Editor e sistema operativo
+# ==============================
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ==============================
+# Log e file temporanei
+# ==============================
+*.log
+logs/
+tmp/

@@ -1,0 +1,27 @@
+# Local experiments and historical project (not part of the release).
+/results/
+# DyCon v4 / fair-baseline runs (checkpoints, evaluations; tens of GB), like /results/
+/results_v4/
+/logs/
+/src-2/
+/release/
+/archive/
+
+# Generated files.
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+wandb/
+.venv/
+venv/
+.DS_Store
+
+# Local credentials. The required public input copa/test.npy is intentionally retained.
+.env
+.env.*
+!.env.example
+.netrc
+

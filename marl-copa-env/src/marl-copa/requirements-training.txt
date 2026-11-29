@@ -1,0 +1,9 @@
+# Additional dependencies for the existing Python 3.8 Docker image.
+-r requirements-logging.txt
+cloudpickle==3.0.0
+tensorboard==2.13.0
+# Evaluation / GIF / comparison plots in the existing Docker image.
+PyYAML==6.0.1
+scipy==1.10.1
+matplotlib==3.7.5
+Pillow==10.2.0

@@ -1,0 +1,34 @@
+# Deliverable 1 of the DyCon brief: reproduce the COPA / A-QMIX numbers in the
+# original environment BEFORE touching DyCon. This uses the existing toolkit
+# (support/) and the unmodified COPA code (copa/) - no DyCon code is involved.
+#
+#   bash scripts/train.sh --config configs/reproduce_copa.yaml --output results/reproduce_copa
+#   bash scripts/evaluate.sh --experiment results/reproduce_copa
+#
+# Training: COPA's own mpe84 (2-4 agents). Evaluation: the training
+# distribution and the original fixed 5-agent test (copa/environment/mpe84_5.py,
+# attributes from copa/test.npy). Compare with the numbers of the baselines brief.
+experiment:
+  name: reproduce_copa
+  methods: [copa, aqmix]
+  seeds: [1001, 1003, 1005]   # same seed list as dycon/config/dycon.yaml
+
+training:
+  total_steps: 5000000
+  centralized_every: 4
+  base_batch_size: 256
+  rollout_envs: 8
+  max_parallel: 2
+  device: cuda
+  cuda_visible_devices: "0"
+  parameters: {}
+
+logging:
+  backend: tensorboard
+
+evaluation:
+  episodes: 500
+  seed: 9999
+  environments: [training_distribution, five_agents]
+  gif:
+    episodes_per_run: 0

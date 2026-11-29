@@ -1,0 +1,27 @@
+# DyCon v4 section, added to dycon/config/dycon.yaml at load time by dycon4/install.py (that file is not edited).
+# Every value here is a v4 assumption (user design, 2026-11-25); none is in the brief.
+v4:
+  enabled: false           # false = the plain DyCon agent (every v2 run loads with this); dycon4/config/v4.yaml sets true
+  c_in_encoder: false      # user 2026-11-25: characteristics c enter the PLAN only; the encoder gets zeros as c (true = ablation)
+  joiner_from_psi: false   # user 2026-11-25: a joiner starts its memory at h = 0 (true = v2's phi_w(sum_l w_l psi_l), a side channel)
+  share_map: true          # 2026-11-26 campaign: merge the maps received in each round (false = knockout: messages and psi still
+                           # sent, the plan still averaged, but each agent keeps only its own sightings; dycon4.evaluate --no_map_share)
+  job_explore: true        # v4.2 (2026-11-26): when acting with exploration eps, the own job is, with probability eps, drawn UNIFORMLY
+                           # among the available jobs (eps = the action-exploration schedule; evaluation eps = 0 -> argmax).
+                           # The noise comes from a seed carried in the state, so the learner replays the same jobs.
+  lambda_job: 0.1          # v4.2: weight of the value-guided job loss L_job = CE(softmax(V / beta), own plan row), with
+                           # V(t) = max_a Q_i([h; z; tau_t]) for the target of job t (flagged: not calibrated). 0 = off.
+  job_value_temp: 1.0      # v4.2: beta (reward units) of the critic's soft-best job target; small = argmax of V, large = uniform
+  baseline: none           # fair baselines (2026-11-27): none = DyCon v4; aq = A-QMIX network + carried GRU memory in the DyCon
+                           # learner (dycon4/aqmix_comm.py; TD only, no plan / consensus); the switches below select what it gets
+  aq_map: false            # aq: the own v4 map (remembered landmarks, predicted invader) as 8 extra observation tokens
+  aq_comm: false           # aq: v4's radio (K rounds): maps merged freshest-wins + one token per heard teammate
+  full_mask: false         # aq: observation tokens under the global mask M* (A-QMIX-full, an observability oracle)
+  ttl_resource: 60         # steps a remembered resource stays valid without a new sighting / report
+  ttl_invader: 30          # steps a remembered invader stays valid (its position is predicted meanwhile)
+  ttl_absent: 10           # steps an "absent" fact (resource taken, invader caught / at home) stays valid
+  age_scale: 10            # ages are divided by this in psi and in the features (age 10 steps -> 1.0)
+  invader_speed: 0.05      # sim units per step: the invader moves straight to home (mpe84 post_step); mode B: / L
+  breach_radius: 0.12      # sim units: a predicted invader this close to home is marked absent (mpe84 breach rule: home 0.08 + invader 0.03 + 0.01)
+  view_margin: 0.02        # mode A seen-empty rule: a remembered landmark within rho_o - margin that is not seen is gone
+  scout_radius: 0.7        # sim units: scouts guard evenly spaced points on this ring around home (mode B: / L)

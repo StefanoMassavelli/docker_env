@@ -1,0 +1,19 @@
+# DyCon v4 WITHOUT CONSENSUS (campaign 2026-11-26, arm tr_A_v4_eps0). Same as dycon4/config/v4.yaml plus the two
+# keys below. Messages, psi, the map merge and the proposals for every teammate stay; what is removed is the
+# AGREEMENT: no averaging of the plan copies (eps = 0) and no training pressure to agree (L_acc off). Each agent
+# then decodes its target from its own guesses of its teammates' jobs. Used with --config (replaces v4.yaml).
+v4:
+  enabled: true            # build dycon4.agent.V4Agent instead of DyConAgent
+model:
+  n_roles: 5               # v4: 5 job types (harvest red / green / blue, intercept, scout) instead of 3 latent roles
+  q_read_psi: false        # v4: the Q-head reads no message; shared information reaches the action only through the plan
+  invader_psi: false       # v4: the invader report is part of the shared map (psi), not a separate option
+assumptions:
+  d_psi: 46                # v4: explicit psi = [own position 2; held colour one-hot 4; map 8 landmarks x 5] (no W_psi)
+loss:
+  use_acc: false           # campaign arm: no agreement loss L_acc (JS between plan copies); v4: true
+  use_balance: false       # v4: job types have a meaning; no pressure to spread them uniformly
+  lambda_div: 0.0          # v4: plan losses off (as in v2)
+  lambda_cap: 0.0
+consensus:
+  eps: 0.0                 # campaign arm: no averaging of the plan copies (v4: 0.5)

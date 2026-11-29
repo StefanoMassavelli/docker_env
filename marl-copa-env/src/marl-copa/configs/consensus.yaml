@@ -1,0 +1,34 @@
+experiment:
+  name: consensus_marl
+  methods: [consensus]
+  seeds: [1000, 1001, 1003]
+
+training:
+  total_steps: 5000000
+  centralized_every: 4
+  base_batch_size: 256
+  rollout_envs: 8
+  max_parallel: 1
+  device: cuda
+  cuda_visible_devices: "0"
+  parameters:
+    comm_range: 0.5
+    consensus_rounds: 2
+    consensus_hidden_dim: 32
+
+logging:
+  backend: tensorboard
+  flush_secs: 10
+  wandb:
+    project: marl-copa
+    entity: null
+    mode: offline
+
+evaluation:
+  episodes: 50
+  seed: 9999
+  environments: [training_distribution, five_agents, six_agents]
+  gif:
+    episodes_per_run: 1
+    fps: 12
+

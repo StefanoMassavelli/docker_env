@@ -1,0 +1,30 @@
+experiment:
+  name: resource_collection
+  methods: [copa, copa_without_vi, aqmix, aqmix_full, consensus]
+  seeds: [1000, 1001, 1003]
+
+training:
+  total_steps: 5000000
+  centralized_every: 4
+  base_batch_size: 256
+  rollout_envs: 8
+  max_parallel: 2
+  device: cuda
+  cuda_visible_devices: "0"
+  parameters: {}             # ex: {lr: 0.0003, vi_lambda: 0.001}
+
+logging:
+  backend: tensorboard      # tensorboard / wandb / both
+  flush_secs: 10
+  wandb:
+    project: marl-copa
+    entity: null
+    mode: online
+
+evaluation:
+  episodes: 500
+  seed: 9999
+  environments: [training_distribution, five_agents, six_agents]
+  gif:
+    episodes_per_run: 1      # 0 if a GIF is not needed
+    fps: 12

@@ -1,0 +1,32 @@
+# Fair baseline (2026-11-27): A-QMIX-full + carried GRU + own v4 map.
+# Same paradigm as A-QMIX: one Q-network per agent, COPA's A-QMIX mixer, TD only (no plan, no consensus, no jobs).
+# Trained in the DyCon learner, which stores the carried state at the window start (stock A-QMIX cannot).
+# Used with --config (replaces dycon4/config/v4.yaml). Agent: dycon4/aqmix_comm.py.
+v4:
+  enabled: true            # dycon4 patches on (results_v4/, the agent factory)
+  baseline: aq             # build AQAgent (A-QMIX network) instead of the v4 agent
+  aq_map: true             # the own v4 map as 8 extra observation tokens
+  aq_comm: false           # v4's radio: maps merged over K rounds + one token per heard teammate
+  full_mask: true          # observation tokens under the global mask M* (A-QMIX-full)
+  job_explore: false       # v4 job exploration: not used (no jobs)
+  lambda_job: 0.0          # v4 job loss: not used (no jobs)
+model:
+  n_roles: 2               # dummy plan outputs for the learner's logging (no plan exists)
+  q_read_psi: false
+  invader_psi: false
+assumptions:
+  d_psi: 46                # the v4 psi = [position; held colour; map] sent by aq_comm
+consensus:
+  K: 0                     # radio rounds per step (nothing is sent)
+loss:
+  use_acc: false           # TD only (A-QMIX)
+  use_mi: false
+  use_coh: false
+  use_balance: false
+  use_target: false
+  lambda_div: 0.0
+  lambda_cap: 0.0
+training:
+  legacy: true             # no DyCon plan statistics / gradient ratios / plan guard
+reconnect:
+  mode: 'off'              # no steering of isolated agents (A-QMIX has none)

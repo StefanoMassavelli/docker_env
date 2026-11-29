@@ -1,0 +1,117 @@
+{
+  "status": "passed",
+  "development_unit_tests": 59,
+  "release_unit_tests": 35,
+  "original_upstream_files_verified": 76,
+  "release_runtime_files_verified": 46,
+  "omitted_generated_upstream_files": 30,
+  "original_models_and_results_preserved": true,
+  "published_candidate_excludes_legacy_code_and_experiments": true,
+  "source_algorithm_files_modified": false,
+  "control_comparison": {
+    "copa": {
+      "equal_scalar_points": 11,
+      "identical_final_models": [
+        "mac.th",
+        "mixer.th",
+        "coach.th",
+        "vi.th"
+      ]
+    },
+    "copa_without_vi": {
+      "equal_scalar_points": 8,
+      "identical_final_models": [
+        "mac.th",
+        "mixer.th",
+        "coach.th"
+      ]
+    },
+    "aqmix": {
+      "equal_scalar_points": 28,
+      "identical_final_models": [
+        "mac.th",
+        "mixer.th"
+      ]
+    },
+    "aqmix_full": {
+      "equal_scalar_points": 28,
+      "identical_final_models": [
+        "mac.th",
+        "mixer.th"
+      ]
+    }
+  },
+  "legacy_trajectory_and_event_metrics_identical": true,
+  "non_default_T8_training_and_evaluation_passed": true,
+  "integration": {
+    "training_and_logging": {
+      "equal_initial_and_final_model_tensors": true,
+      "equal_csv_all_points": true,
+      "real_wandb_history_matches_csv": true,
+      "tensorboard_matches_csv_float32_tolerance": true,
+      "metrics_per_copa_run": 11,
+      "methods": {
+        "copa": {
+          "updates": 3,
+          "scalars": 11,
+          "effective_batch_size": 512
+        },
+        "copa_without_vi": {
+          "updates": 3,
+          "scalars": 8,
+          "effective_batch_size": 512
+        },
+        "aqmix": {
+          "updates": 13,
+          "scalars": 28,
+          "effective_batch_size": 256
+        },
+        "aqmix_full": {
+          "updates": 13,
+          "scalars": 28,
+          "effective_batch_size": 256
+        }
+      }
+    },
+    "completed_runs_skipped_without_changes": true,
+    "interrupt_and_lock": {
+      "second_scheduler_rejected": true,
+      "interrupted_exit_code": 130,
+      "queued_jobs_not_started": true,
+      "incomplete_run_preserved": true
+    },
+    "evaluation": {
+      "episodes": 24,
+      "methods": 4,
+      "environments": 3,
+      "gif_episodes": 4,
+      "gif_frames_each": 146,
+      "all_frames_decoded": true,
+      "reward_and_inventory_verified": true,
+      "gif_and_no_gif_trajectories_and_metrics_identical": true
+    },
+    "plots_from_all_backends": true,
+    "legacy": "Skipped: legacy experiment not supplied/present",
+    "cuda_smoke": {
+      "device": "cuda",
+      "steps": 2320,
+      "updates": 3,
+      "scalars": 11,
+      "real_wandb_and_tensorboard_match_csv": true,
+      "pytorch": "1.13.1+cu117",
+      "cuda": "11.7"
+    }
+  },
+  "credential_finding": {
+    "location": "src-2 (excluded)",
+    "matches": 24,
+    "values_reported": false,
+    "validity_checked": false
+  },
+  "limitations": [
+    "Existing Docker only; fresh Docker rebuild not tested",
+    "W&B offline SDK tested; online account access not tested",
+    "Short learning validation is not a full paper performance replication",
+    "Secret pattern scanning is not a universal detector"
+  ]
+}

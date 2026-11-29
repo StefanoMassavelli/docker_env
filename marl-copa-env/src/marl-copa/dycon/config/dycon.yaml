@@ -1,0 +1,377 @@
+# =============================================================================
+# DyCon (Dynamic Consensus) - complete configuration.
+#
+# Rule (from the project brief): every value fixed by the brief is used exactly
+# as given in the sections below. Every value NOT fixed by the brief lives in
+# the `assumptions:` block at the end, carries a one-line comment, is printed
+# at the start of every run, and may be tuned on the Val set only (never on a
+# test set). No numeric constant used by the method is hard-coded in Python.
+#
+# Units: positions are simulator units unless stated otherwise. The arena side
+# in simulator units is assumptions.L_sim; one simulator unit therefore equals
+# env.L_metres / assumptions.L_sim metres.
+# =============================================================================
+
+method: dycon              # dycon | aqmix | aqmix_full | copa | copa_without_vi
+seed: 1001                 # training seed of this run (CLI --seed)
+seeds: [1001, 1003, 1005, 1007, 1009]  # user 2026-11-25 (v2): 5 seeds (brief: 5; 3 until 2026-11-24); same list for every method,
+                                        # trained in parallel by run_seeds (assumptions.max_parallel_runs at a time; 6 DyCon runs = OOM)
+device: cuda               # cuda | cpu
+tag: null                  # REQUIRED on the command line (--tag TAG): results go to results/<TAG>/; an existing TAG is refused
+
+# -----------------------------------------------------------------------------
+# Environment (COPA resource-collection task, ICCO geometry)
+# -----------------------------------------------------------------------------
+env:
+  L_metres: 6.5            # brief: map side L = 6.5 m
+  rho_o_frac: 0.1          # brief: observation radius rho_o = 0.1 L (mode A). CLI --obs-radius (fraction of L, or inf = no masking; all methods)
+  r_c_frac: 0.4            # brief: nominal communication radius r_c = 0.4 L (CLI --r_c)
+  max_steps: 145           # brief: 145 steps / episode
+  n_slots: 6               # agent slots in the world (largest team in any set: 6, Dvar)
+  n_actions: 5             # brief: 5 actions (MPE: no-op/decelerate, -x, +x, -y, +y)
+  n_t_train: [3, 5]        # user choice (brief: [2, 4]): fixed team per training episode, n drawn from 3..5
+  event_episode_prob: 0.0  # user choice (brief: 0.5): no joins/leaves during training episodes
+  event_interval: [8, 12]  # brief: one composition event every nu ~ U(8, 12) steps (a set may override: event_interval: slow | [lo, hi])
+  min_lifetime: null       # optional: an agent is never removed before it has been present this many steps (null = no limit; a set may override)
+  train_c_values: [0.1, 0.5, 0.9]      # brief: training efficiencies per resource type
+  train_speed_values: [0.3, 0.5, 0.7]  # brief: training speeds
+  test_c_range: [0.1, 0.9]             # brief: test efficiencies ~ U[0.1, 0.9]
+  test_speed_range: [0.2, 0.8]         # brief: test speeds ~ U[0.2, 0.8]
+
+# -----------------------------------------------------------------------------
+# Radio channel (training values; stress tests override them in evaluate.py)
+# -----------------------------------------------------------------------------
+channel:
+  p_loss_range: [0.0, 0.3]   # brief: per-episode message-loss prob p ~ U(0, 0.3)
+  delay_values: [0, 1, 2]    # brief: per-episode delay d in {0, 1, 2} steps
+  bytes_per_float: 4         # user: M7 = 4*K*sum_i(1 + d_c + d_psi + m*|S_i|) bytes
+
+# -----------------------------------------------------------------------------
+# Observation modes
+# -----------------------------------------------------------------------------
+obs:
+  mode: A                    # A = omnidirectional radius rho_o (nominal), B = onboard sensing (CLI --obs-mode B)
+  fov_deg: 120               # brief: field of view phi = 120 deg (mode B cone aperture)
+  fov_range_m: null          # user: mode-B cone length in metres; null = EQUAL AREA with the disc of radius assumptions.modeB_equal_area_radius_frac * L (COPA's 0.1 L: A = pi*0.65^2 = 1.327 m^2), range = sqrt(2A / fov_rad): 120 deg -> 1.126 m, 90 -> 1.300, 60 -> 1.592, 30 -> 2.251 (CLI --cone-range / --fov-range-m overrides). Was 1.13 m until 2026-11-19 (2 m until 2026-11-18)
+  perception_delay_values: [1, 2]   # user: mode-B perception delay of 1-2 steps, resampled per episode
+  # Mode B sensor NOISE IS ALWAYS ON (user decision; there is no flag to switch it off): every episode uses
+  # the detection probability p_d, the position noise sigma and the perception delay stored in its
+  # scenario (drawn from assumptions.modeB_p_d_range / modeB_sigma_frac_range / perception_delay_values),
+  # plus tracks kept modeB_track_ttl steps. The keys below only REPLACE those per-episode draws by one
+  # fixed value for every episode (CLI --p-d / --sigma / --perception-delay); null = per-episode draw.
+  p_d: null                  # user stub: fixed detection probability in (0, 1] (CLI --p-d)
+  sigma_m: null              # user stub: fixed position-noise std in metres (CLI --sigma)
+  perception_delay: null     # user stub: fixed perception delay in steps (CLI --perception-delay)
+  fov_noise_deg: 0           # user stub: heading / aperture noise (deg); documented, NOT implemented (must be 0; CLI --fov-noise)
+  # --ego (mode B only): the cone detection is unchanged, but every perceived position is converted into
+  # the common global frame with the agent's OWN pose: p_j = p_i + R(theta_i) r_ij. ASSUMES THE ROBOT'S POSE
+  # IS KNOWN IN A COMMON FRAME (motion capture on its own pose, or a shared onboard localisation).
+  ego: false                 # user: mode-B features in global coordinates (CLI --ego); no effect in mode A
+  pose_sigma_m: 0            # user stub: std of the position noise (m) of the pose used in the ego conversion only (CLI --pose-sigma)
+  heading_sigma_deg: 0       # user stub: std of the heading noise (deg) of the pose used in the ego conversion only (CLI --heading-sigma)
+
+# -----------------------------------------------------------------------------
+# Networks
+# -----------------------------------------------------------------------------
+model:
+  n_roles: 3                 # brief: m = 3 roles (collect, defend, deliver)
+  hidden: 128                # brief: hidden 128 (encoder, GRU, MLPs)
+  n_head: 4                  # brief: n_head = 4 (MHA encoder and consensus attention)
+  agent_id_embed: false      # user option (not in the brief; CLI --agent-id-embed): learned embedding of the slot id added to the
+                             # proposal head g_theta (id of row j) and to f_loc (own id); breaks the symmetry between similar agents
+  q_read_psi: true           # user option (not in the brief; ON by default since 2026-11-21, user; CLI --no-q-read-psi = off): the Q-head also reads the (c_l, psi_l) of the
+                             # messages received this step (attention from h_i over the heard senders; dycon/modules/inbox_read.py), so a
+                             # teammate's observation summary can reach actions directly, not only through the plan. Nothing new is sent
+                             # (M7 unchanged); no memory (not fed to the GRU). false = brief Q-head exactly. Runs saved without the key
+                             # were trained without it and are reloaded with false (dycon.config.load_run_config)
+  invader_psi: false         # user option (2026-11-23; CLI --invader-psi, on in scripts/dycon_train_OPM.sh): psi = [W_psi e (d_psi); invader
+                             # report (seen, x, y, age / assumptions.invader_age_scale)] in the mode's common frame (mode A global, mode B
+                             # needs --ego). The report is the agent's own sighting, else the freshest one received this step (relayed
+                             # round by round, age + message delay); no memory across steps. The Q-head also reads it (bias-free term
+                             # W_inv [seen; position - own position; age]). M7 counts the 4 extra numbers. Runs saved without the key
+                             # load with false
+
+# -----------------------------------------------------------------------------
+# Consensus
+# -----------------------------------------------------------------------------
+consensus:
+  K: 3                       # brief: nominal K = 3 rounds (CLI --K; K = 0 disables the rounds)
+  alpha: 0.7                 # brief: alpha = 0.7 (memory of the previous plan)
+  eps: 0.5                   # brief: eps = 0.5 (consensus step size)
+  tau_exp: 3                 # brief: a row expires after 3 steps without messages
+  T_r_start: 1.0             # brief: role temperature annealed 1.0 -> 0.3 during training
+  T_r_end: 0.3               # brief: final value, kept fixed at execution
+  agreement_js: 0.05         # brief: agreement = JS < 0.05 after an event (metric M5)
+
+# -----------------------------------------------------------------------------
+# Loss  L = L_TD + lambda_a L_acc + lambda_m L_MI + lambda_c L_coh
+# -----------------------------------------------------------------------------
+loss:
+  use_acc: true              # CLI --no_acc
+  use_mi: true               # CLI --no_mi
+  use_coh: true              # CLI --no_coh
+  lambda_a: 0.01             # brief: start value
+  lambda_m: 0.001            # brief: start value
+  lambda_c: 0.01             # brief: start value
+  mi_window: 4               # brief: future window T = 4 (also the replay window length - 1)
+  eta_H: 0.1                 # brief: entropy weight of L_MI
+  coh_off_steps: 4           # brief: L_coh switched off for W = 4 steps after a composition event
+  # Diagnostic target head (user request; NOT part of the brief, flagged). A small MLP on
+  # stop-gradient [h_i; z_i; c_i] predicts the colour agent i goes for ({red, green, blue, none}).
+  # Its gradient never reaches the policy, the plan or the mixer; it is not sent in messages.
+  use_target: true           # CLI --no_target
+  lambda_t: 0.01             # flagged assumption: weight of L_target = CE(head, label)
+  target_window: 4           # flagged: label window W = 4 steps (must equal mi_window, the replay window)
+  # Team role balance (user request; NOT part of the brief, flagged). L_bal = -H(mean_i z_i) over the active
+  # agents of a window: completes L_MI into H(role) - H(role | traj), so roles spread across the team.
+  # Weight: assumptions.role_balance_lambda. Default ON (user choice); CLI --no_role_balance.
+  use_balance: true
+  # Plan agreement margin and role complementarity (user request 2026-11-19; NOT in the brief). DyCon only.
+  # 2026-11-21 to 2026-11-24 (user) L_div / L_cap were ON by default, gated on the invader, with calibrated weights.
+  # Since 2026-11-25 (user, v2) they are OFF by default: in the ablation the arm without them (tr_A_abl_noplan) was the best
+  # and the only one with informative plans (role entropy 0.23-0.39; with them the rows stay uniform, ln 3).
+  acc_margin: 0.0            # CLI --acc-margin: L_acc = mean max(0, JS(P_i[j] || P_k[j]) - delta); 0 = brief L_acc (exact)
+  div_form: sharp            # CLI --div-form sharp | hinge. sharp (default, v2 2026-11-21) = L_div / L_cap on straight-through
+                             # one-hot rows (argmax forward, softmax gradient backward): a flat row cannot evade the penalty.
+                             # hinge = v1 (soft rows, tau = 1/m: uniform rows are free)
+  lambda_div: 0.0            # CLI --lambda-div: weight of L_div = mean_{i, j != l} max(0, <R_i[j], R_i[l]> - tau) (own copy, after K rounds);
+                             # 0 = off (default since 2026-11-25, user, v2); null = calibrated default of the observation mode
+                             # (assumptions.lambda_div_A / _B; on the CLI pass the value, e.g. --lambda-div 0.087)
+  div_tau: null              # CLI --div-tau: tau of L_div; null = 0 for sharp (no dead zone), 1 / m for hinge (v1 exactly)
+  div_temp: null             # CLI --div-temp: sharp form only; the backward (soft) part uses softmax(L / div_temp) instead of
+                             # P = softmax(L / T_r). null = P (same argmax, so the forward value never changes)
+  lambda_cap: 0.0            # CLI --lambda-cap: weight of L_cap = mean_i sum_r max(0, s_r - ceil(cap_max_frac * n_i))^2, s_r = sum_j R_i[j, r];
+                             # 0 = off (default since 2026-11-25, user, v2); null = calibrated default of the observation mode
+                             # (assumptions.lambda_cap_A / _B; on the CLI pass the value, e.g. --lambda-cap 0.024)
+  lambda_ent: 0.0            # CLI --lambda-ent: weight of L_ent = mean row entropy H(P_i[j]) / ln m (held rows, gated, warmed up).
+                             # 0 = off (user, first test); null = calibrated default (assumptions.lambda_ent_A / _B)
+  cap_max_frac: 0.5          # CLI --cap-max-frac: same upper bound for every latent role (permutation-invariant; no minimum)
+  div_gate: invader          # CLI --div-gate none | invader: invader (default since 2026-11-21) = L_div, L_cap and L_ent only at steps with an
+                             # active invader (global state, inside the loss only: CTDE); none = every step
+  div_warmup_frac: 0.25      # CLI --div-warmup-frac: lambda_div, lambda_cap and lambda_ent ramp 0 -> value over this fraction of training.total_steps
+  coh_reset_on_events: true  # CLI --coh-reset-on-events / --no-coh-reset-on-events: L_coh = 0 for an agent at the step its held resource
+                             # changed (pick-up / delivery). Default ON since 2026-11-21 (user)
+  grid:                      # brief: 12 combos, 1 seed, 1M steps, selected on Val
+    lambda_a: [0.001, 0.01, 0.1]
+    lambda_m: [0.0001, 0.001]
+    lambda_c: [0.001, 0.01]
+    total_steps: 1000000
+
+# -----------------------------------------------------------------------------
+# Training protocol (brief)
+# -----------------------------------------------------------------------------
+training:
+  total_steps: 7500000       # user (2026-11-21): 7.5M environment steps (brief: 5M); epsilon / T_r / warm-up end here unless --freeze-schedules-at
+  n_envs: 8                  # brief: 8 parallel envs
+  eps_start: 1.0             # brief: eps-greedy 1.0 -> 0.05, exponential
+  eps_end: 0.05
+  lr: 0.0003                 # brief: RMSprop lr 3e-4
+  rms_alpha: 0.99            # brief
+  rms_eps: 0.00001           # brief
+  batch_size: 256            # brief
+  buffer_size: 100000        # brief: 1e5 windows
+  gamma: 0.99                # brief
+  grad_clip: 10              # brief
+  target_update: 200         # brief: target update every 200 updates
+  checkpoint_every: 100000   # brief: checkpoint every 100k steps (+ Val evaluation); CLI --checkpoint-every
+  freeze_schedules_at: null  # user option (CLI --freeze-schedules-at S): epsilon, T_r and the loss warm-up reach their final values at S and
+                             # stay there (a run up to S is identical to an S-step run). null = schedules end at total_steps (brief)
+  eval_every: null           # user option (CLI --eval-every N): periodic evaluation of the current policy every N steps, same procedure as
+                             # final_eval.sh on the first assumptions.periodic_eval_n scenarios of assumptions.periodic_eval_set
+  train_only: false          # user option (CLI --train-only): no Val process, no live/ snapshots, no dashboard GIFs (speed); checkpoints are
+                             # still saved, but no best_val/ exists (evaluate with final_eval --ckpt last). The launcher terminal shows CPU usage
+  legacy: false              # user option (CLI --legacy; scripts/dycon_train_old.sh, 2026-11-22): the old DyCon training. Forces the plan
+                             # losses off (lambda_div / cap / ent 0, gate none), coherence reset off, psi read off, acc margin 0, no id
+                             # embedding, and skips every plan term / role statistic / gradient ratio / plan guard added since 2026-11-19
+                             # (not computed at all). Steps and mode-B cone follow the normal defaults (7.5M, 1.13 m)
+
+# -----------------------------------------------------------------------------
+# Values inherited unchanged from the COPA code base (copa/config/default.yaml).
+# They are not part of the DyCon brief; they are kept identical to COPA so the
+# comparison with the baselines is fair. Flagged here for transparency.
+# -----------------------------------------------------------------------------
+inherited_from_copa:
+  update_every: 100          # one learner update every 100 environment steps (all envs together)
+  mixer_hidden_dim: 128      # A-QMIX hypernetwork hidden size
+  mixer_embed_dim: 128       # A-QMIX mixing embedding size
+  coach_hidden_dim: 128      # COPA strategy size (baselines; also the A-QMIX hypernet encoder size)
+  centralized_every: 4       # COPA coach period (baselines)
+  vi_lambda: 0.001           # COPA VI weight (baselines)
+  imaginary_lambda: 0.5      # COPA default (unused by the methods here)
+  agent_start_radius: 0.12   # agents start evenly spaced on a circle of this radius around home
+
+# -----------------------------------------------------------------------------
+# Evaluation
+# -----------------------------------------------------------------------------
+evaluation:
+  val_set: val35             # checkpoint selection (never reporting); matches the training distribution (fixed team 3-5)
+  report_sets: [S3, S4, S5, D3to5, D5to3, Dvar]   # the only sets used for reported results
+  n_envs: 8                  # parallel environments while evaluating
+
+# -----------------------------------------------------------------------------
+# Scenario sets: generated ONCE (python -m dycon.generate_scenarios), stored in
+# dycon/scenarios/<name>.json with a MANIFEST.json of SHA-256 hashes, never
+# regenerated. Every method/seed/ablation reads the same files.
+#   start_n      : team size at step 0 (list = sampled uniformly)
+#   n_range      : team size is kept inside this range
+#   events       : none | join | leave | mixed
+#   event_prob   : probability that an episode has events
+#   chars        : train | test  (characteristic distribution, see env:)
+# -----------------------------------------------------------------------------
+scenario_sets:
+  val:   {size: 200,  generation_seed: 7100001, start_n: [2, 3, 4], n_range: [2, 4], events: mixed, event_prob: 0.5, chars: train}   # brief's original Val (kept, no longer used for selection)
+  val35: {size: 200,  generation_seed: 7100035, start_n: [3, 4, 5], n_range: [3, 5], events: none,  event_prob: 0.0, chars: train}   # Val of the current training distribution
+  S3:    {size: 1000, generation_seed: 7200003, start_n: [3],       n_range: [3, 3], events: none,  event_prob: 0.0, chars: test}
+  S4:    {size: 1000, generation_seed: 7200004, start_n: [4],       n_range: [4, 4], events: none,  event_prob: 0.0, chars: test}
+  S5:    {size: 1000, generation_seed: 7200005, start_n: [5],       n_range: [5, 5], events: none,  event_prob: 0.0, chars: test}
+  D3to5: {size: 1000, generation_seed: 7300035, start_n: [3],       n_range: [3, 5], events: join,  event_prob: 1.0, chars: test}
+  D5to3: {size: 1000, generation_seed: 7300053, start_n: [5],       n_range: [3, 5], events: leave, event_prob: 1.0, chars: test}
+  Dvar:  {size: 1000, generation_seed: 7300099, start_n: [4],       n_range: [2, 6], events: mixed, event_prob: 1.0, chars: test}
+  # Slow-event variants (task 4): same definitions, events every nu ~ assumptions.slow_event_interval. NEW sets;
+  # the approved ones above are untouched. Shown as D3->5-slow, D5->3-slow, Dvar-slow.
+  D3to5_slow: {size: 1000, generation_seed: 7300135, start_n: [3], n_range: [3, 5], events: join,  event_prob: 1.0, chars: test, event_interval: slow}
+  D5to3_slow: {size: 1000, generation_seed: 7300153, start_n: [5], n_range: [3, 5], events: leave, event_prob: 1.0, chars: test, event_interval: slow}
+  Dvar_slow:  {size: 1000, generation_seed: 7300199, start_n: [4], n_range: [2, 6], events: mixed, event_prob: 1.0, chars: test, event_interval: slow}
+# Training episodes are drawn online from the same sampler with this spec.
+# User choice: a fixed team per episode, team size drawn uniformly from 3, 4, 5 (no joins/leaves while training).
+train_scenarios: {start_n: [3, 4, 5], n_range: [3, 5], events: none, event_prob: 0.0, chars: train}
+
+# -----------------------------------------------------------------------------
+# Live dashboard (python -m dycon.dashboard). Visualisation only: it never
+# influences training. The GIF episodes are NOT taken from the stored test
+# sets (those are for reported results only): every GIF is a NEW random
+# episode drawn from `render_seed` + a counter with the spec of its view.
+# Rendering runs in separate low-priority CPU processes and never blocks training.
+# -----------------------------------------------------------------------------
+dashboard:
+  port: 8088
+  render_seed: 7900001            # disjoint from training and scenario-set seeds
+  render_workers: 2               # background render processes (niced, 1 CPU thread each)
+  live_snapshot_every_s: 15       # training saves its current policy to <run>/live/ this often
+  length_schedule: true           # GIF episodes last T(step of the weights) (assumptions.length_T0 -> length_Tmax); CLI --fixed_length = 145
+  fps: 12
+  max_points: 600                 # curve points sent to the browser per run
+  views:                          # the three GIF cards (order = order on the page)
+    train:   {title: "Training-like (3-5, fixed)", n_slots: 6, start_n: [3, 4, 5], n_range: [3, 5], events: none,  event_prob: 0.0, chars: train}
+    large:   {title: "Large team (6-8)",           n_slots: 8, start_n: [6, 7, 8], n_range: [6, 8], events: none,  event_prob: 0.0, chars: train}
+    dynamic: {title: "Dynamic team (3-5)",         n_slots: 6, start_n: [3, 4, 5], n_range: [3, 5], events: mixed, event_prob: 1.0, chars: train}
+
+# -----------------------------------------------------------------------------
+# Reconnection behaviour of isolated agents (dycon/reconnect.py). User choice
+# (2026-11-17): feature ON by default with the `rule` option, although the
+# isolation diagnosis (docs/diagnosis_isolation.md) did not confirm the
+# hypothesis. Its values are in `assumptions:` (reconnect_*, tau_iso).
+# Baselines B2/B3 have no reconnection: comparisons must say so.
+# -----------------------------------------------------------------------------
+# Strategy matrix (dycon/strategy.py): at every checkpoint, replay ONE fixed val35 scenario and store
+# every agent's plan copy per step (dashboard page /strategy). CLI --strategy_matrix. Default OFF.
+strategy_matrix: false
+
+# Episode-length curriculum for TRAINING (task 5): T(step) = clip(T0 + (Tmax - T0) * step / total_steps, T0, Tmax)
+# with assumptions.length_T0 / length_Tmax. CLI --length_curriculum. Default OFF. Val selection and every
+# reported test always use the fixed 145-step protocol (env.max_steps). If it is used for reported results it
+# must be applied identically to B2, B3, B4, B5 and DyCon (all share dycon.train).
+length_curriculum: false
+
+# Fast math (user choice, default ON; CLI --no_fast): TF32 matmuls / cuDNN and a CUDA-graph capture of the
+# rollout step. Statistically equivalent but NOT bit-identical to fast: false. For reported comparisons use
+# the same setting for B2..B5 and DyCon (all share dycon.train).
+fast: true
+
+reconnect:
+  mode: rule                 # off | obs | shaping | rule (CLI --reconnect). rule: steer to home after tau_iso silent steps
+
+# -----------------------------------------------------------------------------
+# Behavioural readout (dycon/readout.py). Rule-based, from positions only; used for
+# diagnostics, naming the latent roles and rendering. Never enters the reward or
+# the policy. All values are flagged assumptions (user request, not in the brief).
+# -----------------------------------------------------------------------------
+readout:
+  cos_min: 0.5               # "heading towards": cos(velocity, direction to target) > 0.5
+  visibility: rho_o          # committed colour only among resources within the observation radius rho_o
+  label_rule: min_distance   # target label without a collect event: colour whose nearest free resource gets closest in W steps
+  role_names_decay: 0.98     # training: per-iteration decay of the latent-role x behaviour confusion matrix (live naming)
+  min_purity: 0.5            # role names below this matching purity are shown as "role k (~name)"
+
+# =============================================================================
+# ASSUMPTIONS - not fixed by the brief. Printed at the start of every run.
+# Tune on Val only (1 seed, 1M steps, together with the coefficient grid).
+# =============================================================================
+assumptions:
+  L_sim: 2.0                     # arena side in sim units ([-1,1]^2 of mpe84); makes rho_o = 0.2 = COPA observable_range
+  eps_loc: 0.5                   # weight of the local term f_loc(e_i) in the consensus update (same order as eps)
+  d_psi: 8                       # size of the observation embedding psi sent in each message (small: radio budget)
+  q_read_dim: 32                 # --q-read-psi (user, 2026-11-21): size of the read context (split over model.n_head heads)
+  invader_age_scale: 10          # --invader-psi (user, 2026-11-23): report age fed as age / 10 (steps); mode-B tracks last <= 5 steps + delay
+  T_r_schedule: linear           # linear | exponential anneal of T_r over total_steps
+  modeB_p_d_range: [0.7, 1.0]    # mode-B detection probability, resampled per episode (to be set from sensor data)
+  modeB_sigma_frac_range: [0.0, 0.05]   # mode-B position noise std as a fraction of L, resampled per episode
+  modeB_track_ttl: 5             # mode-B: a track is kept this many steps after its last detection ("age" feature)
+  modeB_q: status                # mode-B q feature: agent carrying flag / invader alive / 1 for home & resources
+  modeB_heading_min_speed: 0.05  # mode-B heading = velocity direction; kept while speed <= this (sim units/s, ~0.16 m/s; max speeds 0.3-0.7)
+  dvar_add_prob: 0.5             # mixed events: add or remove 50/50, forced add at n_min and remove at n_max
+  leave_choice: uniform          # the leaving agent is chosen uniformly among the active ones
+  join_slot: least_recently_freed   # slot (= id) given to a joiner; never-used slots first, lowest index first
+  join_position_box: 0.95        # joiner placed uniformly in [-box, box]^2
+  row_expiry: relay_age          # rows carry an age; relays forward age+1; row dropped when age > tau_exp
+  age_bytes_per_row: 1           # extra bytes per row for the relayed age (reported separately in M7)
+  adopt_rule: weighted_average   # a row first heard through a relay is initialised to the attention average of the received copies
+  consensus_query: e_i           # attention query = local encoding e_i; key = [c_l; psi_l] of the sender
+  message_age_increment: 1       # receiver adds 1 to a relayed age (one hop), independent of the channel delay
+  link_check: receive_time       # range r_c is checked at receive time; the sender must have been alive at send time
+  role_input: soft               # Q-head input z_i = P_i[i,:] (soft); L_MI uses a straight-through Gumbel sample of row i
+  tau_iso: 3                     # reconnect rule: an agent that received no message for MORE than this many steps is isolated
+  reconnect_blend: 0.5           # reconnect rule: q_a += blend * (max q - min q) * cos(move a, direction to rally point)
+  reconnect_rally_point: home    # reconnect rule: static rally point (user choice: the centre, not a moving teammate)
+  reconnect_ghost_decay: 0.9     # reconnect obs: weight of the ghost-teammate token = decay ** (steps since last seen)
+  slow_event_interval: [25, 40]  # slow-event sets (D3to5_slow, D5to3_slow, Dvar_slow): one event every nu ~ U(25, 40) steps
+  length_T0: 60                  # episode-length schedule (dashboard GIFs; training only with --length_curriculum): length at step 0
+  length_Tmax: 300               # episode-length schedule: length at the end of training (T grows linearly in between)
+  display_timezone: Asia/Tokyo   # run_meta.json local start / end times use $TZ if set, else this IANA zone (user's machine)
+  strategy_scenario: 0           # strategy matrix: index of the fixed val35 scenario replayed at every checkpoint
+  reconnect_shaping_weight: 0.1  # reconnect shaping: weight w of F = w (gamma Phi(s') - Phi(s)), Phi = -mean nearest-teammate distance
+  role_balance_lambda: 0.01      # weight of the team role balance L_bal = -H(mean role) (same order as lambda_a, lambda_c)
+  mi_posterior: mha_gru          # q(role | own trajectory t+1..t+T): COPA-style MHA encoder + GRU over the window
+  role_conflict: copy_argmax     # M3: connected pairs whose argmax role for a shared row differs
+  recovery_window: 10            # M6: steps of the rolling reward rate used before/after an event
+  recovery_rule: rolling_reward  # M6: steps after an event until the rolling reward rate is back to its pre-event level
+  copa_batch_adjustment: true    # COPA baselines keep their own batch rule batch*8/centralized_every (as in copa/config)
+  copa_m7: coach_downlink        # M7 for COPA = coach broadcasts n_t*(1+dz) floats every centralized_every steps
+  val_metric: M1                 # checkpoint selection on Val: mean episodic reward
+  eval_episodes: 1000            # final evaluation (dycon.evaluate --run): stored scenarios per seed (the whole frozen set)
+  eval_bootstrap_resamples: 10000   # final evaluation: bootstrap resamples for the 95 % CI of each mean
+  eval_bootstrap_seed: 0         # final evaluation: fixed bootstrap RNG seed, so the CI is reproducible
+  eval_hist_bins: 30             # final evaluation: histogram bins (integer counts get one bar per value)
+  final_eval_gif_set: S5         # user: final_eval.sh renders the evaluated policy (results/<TAG>/dashboard/<method>_seed<N>/best_policy.gif) on this stored set ...
+  final_eval_gif_index: 0        # user: ... scenario number (S5 #0: 5 agents, 145 steps; same episode for every seed / run; visual only, never selects a checkpoint)
+  modeB_equal_area_radius_frac: 0.1   # mode-B default cone (fov_range_m: null) has the area of a disc of this radius (fraction of L): COPA's rho_o = 0.1 L; does NOT follow --obs-radius
+  periodic_eval_set: S5          # user: periodic evaluation (--eval-every, dycon.periodic_eval) uses this stored set ... (monitoring only; never selects a checkpoint)
+  periodic_eval_n: 200           # user: ... its first N scenarios (fixed, the same at every evaluation point); CLI --eval-n (smoke tests)
+  max_parallel_runs: 5           # user 2026-11-25: dycon.run_seeds runs at most this many trainings at once (CLI --max_parallel); 5 DyCon fit, 6 = OOM
+  agent_id_slots: 16             # --agent-id-embed: embedding table size (must be >= every n_slots used, incl. dashboard views)
+  agent_id_dim: 8                # --agent-id-embed: embedding size
+  # Default weights of L_div / L_cap / L_ent (used when loss.lambda_div / lambda_cap / lambda_ent are null), one per observation
+  # mode (user, 2026-11-21; plan losses v2, sharp form). Calibrated on the FIRST 100k steps of 3-seed runs with every plan
+  # term logged but off (sharp, gate invader; means of the logged values): lambda = target * |L_TD| / L_term, targets
+  # (user) 7.5 % of |L_TD| for L_div, 3.75 % (half of it) for L_cap, 4 % for L_ent. Measured means:
+  #   A:      |L_TD| 0.761  L_div 0.655  L_cap 1.215  L_ent 0.999 (rows still near uniform at init: H / ln m 0.999)
+  #   B+ego:  |L_TD| 0.833  L_div 0.621  L_cap 1.089  L_ent 0.999
+  # Plan-head GRADIENT per unit weight over the same steps (median ||grad L_term|| / ||grad L_TD||): A div 281, cap 1550,
+  # ent 17; B+ego div 1230, cap 6660, ent 89, i.e. these value-calibrated weights give gradient ratios far above 1
+  # (see the *_grad_frac_td logs and dycon.plan_ratios).
+  lambda_div_A: 0.087
+  lambda_cap_A: 0.024
+  lambda_ent_A: 0.031            # used only with --lambda-ent null (the default lambda_ent is 0: off)
+  lambda_div_B: 0.10             # mode B (with or without --ego; measured on B+ego)
+  lambda_cap_B: 0.029
+  lambda_ent_B: 0.033
+  # v1 (hinge form, superseded the same day): A 0.82 / 0.23, B 2.25 / 1.25 from the end of the warm-up of the losses-off runs;
+  # its check run (gate on) found the plans collapsing to uniform rows (role entropy -> ln 3, lambda_div * L_div ~0.03 % of L_TD).
+  # Plan guard and calibration drift (user, 2026-11-21; logging / warnings only, no effect on training):
+  plan_entropy_warn: 0.9         # warn when plan_entropy_frac (mean row H / ln m) stays above this, counted from the end of the warm-up ...
+  plan_entropy_window: 100000    # ... for more than this many consecutive environment steps
+  div_min_frac: 0.01             # after the warm-up: warn once when lambda_div * L_div < this fraction of |L_TD| (running mean)
+  grad_frac_every: 100           # gradient-norm ratios *_grad_frac_td computed every N updates (extra backward passes)
+  drift_min_frac: 0.01           # drift check at 1M steps and at the end: an active term outside [min, max] of |L_TD| is flagged
+  drift_max_frac: 0.30
+  eval_method_labels: {dycon: DyCon, aqmix: A-QMIX, aqmix_full: A-QMIX-full, copa: COPA, copa_without_vi: COPA w/o VI}   # evaluation dashboard: display name per method (edit to B0..B5 names)

@@ -1,0 +1,8 @@
+# The build needs dependency definitions, not source code or experiment data.
+**
+!docker/
+!docker/Dockerfile
+!src/
+!src/marl-copa/
+!src/marl-copa/requirements-training.txt
+!src/marl-copa/requirements-logging.txt

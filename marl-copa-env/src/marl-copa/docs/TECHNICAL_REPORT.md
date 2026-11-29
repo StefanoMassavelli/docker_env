@@ -1,0 +1,1017 @@
+# DyCon vs COPA vs A-QMIX: technical report
+
+*State of the project on 2026-11-24. Every formula is taken from the code (file and function given). Every number
+is recomputed from `results/` at the time of writing. Paths are relative to `src/marl-copa/`.*
+
+---
+
+## 0. Summary
+
+**Task.** A team of 3–5 robots (up to 6 in the dynamic sets) shares a 6.5 m × 6.5 m arena. They collect coloured
+resources, carry them home, and intercept an invader that walks towards home. Each robot has its own skill per
+colour and its own speed. The team reward is COPA's, unchanged (§2).
+
+**Methods compared.** All of them are trained centrally (CTDE) with the same monotonic A-QMIX mixer, which
+sees the global state during training only.
+
+| Method | What an agent knows when it acts | Communication |
+|---|---|---|
+| **A-QMIX** | its own local view (radius 0.65 m) | none |
+| **A-QMIX-full** | the whole map (every entity) | none (full observability is an oracle) |
+| **COPA** | its own local view + a strategy vector from an **omniscient coach** every 4 steps | coach → agents downlink |
+| **DyCon** (this work) | its own local view + what its neighbours tell it: K = 3 rounds of **decentralised consensus** on an agent × role plan, plus an 8-number observation summary ψ | agent ↔ agent radio, radius 2.6 m, lossy, delayed |
+
+**Headline results (test set S5: 5 agents, unseen characteristics, 1000 stored episodes, mean ± std over 3 seeds, mode A).**
+
+| Method | Reward | Defence success | Resources | Comm. bytes / step |
+|---|---|---|---|---|
+| COPA | **168.2 ± 16.9** | 0.88 | 19.9 | 658 (downlink) |
+| A-QMIX-full | 154.4 ± 18.0 | 0.75 | 19.7 | 0 |
+| DyCon, new training | 126.9 ± 4.3 | 0.70 | 18.1 | 1638 |
+| DyCon, old training + invader in ψ | 120.0 ± 10.7 | 0.70 | 15.9 | 1887 |
+| DyCon, old training | 117.7 ± 5.3 | 0.66 | 16.9 | 1646 |
+| A-QMIX | 115.4 ± 15.2 | 0.66 | 16.3 | 0 |
+
+**Main findings.**
+1. **DyCon is above A-QMIX but not yet significantly.** The new training is +11.4 reward (+10 %) above A-QMIX,
+   but with 3 seeds and A-QMIX's large seed spread this is not significant (Welch p = 0.32). The old training is
+   level with A-QMIX (+2.3, p = 0.83).
+2. **In the new training the role consensus is idle.** In every seed and in both modes the plan rows stay
+   uniform for the whole run: the role entropy stays at ln 3 ≈ 1.10, so every agent's role input is
+   z_i ≈ (⅓, ⅓, ⅓) and carries no information. In the old training the plans do sharpen (entropy 0.07), but the
+   roles are not spread across the team, and that training is no better than A-QMIX. So **the gain of the new
+   training cannot come from role agreement**. The candidates are the ψ read in the Q-head, the coherence reset,
+   and the plan losses' side effects (§10.4).
+3. **The gap to COPA / A-QMIX-full is an information gap.** The global methods pick resources that match the
+   agent's skill (mean skill per pick-up 0.63–0.65 against 0.55–0.56) and almost never let an unseen invader
+   through (0.0–0.17 unseen breaches per episode against 0.70–0.88). Neither is what the current consensus
+   shares (§10.5).
+4. **DyCon is much more stable across seeds.** Its seed std is 4–5 reward points against 15–18 for every
+   baseline. The exception is old + invader-in-ψ, where one seed out of three (1003) learned a distinct
+   defending strategy (§12.3).
+5. **Mode B (onboard cone + global frame) is flat at about 121–124 for every DyCon variant.** Invaders are
+   almost always seen there, but are caught only about half the time: the 1–2 step perception delay is the
+   bottleneck, not the knowledge (§9.3).
+
+**Open leads (§14):** more seeds; frozen schedules (ε and T_r end at 5M); a larger observation area; and,
+added by this report, two ablations that isolate the consensus itself (`--K 0`, and the new training without
+plan losses or without the ψ read).
+
+---
+
+## 1. Notation
+
+| Symbol | Meaning | Value |
+|---|---|---|
+| $N$ | agent slots in the world | 6 |
+| $n_t$ | active agents at step $t$ | 3–5 training, 5 in S5 |
+| $\mathcal{A}$ | actions: no-op, −x, +x, −y, +y | $\lvert\mathcal A\rvert = 5$ |
+| $m$ | latent roles (meant as collect / defend / deliver) | 3 |
+| $K$ | consensus rounds per step | 3 |
+| $H$ | hidden size (encoder, GRU, MLPs) | 128 |
+| $d_c$ | characteristics $c_i = [c_{i,r}, c_{i,g}, c_{i,b}, v_i]$ | 4 |
+| $d_\psi$ | size of the observation summary ψ | 8 (+4 with `--invader-psi`) |
+| $\rho_o$ | observation radius (mode A) | 0.1 L = 0.2 sim = 0.65 m |
+| $r_c$ | communication radius | 0.4 L = 0.8 sim = 2.6 m |
+| $T_r$ | role temperature | 1.0 → 0.3 |
+| $\alpha,\ \varepsilon,\ \varepsilon_{loc}$ | consensus memory, step size, local weight | 0.7, 0.5, 0.5 |
+| $\tau_{exp}$ | row expiry (steps without news) | 3 |
+| $\gamma$ | discount | 0.99 |
+| $M_i$, $M^{\ast}$ | local visibility mask of agent $i$; global "exists" mask | – |
+
+Distances are in simulator units (sim): the arena is $[-1, 1]^2$, so $L = 2$ sim = 6.5 m and 1 sim = 3.25 m.
+
+---
+
+## 2. Environment
+
+Code: `copa/environment/mpe84.py` (COPA's scenario, unmodified), wrapped by `dycon/env/dynamic_env.py`
+(team changes, event log), `dycon/env/scenario.py` (episode sampling) and `dycon/comm.py` (radio).
+
+### 2.1 Entities
+
+| Entity | Count | Size (radius, sim) | Behaviour |
+|---|---|---|---|
+| agent | 6 slots, $n_t$ active | 0.04 | moves with the 5 discrete actions |
+| home | 1, at the origin | 0.08 | fixed |
+| resource | 6 = 2 red, 2 green, 2 blue | 0.05 | respawns at once after a pick-up, uniformly in the ring $0.4 \le \lVert p\rVert < 0.95$, at least 0.1 from the other resources |
+| invader | 1 | 0.03 | spawns at $\mathrm{clip}(1.42(\cos\theta, \sin\theta), \pm 0.99)$, $\theta \sim U[0, 2\pi)$, so at a radius between 0.99 and 1.40; walks **0.05 sim per step straight to home**; after it is caught or breaches, respawns after $U\{1..10\}$ steps |
+
+An invader that nobody stops reaches home in $(r_0 - 0.12)/0.05 \approx 17$–26 steps, so an episode of 145
+steps sees about 5–7 invaders. A collision ("touch") is $\lVert p_a - p_b\rVert \le s_a + s_b + 0.01$.
+
+### 2.2 Dynamics (`copa/multiagent-particle-envs/multiagent/core.py`)
+
+Action $a \in \{0, \dots, 4\}$ gives a unit direction $u_a \in \{0, -e_x, +e_x, -e_y, +e_y\}$. With the agent's
+speed characteristic $v_i$, mass 1, $\Delta t = 0.1$ and damping 0.25:
+
+$$
+\mathbf v \leftarrow 0.75\,\mathbf v + 5 v_i\, u_a\, \Delta t,\qquad
+\mathbf v \leftarrow \mathbf v \cdot \min\!\Big(1, \frac{v_i}{\lVert \mathbf v\rVert}\Big),\qquad
+\mathbf p \leftarrow \mathbf p + \mathbf v\, \Delta t .
+$$
+
+So $v_i$ sets both the acceleration ($5 v_i$) and the top speed ($v_i$ sim/s).
+
+### 2.3 Characteristics (`dycon/env/scenario.py: sample_chars`)
+
+| | Skills $c_{i,r}, c_{i,g}, c_{i,b}$ | Speed $v_i$ |
+|---|---|---|
+| Training and Val | each from $\{0.1, 0.5, 0.9\}$ | from $\{0.3, 0.5, 0.7\}$ |
+| Test sets (S3, S4, S5, D…) | each $\sim U[0.1, 0.9]$ | $\sim U[0.2, 0.8]$ |
+
+The test characteristics are never seen in training: S5 measures generalisation to new robots.
+
+### 2.4 Reward (`mpe84.Scenario.reward`, unmodified)
+
+Per agent $i$ and step, evaluated in agent order. The **first matching branch returns**:
+
+1. **Breach.** If the invader is alive and touches home: $r^i \mathrel{-}= 4$, the invader dies. Only the first
+   agent evaluated in that step is charged, so a breach costs the team exactly −4.
+2. **Catch.** If the invader is alive and touches agent $i$: $r^i = +4$, the invader dies.
+3. **Pick-up.** If agent $i$ holds nothing and touches a resource of colour $k$: $r^i = 10\, c_{i,k}$, and it
+   now holds $k$.
+4. **Delivery.** If agent $i$ holds a resource and touches home: $r^i = +1$.
+
+$$
+r_t = \sum_{i=1}^{N} r_t^i, \qquad \text{M1 (episode reward)} = \sum_{t=0}^{144} r_t .
+$$
+
+**Consequences.**
+- **Pick-ups dominate.** One pick-up is worth 1–9 points, on average about 5.5 for DyCon. In S5 about 80 % of
+  the return is pick-ups (§10.5).
+- **Choosing the colour matters.** Picking the colour of one's best skill instead of a random one is worth up to
+  $10\,(\max_k c_{i,k} - \bar c_i)$ per pick-up, about +2 on average with test skills.
+- **A defence is a swing of 8.** A catch (+4) instead of a breach (−4).
+- **Deliveries are cheap (+1).** But an agent must deliver before it can pick up again, so they gate the
+  pick-up rate.
+
+### 2.5 Episodes and team composition
+
+| | Team | Events (join / leave) | Characteristics |
+|---|---|---|---|
+| Training (user choice) | fixed per episode, $n \sim U\{3,4,5\}$ | none | train |
+| Val = `val35` (checkpoint choice) | fixed, 3–5 | none | train |
+| S3 / S4 / S5 | fixed 3 / 4 / 5 | none | test |
+| D3→5 / D5→3 | starts 3 / 5 | joins / leaves every $\nu \sim U\{8..12\}$ steps | test |
+| Dvar | starts 4, kept in 2–6 | mixed 50/50 | test |
+
+- Every episode lasts **145 steps**.
+- Agents start evenly spaced on a circle of radius 0.12 around home.
+- A joiner gets the least recently freed slot and a uniform position in $[-0.95, 0.95]^2$. A leaver is chosen
+  uniformly at random and drops what it holds.
+- All test sets are generated once, stored with SHA-256 hashes (`dycon/scenarios/`), and shared by every method.
+
+### 2.6 Radio channel (`dycon/comm.py`), DyCon only
+
+- **Graph:** $G_t[i,l] = 1 \iff i \ne l$, both active and $\lVert p_i - p_l\rVert \le r_c = 0.8$ sim (2.6 m).
+- **Loss:** per episode $p \sim U(0, 0.3)$. Every directed message (receiver, sender, round) is dropped
+  independently with probability $p$:
+  $\mathrm{link}^{(k)}_t[i,l] = G_t[i,l]\cdot \mathbb 1[u^{(k)}_{il} \ge p]$.
+- **Delay:** per episode $d \in \{0, 1, 2\}$ steps. Every message of the episode arrives $d$ steps late. The
+  range is checked when the message is received.
+- **Test averages (S5):** $\bar p = 0.149$, $\bar d = 1.01$.
+
+The baselines do not use the radio. COPA's coach broadcasts with no loss and no range limit: it is omniscient
+by design.
+
+---
+
+## 3. Observations
+
+### 3.1 Raw arrays (`dycon/env/dynamic_env.py: observe`)
+
+| Key | Shape | Content | Who may use it |
+|---|---|---|---|
+| `o` | $[N, 14]$ | per agent: velocity (2), **absolute position** (2), held colour one-hot (4: none, r, g, b), last touched one-hot (6) | agents, through their mask (mode A) |
+| `e` | $[8, 7]$ | per landmark (home, 6 resources, invader): position (2) + type one-hot (5) | agents, through their mask (mode A) |
+| `c` | $[N, 4]$ | characteristics $[c_r, c_g, c_b, v]$ | own row always; other rows through the mask |
+| `m` = $M_i$ | $[N, N+8]$ | local visibility | the agent (mode A) |
+| `ms` = $M^{\ast}$ | $[N, N+8]$ | "exists / alive" mask | **mixer, coach and A-QMIX-full only** |
+| `links`, `delay` | $[K, N, N]$, scalar | which messages arrive | DyCon (it is the radio's output, not knowledge) |
+| `ob_self`, `ob_tok`, `ob_mask` | | mode-B sensor output | the agent (mode B) |
+
+### 3.2 Mode A: visibility disc (`mpe84.fill_observability_mask`)
+
+$$
+M_i[j] = \mathbb 1\big[\text{$i$, $j$ alive}\ \wedge\ \lVert p_i - p_j\rVert \le \rho_o\big]\ \ (\text{agents}),\qquad
+M_i[k] = \mathbb 1\big[\text{$k$ alive}\ \wedge\ \lVert p_i - p_k\rVert \le \rho_o + s_k\big]\ \ (\text{landmarks}),
+$$
+
+with $\rho_o = 0.2$ sim (0.65 m). The frame is **global** (absolute coordinates). An invader moving at 0.05/step
+enters a standing agent's disc (radius 0.23 for it) only about 4–5 steps before reaching that agent.
+
+### 3.3 Mode B: onboard cone (`dycon/env/sensing.py`, DyCon only)
+
+- **Cone:** aperture $\varphi = 120°$, length $R = \sqrt{2A/\varphi}$ with $A = \pi(0.1L)^2 = 1.327\ \text{m}^2$
+  (the same area as mode A's disc), so $R = 1.126$ m = 0.346 sim. No occlusion.
+- **Heading:** $\theta_i$ = direction of the velocity, held while the speed is ≤ 0.05 sim/s.
+- **Detection:** entity $j$ is detectable iff $\lVert p_j - p_i\rVert \le R + s_j$ and
+  $\lvert \text{bearing}\rvert \le \varphi/2$. It is then detected with probability $p_d \sim U(0.7, 1)$ (per
+  episode), with position noise $\mathcal N(0, \sigma^2 I)$, $\sigma \sim U(0, 0.05L)$ (per episode), and
+  delivered $d_p \in \{1, 2\}$ steps late.
+- **Tracks:** a detection stays as a track with a growing age for up to 5 steps after the last detection.
+  Its position is frozen.
+- **Token (10 numbers):** $[\,\text{position}\ (2);\ \text{type over \{agent, home, r, g, b, invader\}}\ (6);\ q\ (1);\ \text{age}\ (1)\,]$,
+  where $q$ = 1 if a perceived agent carries something, and 1 for landmarks.
+  - **Plain B (egocentric):** position $= R(-\theta_i)(p_j - p_i)$.
+  - **B + `--ego` (used in every B run here):** position $= (\hat p_i + R(\hat\theta_i)\,r_{ij})/L$, in the global
+    frame, using the agent's **own** pose.
+- **Own token:** 12 numbers (own velocity in its own frame, held one-hot, touched one-hot). With `--ego`,
+  6 more: $p_i/L$, $\cos\theta_i$, $\sin\theta_i$, $p_\text{home}/L$, so 18.
+
+`--ego` assumes each robot knows its own pose in a common frame (motion capture or shared localisation). It
+never receives another entity's true position.
+
+### 3.4 What each method sees when it acts
+
+| | Own state | Others within range | Outside range | Teammates' information |
+|---|---|---|---|---|
+| A-QMIX | ✓ | ✓ ($M_i$) | ✗ | ✗ |
+| A-QMIX-full | ✓ | ✓ | ✓ ($M^{\ast}$) | (sees them directly) |
+| COPA | ✓ | ✓ ($M_i$) | ✗ directly; implicitly through $z_i$ | coach strategy $z_i$, computed from the **full state** every 4 steps |
+| DyCon A | ✓ | ✓ ($M_i$) | ✗ | neighbours' $c_l$, $\psi_l$, plan rows $L_l[\cdot]$ (radio, ≤ K hops per step) |
+| DyCon B + ego | ✓ (+ own pose) | cone tracks | ✗ | same as DyCon A |
+
+**DyCon locality is enforced.** `DyConAgent.forward_step` refuses any input key outside
+`LOCAL_KEYS = {o, e, m, c, alive, links, delay}` (mode A) or `{ob_self, ob_tok, ob_mask, c, alive, links, delay}`
+(mode B). `tests/test_dycon_leak.py` perturbs every global key and checks that actions, plans and heads stay
+bit-identical.
+
+---
+
+## 4. Shared building blocks
+
+### 4.1 COPA's masked multi-head attention encoder (`copa/modules/attention.py: MHA`)
+
+Used by every agent network (DyCon, A-QMIX, COPA), by COPA's coach and VI network, and by the mixer's
+hypernetworks.
+
+**Tokens (mode A).**
+
+$$
+x_l = W_a\,[\,o_l;\ c_l - 0.5;\ \mathrm{onehot}(a^{prev}_l)\,]\quad (l = 1..N),\qquad
+x_{N+k} = W_e\, e_k\quad (k = 1..8).
+$$
+
+**Attention of agent $i$**, with $\tilde x = W_{enc}\,\mathrm{LeakyReLU}(x)$ and $n_h = 4$ heads, each with its
+own $W_Q^h, W_K^h, W_V^h \in \mathbb R^{H\times H}$:
+
+$$
+\beta^h_{i\cdot} = \frac{\mathrm{softmax}\big(\tilde x_i W_Q^h (\tilde x W_K^h)^\top / \sqrt H\big)\odot M_i}
+{\big\lVert \mathrm{softmax}(\cdot)\odot M_i \big\rVert_1},\qquad
+\bar x_i = \frac1{n_h}\sum_h \beta^h_{i\cdot}\, \tilde x W_V^h,\qquad
+e_i = \mathrm{MLP}_{personal}(\bar x_i)\in\mathbb R^{H}.
+$$
+
+Masking then renormalising equals a softmax restricted to the visible tokens. **Invisible tokens get exactly zero
+weight**, so $e_i$ depends only on what $i$ sees. A-QMIX-full uses $M^{\ast}$ instead of $M_i$, so every token
+counts.
+
+**Mode B (DyCon).** Each agent has its own token set: its own token plus its 14 track tokens, with the own token
+always visible. The same MHA then runs over a batch of size $B\cdot N$.
+
+### 4.2 Monotonic mixer (A-QMIX mixer, `copa/modules/mixer.py: Mixer.forward`)
+
+Used, unchanged, by **DyCon, A-QMIX and A-QMIX-full**. COPA uses the same mixing formula but with weights from
+its coach (§6).
+
+Four hypernetworks ($W_1, b_1, w_2, b_2$), each an MHA over the **global state** $(o, e, c)$ with mask $M^{\ast}$
+followed by an MLP, output one row $\in\mathbb R^{128}$ per agent. With $\mathcal I$ the active agents and
+$q_i = Q_i(\tau_i, a_i)$ the chosen agents' values:
+
+$$
+W_1[i] = \mathrm{softmax}(\eta^{W_1}_i),\quad
+w_2 = \frac1{|\mathcal I|}\sum_{i\in\mathcal I}\mathrm{softmax}(\eta^{w_2}_i),\quad
+b_1 = \frac1{|\mathcal I|}\sum_{i\in\mathcal I}\eta^{b_1}_i,\quad
+b_2 = \frac1{128\,|\mathcal I|}\sum_{i\in\mathcal I}\mathbf 1^\top\eta^{b_2}_i,
+$$
+
+$$
+Q_{tot} = w_2^\top\,\mathrm{ELU}\Big(\sum_{i\in\mathcal I} q_i\, W_1[i] + b_1\Big) + b_2 .
+$$
+
+The softmax makes $W_1, w_2 \ge 0$, so $\partial Q_{tot}/\partial q_i \ge 0$ (**monotonic**): each agent can act
+greedily on its own $Q_i$. The averaging over active agents makes the mixer independent of the team size.
+
+### 4.3 TD learning (`dycon/learner.py: loss_terms`, `copa/modules/q_learner.py: update`)
+
+- **Replay:** windows of $T+1 = 5$ consecutive steps, pushed every 4 steps per environment, FIFO buffer of
+  $10^5$ windows.
+- **Target:** one-step, from target networks refreshed every 200 updates (no double-Q, no terminal mask; windows
+  never cross an episode end):
+
+$$
+y_t = r_t + \gamma\, \bar Q_{tot}\big(s_{t+1},\ \{\max_a \bar Q_i(\tau_{i,t+1}, a)\}_i\big),\qquad
+\mathcal L_{TD} = \frac1{BT}\sum_{b}\sum_{t=0}^{T-1}\big(Q_{tot}(s_t, \mathbf a_t) - y_t\big)^2 .
+$$
+
+- **Optimiser:** RMSprop, lr $3\cdot10^{-4}$, $\alpha = 0.99$, $\epsilon = 10^{-5}$, gradient norm clipped at 10.
+  Batch 256 windows (COPA: $256\cdot 8/4 = 512$, its own rule).
+- **Exploration:** ε-greedy per agent, exponential with horizon $H_s$ (= total steps, or
+  `--freeze-schedules-at`):
+
+$$
+\varepsilon(t) = \max\big(0.05,\ 0.05^{\,t/H_s}\big)\qquad(1.0 \to 0.05).
+$$
+
+- **Training loop:** 8 parallel environments; about one update per 100 environment steps (72 100 updates in
+  7.5M steps). Checkpoint and Val every 100k steps.
+
+---
+
+## 5. A-QMIX and A-QMIX-full (baselines)
+
+Code: COPA's `Agent` + `QLearner` (method strings `aqmix`, `aqmix+full`), run through `dycon/baselines.py`.
+
+$$
+e_i = \mathrm{MHA}(x, M_i)\ \ (\text{A-QMIX})\quad\text{or}\quad \mathrm{MHA}(x, M^{\ast})\ \ (\text{A-QMIX-full}),\qquad
+g_i = \mathrm{GRU}(e_i,\ \hat g_i),\qquad
+Q_i(\cdot) = \mathrm{MLP}(g_i)\in\mathbb R^{5}.
+$$
+
+- **Loss:** $\mathcal L_{TD}$ only (§4.3), with the A-QMIX mixer (§4.2).
+- **No communication.** A-QMIX-full has no communication either, but it sees every entity, which makes it an
+  **observability oracle**: the upper bound for "same network, perfect information".
+- **Memory detail (upstream COPA).** `Agent.q()` returns the attention feature, not the GRU output, as the next
+  hidden state. So $\hat g_i = e_{i,t-1}$: the GRU input carries **one step of memory**, and the window unroll in
+  training starts from zero. DyCon carries its real GRU state (§7.4). This is a difference between DyCon and
+  A-QMIX that is not the consensus (§10.2).
+- **Size:** agent 383k parameters, mixer 998k.
+
+---
+
+## 6. COPA (coach-player baseline)
+
+Code: `copa/modules/coach.py`, `q_learner.py`, method string `aqmix+coach+vi`.
+
+**Coach** (sees the full state with $M^{\ast}$, tokens $[o_j; c_j]$ and $e_k$):
+
+$$
+h^c_i = \mathrm{MHA}_{coach}(x, M^{\ast})_i,\qquad
+\mu_i = W_\mu h^c_i,\quad \log\sigma_i^2 = \mathrm{clip}(W_\sigma h^c_i, -10, 0),\qquad
+z_i \sim \mathcal N(\mu_i, \sigma_i^2)\in\mathbb R^{128}.
+$$
+
+- **Schedule:** $z$ is recomputed **every 4 steps** and broadcast to all active agents. Training samples $z$;
+  evaluation uses $z_i = \mu_i$.
+- **Agent:** $Q_i = \mathrm{MLP}([\,g_i;\ z_i\,])$, with $g_i$ as in A-QMIX (local view $M_i$).
+- **Mixer:** the mixing formula of §4.2, but the four weight rows are MLPs of the coach features $h^c_i$
+  (`Mixer.coach_forward`) instead of the HyperNet MHA.
+
+**VI regulariser.** A posterior $q_\xi(z\mid\tau_i)$, Gaussian, from agent $i$'s own observations and actions over
+the window (the first step uses the full mask), must recover the strategy it was given:
+
+$$
+\mathcal L_{VI} = -\,\mathbb E_i \sum_{t=0}^{T-2}\log q_{\xi,t}(z_{i,t_0}\mid\tau_{i,0..t}),\qquad
+\mathcal L_{COPA} = \mathcal L_{TD} + \lambda_{VI}\,\mathcal L_{VI} - \frac{\lambda_{VI}}{10}\, \mathcal H\big(\mathcal N(\mu, \sigma^2)\big),
+\quad \lambda_{VI} = 10^{-3}.
+$$
+
+- **Optimisers:** two RMSprop optimisers (agent + mixer; coach + VI), each clipped at 10.
+- **Communication (M7):** the coach downlink is $n_t(1 + 128)$ floats every 4 steps, measured at 658 bytes/step
+  on S5.
+- **Size:** agent 399k, mixer 132k, coach 250k, VI 283k parameters.
+
+COPA is the **centralised-information upper bound**: the coach knows where every resource and the invader are,
+and every agent's skills, and it tells each agent what to do every 4 steps.
+
+---
+
+## 7. DyCon (decentralised consensus)
+
+Code: `dycon/modules/agent.py: DyConAgent.forward_step`, `dycon/modules/consensus.py: PlanConsensus`.
+One call is one decision step of all agents. Parameters are shared by all agents.
+
+### 7.1 The idea
+
+Each agent $i$ keeps **its own copy** of the whole plan matrix
+
+$$
+L_i \in \mathbb R^{N\times m}, \qquad \text{row } j = \text{agent $i$'s belief about agent $j$'s role logits}.
+$$
+
+The agents exchange their copies with their radio neighbours for $K = 3$ rounds per step and average them with
+learned attention weights. Copies of the **same row** held by different agents converge; different rows stay
+different, because each row describes a different agent. Agent $i$ then acts on its own row, the role
+distribution $z_i = \mathrm{softmax}(L_i[i]/T_r)$.
+
+This replaces COPA's coach: no agent ever sees the global state.
+
+### 7.2 Step 1: encode and summarise
+
+$$
+e_i = \mathrm{MHA}(x, M_i)\ \ (\S 4.1),\qquad \psi_i = W_\psi\, e_i \in \mathbb R^{8}.
+$$
+
+$\psi_i$ is a learned 8-number summary of what $i$ observes. It is the only observation content that is ever sent.
+
+With **`--invader-psi`** (OPM runs), $\psi_i$ is extended with an invader report
+$r_i = (\text{seen},\ x,\ y,\ \text{age}/10)$:
+
+$$
+\psi_i = [\,W_\psi e_i;\ r_i\,]\in\mathbb R^{12}.
+$$
+
+- **Mode A:** seen $= M_i[N{+}7]$, $(x, y)$ the invader's position, age 0.
+- **Mode B + ego:** taken from the invader track, with its age.
+- **Relay:** in each round the agent adopts the freshest report received directly (age + delay/10) if it is
+  fresher than its own, so the report travels up to $K$ hops per step.
+- **No memory across steps.**
+
+### 7.3 Step 2: messages, channel and bookkeeping
+
+In every round $k$, agent $l$ broadcasts
+
+$$
+\mu^{(k)}_l = \big(\, l,\ c_l,\ \psi_l,\ \{L^{(k)}_l[j],\ \mathrm{age}_l[j] : j\in S_l\},\ \mathrm{alive}_l\,\big),
+$$
+
+where $S_l$ is the set of rows $l$ currently holds. Agent $i$ receives $\mu^{(k)}_l$ from step $t-d$ iff
+$\mathrm{link}^{(k)}[i,l] = 1$ and $l$ was active when sending (`select_inbox`).
+
+At the start of the step (`prepare`):
+- the ages of all held rows grow by 1;
+- the own row is always held with age 0, and the own $(c_i, \psi_i)$ is cached;
+- an agent that just joined, or left, starts from an empty copy.
+
+### 7.4 Step 3: initial plan (`initial_plan`)
+
+For every row $j$ whose $(c_j, \psi_j)$ agent $i$ has received **directly** (cached), the plan mixes the previous
+step's result with a fresh learned proposal:
+
+$$
+L^{(0)}_i[j] = \alpha\, L^{(K,\,t-1)}_i[j] + (1-\alpha)\, g_\theta\big(e_i,\ c_j,\ \psi_j\big),\qquad \alpha = 0.7 .
+$$
+
+Rows known only through relays keep their previous logits. $g_\theta$ is a 2-layer MLP,
+$\mathbb R^{128+4+8}\to\mathbb R^{3}$.
+
+### 7.5 Step 4: K consensus rounds (`round`)
+
+**Attention of receiver $i$ over sender $l$** (query from what $i$ sees, key from what $l$ reports; 4 heads,
+$d_k = 32$):
+
+$$
+s^h_{il} = \frac{(W^h_q e_i)^\top\, W^h_k [c_l; \psi_l]}{\sqrt{d_k}},\qquad
+\mathcal M_{ilj} = \mathrm{link}^{(k)}[i,l]\cdot \mathrm{alive}_l \cdot \mathbb 1[j\in S_l],
+$$
+
+$$
+w_{ilj} = \frac1{n_h}\sum_h \frac{\exp(s^h_{il})\,\mathcal M_{ilj}}{\sum_{l'}\exp(s^h_{il'})\,\mathcal M_{il'j}},\qquad
+\bar L_i[j] = \sum_l w_{ilj}\, L^{(k)}_l[j].
+$$
+
+The weights are renormalised **per row** over the neighbours that hold row $j$.
+
+**Update of every row $j$ that somebody sent** ($h_{ij} = 1$):
+
+$$
+L^{(k+1)}_i[j] = (1-\varepsilon)\, B_i[j] + \varepsilon\, \bar L_i[j],\qquad
+B_i[j] =
+\begin{cases}
+L^{(k)}_i[j] & \text{row already held}\\
+0 & \text{new row, heard directly from $j$ (null logits, brief)}\\
+\bar L_i[j] & \text{new row, heard only through a relay (weighted average)}
+\end{cases}
+$$
+
+Rows nobody sent are unchanged. Then the **own row** gets local evidence in every round:
+
+$$
+L^{(k+1)}_i[i] \mathrel{+}= \varepsilon_{loc}\, f_{loc}(e_i),\qquad \varepsilon = \varepsilon_{loc} = 0.5 .
+$$
+
+**Ages and expiry.**
+- A direct message from $j$ resets $\mathrm{age}_i[j] = 0$.
+- A relayed copy gives $\mathrm{age}_i[j] = \min(\mathrm{age}_i[j],\ \min_l \mathrm{age}_l[j] + 1)$.
+- After the K rounds, a row with $\mathrm{age} > \tau_{exp} = 3$ is dropped (`expire`). This is how a leaver
+  disappears.
+
+**Joiner.** A new agent starts its GRU from its neighbours' summaries (`join_hidden`), using the round-0
+attention weights:
+
+$$
+h^0_i = \phi_w\Big(\sum_l w_{il}\,\psi_l\Big).
+$$
+
+**Everything is differentiable.** The TD gradient flows through all K rounds into $W_q, W_k, g_\theta, f_{loc}$,
+$W_\psi$ and the encoder, both the receiver's and, through $\psi_l$ and $L_l$, the sender's.
+
+### 7.6 Step 5: plan, role, memory and action
+
+$$
+P_i[j] = \mathrm{softmax}\big(L^{(K)}_i[j]\,/\,T_r\big),\qquad z_i = P_i[i]\in\Delta^{m},\qquad
+T_r(t) = 1.0 - 0.7\,\min(1, t/H_s),
+$$
+
+$$
+h_i = \mathrm{GRU}\big(h^{prev}_i,\ [\,e_i;\ \mathrm{onehot}(a^{prev}_i);\ z^{prev}_i\,]\big)\quad(\text{carried across steps}),
+$$
+
+$$
+Q_i(\cdot) = W_2\,\mathrm{ReLU}\Big(W_1[\,h_i;\ z_i;\ c_i - 0.5\,] + b_1\ \underbrace{+\ W_{ctx}\,\kappa_i}_{\text{q-read-}\psi}\ \underbrace{+\ W_{inv}\,u_i}_{\text{invader-}\psi}\Big) + b_2 .
+$$
+
+- **ψ read** (`--q-read-psi`, on in the new training, `dycon/modules/inbox_read.py`). An attention from $h_i$
+  over the senders heard this step:
+  $\kappa_i = \sum_l \beta_{il}\, W_v[c_l;\psi_l]$, with $\beta$ = masked softmax of
+  $(W_q h_i)^\top W_k[c_l;\psi_l]$, 4 heads, $\kappa_i\in\mathbb R^{32}$, and $\kappa_i = 0$ if nobody was heard.
+  **This lets a teammate's observation summary reach the action directly**, not only as a change of role.
+- **Invader term** (`--invader-psi`): $u_i = [\,\text{seen};\ (x,y) - p_i;\ \text{age}\,]$, with no bias, so an
+  agent with no report gets the plain Q-head.
+- **Reconnection rule** (default `rule`, execution only, mode A only). If agent $i$ has heard nothing for more
+  than 3 steps:
+  $Q_i(a) \mathrel{+}= 0.5\,(\max Q_i - \min Q_i)\cos\angle(u_a,\ -p_i)$, i.e. it is steered home.
+
+**Size:** agent 443k (old) / 452k (new) parameters, mixer 998k (the same A-QMIX mixer), role posterior 350k.
+
+### 7.7 Loss (`dycon/learner.py`, `dycon/modules/losses.py`)
+
+The learner re-runs **all K rounds of every step of the window** from the stored state at the window start
+(plan copies, ages, caches, $h$, $z^{prev}$) and the stored messages of the 2 previous steps (for the delay).
+
+$$
+\boxed{\ \mathcal L = \mathcal L_{TD} + \lambda_a \mathcal L_{acc} + \lambda_m \mathcal L_{MI} + \lambda_c \mathcal L_{coh}
++ \lambda_{bal}\mathcal L_{bal}
++ w(t)\big(\lambda_{div}\mathcal L_{div} + \lambda_{cap}\mathcal L_{cap}\big)\ }
+\qquad(+\ \lambda_t \mathcal L_{target},\ \text{diagnostic head only})
+$$
+
+| Term | Definition | Weight | Old | New |
+|---|---|---|---|---|
+| $\mathcal L_{TD}$ | §4.3, with the A-QMIX mixer on the global state | 1 | ✓ | ✓ |
+| $\mathcal L_{acc}$ (agreement) | mean over connected pairs $(i,l)\in G_t$ and rows $j$ held by both of $\mathrm{JS}(P_i[j]\,\Vert\,P_l[j])$ | $\lambda_a = 0.01$ | ✓ | ✓ |
+| $\mathcal L_{MI}$ (role ↔ behaviour) | $-\log q_\phi(\hat z_i\mid o_{i,t+1..t+4}, a_{i,t+1..t+4}) - \eta_H\,\mathcal H(z_i)$, with $\hat z_i$ = straight-through Gumbel one-hot of $L_i[i]/T_r$; $q_\phi$ = MHA + GRU on $i$'s own window; $\eta_H = 0.1$ | $\lambda_m = 0.001$ | ✓ | ✓ |
+| $\mathcal L_{coh}$ (role stability) | mean of $(1-\chi_{i,t})\,\mathrm{KL}(z_{i,t}\Vert z_{i,t-1})$; $\chi = 1$ for 4 steps after a join/leave (**new:** also at the step $i$ picks up or delivers) | $\lambda_c = 0.01$ | ✓ | ✓ (+ reset) |
+| $\mathcal L_{bal}$ (team spread) | $-\mathcal H\big(\tfrac1{n}\sum_i z_i\big)$ at the window start | $\lambda_{bal} = 0.01$ | ✓ | ✓ |
+| $\mathcal L_{div}$ (complementarity) | $\operatorname{mean}_{i,\,j\neq l}\max(0, \langle R_i[j], R_i[l]\rangle - \tau)$, with $R = \mathrm{onehot}(\arg\max P) - \mathrm{sg}(P) + P$ (straight-through), $\tau = 0$; only at steps with an active invader | $\lambda_{div} = 0.087$ (A) / 0.10 (B) | – | ✓ |
+| $\mathcal L_{cap}$ (capacity) | $\operatorname{mean}_i\sum_r \max\big(0,\ \sum_j R_i[j,r] - \lceil 0.5\, n_i\rceil\big)^2$, same gate | $\lambda_{cap} = 0.024$ (A) / 0.029 (B) | – | ✓ |
+| $w(t)$ | warm-up $\min(1,\ t/(0.25\cdot\text{total steps}))$ | | – | ✓ |
+| $\mathcal L_{target}$ | cross-entropy of a read-only colour head on $\mathrm{sg}([h_i; z_i; c_i])$ | $\lambda_t = 0.01$ | ✓ | ✓ |
+
+$\mathcal L_{MI} + \mathcal L_{bal}$ together form the mutual information
+$\mathcal H(\text{role}) - \mathcal H(\text{role}\mid\text{trajectory})$. The invader gate uses the global
+mask $M^{\ast}$, inside the loss only (CTDE).
+
+### 7.8 Communication cost (metric M7, `dycon/comm.py: message_bytes`)
+
+$$
+\text{M7} = 4\ \text{bytes}\cdot K\cdot \sum_{i\in\mathcal I}\big(1 + d_c + d_\psi + m\,\lvert S_i\rvert\big)\quad(+\ 1\ \text{byte per row for the relayed age}).
+$$
+
+With 5 agents each holding 5 rows: $4\cdot 3\cdot 5\cdot(1+4+8+15) = 1680$ B/step. Measured on S5: **1638 B/step**
+(+72 B of ages), and 1887 B/step with the invader report. That is 15 messages per step, against COPA's 658 B/step
+downlink and A-QMIX's 0.
+
+---
+
+## 8. Old vs new DyCon training
+
+Both use the same agent architecture (§7), the same environment, 7.5M steps, the same schedules and the same
+defaults otherwise. `--legacy` (`scripts/dycon_train_old.sh`, `dycon/config.py: apply_legacy`) gives the old
+training.
+
+| | **Old** (`--legacy`) | **New** (default since 2026-11-21) |
+|---|---|---|
+| $\mathcal L_{div}$, $\mathcal L_{cap}$ (sharp, invader-gated, warmed up) | off (not computed) | on, weights calibrated per mode |
+| $\mathcal L_{ent}$ | off | off (weight 0) |
+| ψ read by the Q-head (`q_read_psi`) | **off** | **on** |
+| Coherence reset at pick-up / delivery | off | on |
+| Role statistics, gradient ratios, plan guard | not computed | logged |
+| $\mathcal L_{TD}, \mathcal L_{acc}, \mathcal L_{MI}, \mathcal L_{coh}, \mathcal L_{bal}, \mathcal L_{target}$, reconnection rule | on | on |
+| Speed (6 seeds at once) | ≈ 410 steps/s per seed | ≈ 270 steps/s per seed |
+
+**Variants built on top:**
+- **`--invader-psi`** (old + invader in ψ = `scripts/dycon_train_OPM.sh`, "OPM"): §7.2 and §7.6.
+- **`--freeze-schedules-at S`**: ε and $T_r$ reach their final values at $S$ and stay there. In the new
+  training, the plan-loss warm-up still follows the total steps.
+
+---
+
+## 9. Mode A vs mode B
+
+### 9.1 Differences
+
+| | Mode A | Mode B + ego |
+|---|---|---|
+| Sensor | disc, radius 0.65 m, 360°, exact, instant | cone 120° × 1.126 m (same area), heading = velocity |
+| Noise | none | $p_d \sim U(0.7,1)$, $\sigma\sim U(0, 0.33\ \text{m})$, delay 1–2 steps (per episode) |
+| Memory in the input | none (forgotten as soon as out of range) | tracks with an age, up to 5 steps |
+| Frame | global | global, through the agent's own pose |
+| Consensus and ψ | identical | identical (ψ comparable across agents thanks to ego) |
+| Reconnection rule | active | inactive (`D_rally_frac` = 0) |
+| Baselines | A-QMIX, A-QMIX-full, COPA | **none** (COPA's encoder is mode A only) |
+
+### 9.2 Mode B results (S5, mean ± std over 3 seeds)
+
+| DyCon variant | Reward | Defence success | Defences won / lost | Resources | Deliveries |
+|---|---|---|---|---|---|
+| new (`tr_Bego2`) | 124.3 ± 1.5 | 0.546 | 3.27 / 2.56 | 18.57 | 16.72 |
+| old (`tr_Bego_old`) | 123.6 ± 3.2 | 0.520 | 3.06 / 2.69 | 18.65 | 16.85 |
+| old + invader ψ (`tr_Bego_old2_OPM`) | 121.1 ± 2.4 | 0.532 | 3.10 / 2.61 | 18.66 | 16.81 |
+
+All three are within noise of each other (new vs old p = 0.76; OPM vs old p = 0.33).
+
+### 9.3 Why mode B defends badly
+
+| Failed defences per episode | Unseen | Seen, nobody chased | Seen and chased |
+|---|---|---|---|
+| Mode A, DyCon new | 0.70 | 0.004 | 1.09 |
+| Mode B, DyCon new | **0.09** | 0.012 | **2.46** |
+
+In mode B the invader is almost always sensed: the cone is longer than the disc (0.35 vs 0.2 sim) and sweeps as
+the agent moves. But after it is sensed it is caught only 55 % of the time, against 79 % in mode A. The likely
+reason is the 1–2 step perception delay. The invader moves 0.05 sim per step, so the reported position lags by
+0.05–0.10, which is the size of the catch distance (0.08). On top of that come the frozen track positions and
+the heading flips (3.5 % of steps). Mode B compensates with slightly more collection (18.6 vs 18.1 resources), so
+its reward ends up level with mode A's.
+
+---
+
+## 10. The role of the consensus (focus)
+
+### 10.1 Information flow
+
+| | Global state at execution | Who decides "who does what" | How a teammate's knowledge reaches me | Bandwidth |
+|---|---|---|---|---|
+| A-QMIX | ✗ | each agent alone, from its own view | not at all (only if I see the teammate) | 0 |
+| A-QMIX-full | ✓ (oracle) | each agent alone, seeing everything | I see it myself | 0 |
+| COPA | coach only | the coach, every 4 steps, from the full state | through the coach's $z_i$ | 658 B/step, one-way, perfect radio |
+| DyCon | ✗ | **agreed by the team**: K rounds of attention-weighted averaging of plan copies | $\psi_l$ (8 numbers) and plan rows, ≤ K hops/step, lossy, delayed; read by the plan (old) or by the plan and the Q-head (new) | 1638 B/step, two-way, lossy |
+
+The consensus is meant to deliver what COPA's coach delivers, a coordinated assignment, without anyone holding
+the global state.
+
+### 10.2 DyCon vs A-QMIX: the controlled comparison
+
+A-QMIX is DyCon's natural reference. Both use the **same encoder** (COPA's MHA with the local mask, identical in
+mode A), the **same mixer class** with the global state during training, the same TD target, the same replay
+windows, optimiser, batch size, environment, scenarios and seeds. A-QMIX has **no communication**.
+
+But DyCon differs from A-QMIX in more than the consensus:
+
+| Difference | Belongs to the consensus? |
+|---|---|
+| plan copies, K rounds, $z_i$ in the Q-head; $\mathcal L_{acc}$, $\mathcal L_{MI}$, $\mathcal L_{coh}$, $\mathcal L_{bal}$ (+ $\mathcal L_{div}$, $\mathcal L_{cap}$ in the new training) | yes |
+| ψ sent; ψ read by the Q-head (new) | it is communication, but not consensus |
+| real GRU state carried across steps and from the stored window start (A-QMIX: one step of memory, §5) | **no** |
+| reconnection rule (steer home when isolated) | **no** |
+| colour diagnostic head | no (read-only, no effect on the policy) |
+
+So "DyCon − A-QMIX" measures the whole package, not the consensus alone. The clean ablation, DyCon with
+`--K 0` (no messages, no rounds; everything else equal), has **not been run yet** (§14.4).
+
+### 10.3 What the S5 numbers say (mode A)
+
+| | A-QMIX | DyCon old | DyCon old + inv. ψ | DyCon new |
+|---|---|---|---|---|
+| Reward | 115.4 ± 15.2 | 117.7 ± 5.3 | 120.0 ± 10.7 | **126.9 ± 4.3** |
+| vs A-QMIX (Welch p) | – | +2.3 (0.83) | +4.6 (0.69) | **+11.4 (0.32)** |
+| Resources collected | 16.32 | 16.86 | 15.85 | **18.11** |
+| Mean skill per pick-up | 0.564 | 0.560 | **0.600** | 0.554 |
+| Deliveries | 14.82 | 15.20 | 14.43 | **16.43** |
+| Defences won / lost | 4.09 / 1.96 | 4.03 / 2.00 | 4.34 / 1.74 | 4.31 / 1.79 |
+| Defence success | 0.664 | 0.657 | 0.702 | 0.695 |
+| Breaches never seen | 0.85 | 0.88 | 0.66 | 0.70 |
+| Success once seen | 0.775 | 0.771 | 0.790 | 0.788 |
+| Seed std of reward | **15.2** | 5.3 | 10.7 | **4.3** |
+
+**Reading it.**
+- **Where the new training gains over A-QMIX:** mostly **throughput**. It collects +1.8 resources and makes
+  +1.6 deliveries per episode, at the same skill per pick-up, so it is more efficient, not more selective. On
+  top of that come fewer unseen breaches (−0.15) and slightly more catches.
+- **What the old training changes:** almost nothing on average.
+- **What the invader-in-ψ changes:** it raises the skill per pick-up and the defence (one seed, §12.3) but
+  collects less.
+- **Once an invader is seen, all four catch it equally well** (0.77–0.79). The consensus does not make the
+  chase better; the differences come from what happens before.
+- **Stability:** every DyCon variant has 1.4–3.5× less seed spread than A-QMIX.
+
+### 10.4 The key observation: in the new training the role plan is uniform
+
+Mean over the last 1M training steps (`metrics.csv`) and over S5:
+
+| | Role entropy $\mathcal H(z_i)$ (max ln 3 = 1.099) | Plan entropy / ln 3 | Team role entropy | $\mathcal L_{acc}$ (JS) | M3 conflicts (S5) | Role spread (Val) |
+|---|---|---|---|---|---|---|
+| DyCon old A | **0.075** | – | 0.575 | 0.065 | 0.126 | 0.56 |
+| DyCon old + ψ A | 0.070 | – | 0.551 | 0.057 | 0.093 | 0.53 |
+| DyCon new A | **1.09** | **0.996** | 1.10 | 0.0006 | 0.046 | 0.26 |
+| DyCon new + ψ, frozen at 5M, A | 1.08 | 0.993 | 1.09 | 0.001 | – | 0.34 |
+| DyCon new B + ego | 1.10 | 1.00 | 1.10 | ≈ 0 | 0.019 | 0.11 |
+| DyCon old B + ego | 0.176 | – | 0.888 | 0.038 | 0.116 | 0.82 |
+
+Per seed and over time, in 1.5M-step bins, the role entropy is:
+- **new A, B and new + ψ:** 1.10 in every bin and every seed (best case 1.05, seed 1003 of new + ψ);
+- **old:** 1.0 → 0.4 → 0.2 → 0.1 → 0.07.
+
+**What this means.**
+1. **In the new training, $z_i \approx (\tfrac13,\tfrac13,\tfrac13)$ for every agent at every step.** The role
+   input of the Q-head is a constant, $\mathcal L_{acc}$ is trivially 0 because uniform copies always agree,
+   $\mathcal L_{MI}$ sits at its trivial value ($\ln 3 - 0.1\ln 3 = 0.989$, logged 0.989), and $\mathcal L_{bal}$ is
+   at its minimum ($-\ln 3$). **The plan consensus runs but carries no information.**
+2. **Yet the new training is the best DyCon in mode A** (+9.2 over old, p = 0.085). Its gain must come from what
+   still flows: **ψ through the Q-head read** (a teammate's 8-number summary reaches the action), plus the other
+   new pieces (coherence reset, the plan losses' gradient on the shared encoder through $g_\theta$ and $f_{loc}$).
+   These are not separated yet (§14.4).
+3. **In the old training the plans are sharp, but the roles are similar across the team** (team entropy 0.58 of
+   1.10, M3 conflicts 13 %), and the result equals A-QMIX. A sharp but uncoordinated role is a per-agent mode
+   switch, not a division of labour.
+4. **Possible reasons for the collapse** (hypotheses, not tested):
+   - several terms are minimised by uniform rows: $\mathcal L_{bal}$ (maximal team entropy), the $-\eta_H \mathcal H$
+     part of $\mathcal L_{MI}$, and $\mathcal L_{acc}$ (agreement is free);
+   - the sharp $\mathcal L_{div}$ / $\mathcal L_{cap}$ have per-unit gradients 280–6700 × that of $\mathcal L_{TD}$ on
+     the plan head (calibration notes in `dycon.yaml`), so they dominate any TD signal there, and their
+     straight-through gradient around a uniform row has no preferred direction;
+   - with the ψ read, the Q-head has a direct channel for teammate information, so the TD loss no longer needs the
+     plan.
+
+**Conclusion so far: no run yet shows a benefit from role agreement itself.** The benefit DyCon shows over
+A-QMIX in the new training is consistent with **communicating observation summaries (ψ)**. The consensus
+machinery is what carries ψ (in the messages and in the attention keys), but its output, the plan, is unused.
+
+### 10.5 What separates DyCon from COPA / A-QMIX-full
+
+Reward decomposition on S5 (pick-up reward = reward − deliveries − 4·(caught − breached)):
+
+| | Reward | Pick-up reward | Resources | **Skill / pick-up** | Defence net | **Unseen breaches** | Success once seen |
+|---|---|---|---|---|---|---|---|
+| COPA | 168.2 | 130.0 | 19.95 | **0.651** | +20.3 | **0.17** | **0.907** |
+| A-QMIX-full | 154.4 | 124.1 | 19.72 | **0.629** | +12.7 | **0.00** | 0.750 |
+| DyCon new | 126.9 | 100.3 | 18.11 | 0.554 | +10.1 | 0.70 | 0.788 |
+| A-QMIX | 115.4 | 92.1 | 16.32 | 0.564 | +8.5 | 0.85 | 0.775 |
+
+The gap DyCon → COPA (+41, p = 0.044) breaks down as:
+- **choosing the right colour, about +18.** With the same number of pick-ups, a mean skill of 0.65 instead of
+  0.55 is worth +1 point per pick-up. The global methods see every resource and every skill, so they send each
+  robot to the colour it is good at. A local agent picks what is nearby.
+- **more pick-ups, about +12** (19.9 vs 18.1, at 6.5 points each).
+- **deliveries, about +1.5.**
+- **defence, about +10.** COPA's coach sees the invader the moment it spawns and sends someone, so only 0.17
+  breaches per episode were never seen, against 0.70. A-QMIX-full sees it too (0 unseen) but chases worse
+  (0.75 success), because it has no coordinator.
+
+Both levers are **information about things nobody on the team is looking at**: resource positions and colours
+far away, and the invader at the edge of the map. DyCon's messages can carry this only if $\psi$ learns to encode
+it in 8 numbers. Its coverage is also limited by where the agents are: the invader appears at radius ≈ 1–1.4
+while the agents work in the resource ring (0.4–0.95).
+
+---
+
+## 11. Evaluation protocol
+
+| | Val (`val35`) | Test (S3, S4, **S5**, D3→5, D5→3, Dvar) |
+|---|---|---|
+| Purpose | choose the checkpoint (`best_val`) | report |
+| Episodes | 200 stored | 1000 stored per set |
+| Teams | 3–5 fixed | see §2.5 |
+| Characteristics | training values | unseen test ranges |
+| When | every 100k steps, background process | once, after training |
+| Policy | greedy (ε = 0), $T_r = 0.3$, COPA with $z = \mu$ | same |
+
+- **Metrics** (`docs/eval_metrics.md`):
+  - reward M1;
+  - defences succeeded / failed;
+  - defence success rate (per episode; pooled also stored);
+  - resources collected; deliveries;
+  - the failed-defence split (unseen / seen but not chased / seen and chased) and the success rate once seen.
+- **Per-seed statistics:** mean, std, standard error (≈ 1 reward point with 1000 episodes), median, min, max,
+  and a 95 % bootstrap CI (10 000 resamples, seed 0).
+- **Over seeds:** mean ± std (ddof 1) of the per-seed means. Seed-to-seed variation (std 4–18) is far larger than
+  the per-seed error (≈ 1), so **the number of seeds is what limits every comparison**.
+- **Val vs S5.** Val has smaller teams (3–5) and the discrete training skills, so its rewards are lower (≈ 100
+  vs ≈ 125). The rankings also differ. For example, old + ψ in mode A is the best on Val (115.7 at the end) but
+  third on S5 (120.0, behind new 126.9). Only S5 should be reported.
+- Only S5 has been evaluated so far. The dynamic sets (D3→5, D5→3, Dvar), where team changes test the join /
+  leave protocol, have not been run on the current models.
+
+---
+
+## 12. Current results
+
+### 12.1 S5, mode A (best-on-Val checkpoint, 3 seeds: 1001 / 1003 / 1005)
+
+| Run | Method | Reward per seed | Mean ± std | Defence success | Resources | Deliveries |
+|---|---|---|---|---|---|---|
+| `tr_COPA1` | COPA | 164.3 / 153.6 / 186.7 | **168.2 ± 16.9** | 0.882 | 19.95 | 17.96 |
+| `tr_AQF1` | A-QMIX-full | 172.5 / 154.4 / 136.5 | 154.4 ± 18.0 | 0.750 | 19.72 | 17.67 |
+| `tr_A2` | DyCon new | 123.3 / 131.7 / 125.6 | 126.9 ± 4.3 | 0.695 | 18.11 | 16.43 |
+| `tr_A_old2_OPM` | DyCon old + inv. ψ | 112.5 / 132.3 / 115.4 | 120.0 ± 10.7 | 0.702 | 15.85 | 14.43 |
+| `tr_A_old1` | DyCon old | 115.7 / 123.7 / 113.7 | 117.7 ± 5.3 | 0.657 | 16.86 | 15.20 |
+| `tr_AQMIX1` | A-QMIX | 129.4 / 117.6 / 99.2 | 115.4 ± 15.2 | 0.664 | 16.32 | 14.82 |
+
+Significance (Welch, 3 vs 3 seeds):
+
+| Comparison | Difference | p |
+|---|---|---|
+| A-QMIX-full − A-QMIX (value of full observation) | +39.0 | 0.047 |
+| COPA − DyCon new | +41.4 | 0.044 |
+| A-QMIX-full − DyCon new | +27.6 | 0.11 |
+| DyCon new − DyCon old | +9.2 | 0.085 |
+| DyCon new − A-QMIX | +11.4 | 0.32 |
+| DyCon old + ψ − DyCon old | +2.3 | 0.76 |
+
+### 12.2 Val curves (mean over seeds; ±300k window around each point)
+
+| Run | 1M | 2.5M | 5M | 6M | 7M | 7.5M | Best per seed |
+|---|---|---|---|---|---|---|---|
+| COPA | 50.0 | 106.5 | 145.0 | 151.8 | 155.1 | 155.9 | 162 / 147 / 173 |
+| A-QMIX-full | 5.5 | 59.3 | 121.3 | 130.4 | 134.5 | 137.3 | 160 / 142 / 126 |
+| A-QMIX | 27.0 | 65.7 | 85.4 | 86.5 | 92.6 | 94.4 | 118 / 98 / 82 |
+| DyCon new A | 38.3 | 75.5 | 96.7 | 100.4 | 105.1 | 106.2 | 104 / 115 / 107 |
+| DyCon old A | 29.3 | 65.7 | 88.9 | 94.0 | 98.6 | 98.6 | 99 / 114 / 99 |
+| DyCon old + ψ A | 30.5 | 70.2 | 94.7 | 105.5 | 113.7 | 115.7 | 95 / 139 / 121 |
+| DyCon new + ψ, frozen 5M, A | 37.0 | 80.2 | 100.6 | 104.8 | 109.4 | 111.1 | 106 / 138 / 103 |
+| DyCon old, frozen 5M, A (running) | 39.7 | 72.9 | – | – | – | – | at 3.1M |
+| DyCon new B | 8.9 | 81.5 | 99.7 | 101.9 | 103.1 | 105.2 | 108 / 107 / 111 |
+| DyCon old B | 5.0 | 77.5 | 100.0 | 100.9 | 102.2 | 103.8 | 110 / 103 / 107 |
+| DyCon old + ψ B | 11.3 | 66.3 | 93.6 | 96.8 | 99.0 | 99.5 | 106 / 102 / 104 |
+| DyCon new + ψ, frozen 5M, B (seed 1005 running) | 10.2 | 72.6 | 97.7 | 99.5 | 99.8 | 100.8 | 107 / 103 / (106) |
+
+**Observations.**
+- Most runs are still rising at 7.5M. Old + ψ (A) gains the most after 5M (+21).
+- DyCon learns fastest early among the decentralised methods. At 1M it is far ahead of A-QMIX-full (38 vs 5.5),
+  and at 2.5M it is still ahead of A-QMIX (75.5 vs 65.7) and A-QMIX-full (59.3). A-QMIX-full overtakes it
+  before 5M.
+- In mode B, every variant is ≈ 100–105 from 5M on.
+- The best seed in mode A is 1003 for every DyCon variant (but not for COPA).
+
+### 12.3 The seed-1003 effect in old + invader ψ
+
+| Seed | Reward | Defence success | Won / lost | Unseen breaches | Success once seen | Resources |
+|---|---|---|---|---|---|---|
+| 1001 | 112.5 | 0.640 | 3.89 / 2.08 | 0.87 | 0.753 | 16.54 |
+| **1003** | **132.3** | **0.800** | **5.13 / 1.21** | **0.38** | **0.853** | 15.77 |
+| 1005 | 115.4 | 0.666 | 4.00 / 1.92 | 0.74 | 0.763 | 15.25 |
+
+- Seed 1003 learned a **defending team**. It lost 30–40 % fewer invaders than any other DyCon model (1.21 per
+  episode against 1.76–2.08), and its
+  unseen breaches halved, which means agents positioned themselves to spot the invader. It gave up about one
+  delivery per episode to do this.
+- The other two seeds behave like the old training.
+- All three seeds weight the invader input strongly: the norms of the Q-head's invader columns are 3–4, against
+  a mean input column norm of 1.2–1.6. So the difference is in the strategy found, not in whether the input is
+  used.
+- The defending strategy requires several agents to move together. It appears in only one of three seeds, so its
+  discovery is the bottleneck.
+- Seed 1003 is the best seed of every DyCon variant (not of COPA). So part of the effect is the seed itself
+  (initialisation and training-scenario stream).
+
+### 12.4 Frozen schedules (ε and $T_r$ end at 5M, total 7.5M)
+
+- **New + ψ (`tr_A_f5Mpsi`, mode A):**
+  - Val at 7.5M: 111.1 (seeds 105.9 / 137.5 / 102.8 best), against 106.2 for `tr_A2`.
+  - It changes two things at once (freeze + invader ψ), and the gain is carried by seed 1003 alone.
+  - The plan stays uniform (§10.4).
+  - Not evaluated on S5 yet.
+- **New + ψ, mode B (`tr_Bego_f5Mpsi`):** 100.8 at 7.5M against 105.2. Seed 1005 is still training.
+- **Old, mode A (`tr_A_old_f5M`):** at 3.1M. Val at 2.5M is 72.9, against 65.7 for the unfrozen old run, as
+  expected with lower ε earlier. Its decisive phase (5M → 7.5M at final ε) is still to come.
+
+---
+
+## 13. Training cost
+
+**Hardware:** one RTX 5090 (32 GB), 20 CPU threads, 62 GB RAM + 1 GB swap. All seeds of a launch train in
+parallel on the GPU under NVIDIA MPS.
+
+| Run (seeds running at the same time) | Steps/s per seed | Time for 7.5M |
+|---|---|---|
+| COPA (3) | 865 | 2.4 h |
+| A-QMIX + A-QMIX-full (6) | 512 | 4.1 h |
+| DyCon old A + B (6) | 400–415 | 5.0–5.2 h |
+| DyCon old + ψ A + B (6, then 5) | 294–300 | 6.9–7.1 h |
+| DyCon new A + B (6) | 268–275 | 7.6–7.8 h |
+| DyCon new + ψ frozen, A + B (5) | 397–410 | 5.1–5.3 h |
+| DyCon old frozen A + 1 B seed (4) | 482–499 | ≈ 4.3 h (projected) |
+| DyCon old + ψ B, 1 seed alone (1) | 564 | 3.7 h |
+
+- **Throughput depends on how many runs share the machine.** Running alone is about 1.9× faster per seed than
+  running with 5 others, but the total throughput is higher with more seeds.
+- **DyCon is slower than A-QMIX at equal load (6 seeds): 1.25× for the old training, 1.9× for the new.** Every
+  update re-runs the K consensus rounds over a 5-step window, and the new training adds the plan losses and
+  statistics.
+- **RAM:** about 10 GB per DyCon seed (trainer 6.9 GB in A, 8.5 GB in B, plus environment and Val workers).
+  **At most 5 DyCon seeds fit at once.** With 6, one seed was killed by the kernel (OOM) on 2026-11-23. A DyCon
+  replay window is ≈ 20 kB, so the full buffer ($10^5$ windows) is ≈ 2 GB in mode A.
+- **Evaluation (S5, 1000 episodes per seed, all seeds in parallel):** 100 s for the baselines, 160–270 s for
+  DyCon.
+- **Parameters:**
+
+  | | Agent | Mixer | Other |
+  |---|---|---|---|
+  | DyCon | 443–453k | 998k | posterior 350k |
+  | A-QMIX / A-QMIX-full | 383k | 998k | – |
+  | COPA | 399k | 132k | coach 250k, VI 283k |
+
+---
+
+## 14. Investigation leads
+
+### 14.1 More seeds
+
+The seed-to-seed std dominates every comparison. Seeds needed per arm for 80 % power at α = 0.05 (two-sided,
+normal approximation):
+
+| Comparison | Std (a, b) | Difference to detect | Seeds per arm |
+|---|---|---|---|
+| DyCon new vs A-QMIX | 4.3, 15.2 | 11.4 | **16** |
+| DyCon new vs old | 4.3, 5.3 | 9.2 | 5 |
+| old + ψ vs old | 10.7, 5.3 | 10 | 12 |
+| two DyCon variants | 5, 5 | 5 | 16 |
+
+- **Plan:** add seeds 1007 and 1009 to the method of interest first. That brings DyCon new vs old to the 5
+  needed.
+- **A-QMIX is the expensive arm** (std 15). Its runs are cheap (4 h for 6 seeds), so add A-QMIX seeds in
+  parallel.
+- **Command:** `bash scripts/dycon_train.sh --tag <TAG> --seeds 1007 1009` (add `--methods aqmix` for the
+  baseline).
+- **Memory:** stay at 5 seeds at a time.
+
+### 14.2 Frozen schedules (`--freeze-schedules-at 5000000`)
+
+- **Hypothesis.** With the schedules stretched to 7.5M, the network never trains at its final settings (ε = 0.05,
+  $T_r = 0.3$) before the end. Freezing at 5M gives it 2.5M steps there. The run that grows most after 5M (old + ψ,
+  +21) should gain most.
+- **Status.**
+  - New + ψ frozen: Val +5 over new, but confounded and carried by one seed.
+  - Old frozen: running.
+- **Next.**
+  1. Evaluate `tr_A_f5Mpsi` and, when done, `tr_A_old_f5M` on S5.
+  2. Run **new frozen without ψ** to separate the two changes.
+- **Decision rule:** keep the freeze if it beats the unfrozen run of the same method on S5 by more than the seed
+  noise (≈ 10 with 3 seeds). It keeps the same 7.5M budget as the baselines, so no baseline rerun is needed.
+
+### 14.3 Larger observation area
+
+- **Evidence.** Full observation is the single largest effect measured: A-QMIX-full − A-QMIX = +39 (p = 0.047).
+  It works through skill-matched pick-ups and zero unseen breaches (§10.5).
+- **Hypothesis.** A larger $\rho_o$ helps every method. For DyCon it can go either way relative to A-QMIX: there
+  is less to share, but ψ summarises a richer view.
+- **Commands** (same value for every method, which A-QMIX-full ignores):
+
+  ```bash
+  bash scripts/dycon_train.sh --tag A_r015 --obs-radius 0.15                  # DyCon, 0.98 m
+  bash scripts/dycon_train.sh --tag AQ_r015 --obs-radius 0.15 --methods aqmix  # baseline, same radius
+  ```
+
+  In mode B the cone follows `--cone-range <m>`, not `--obs-radius`.
+- **Decision rule.** The interesting quantity is the **DyCon − A-QMIX gap as a function of $\rho_o$**. If it
+  grows, communication is more valuable with richer local views. If it shrinks, DyCon mainly compensates for
+  blindness.
+
+### 14.4 Isolating the consensus (new, recommended first)
+
+The data cannot yet attribute DyCon's gain (§10.2, §10.4). Three ablations, each cheap (one config flag) and
+3–5 seeds:
+
+| Ablation | Command | What it isolates |
+|---|---|---|
+| **No communication** | `dycon_train.sh --tag A_K0 --K 0` | DyCon's own architecture (carried GRU, losses, reconnection) without any message: compared with A-QMIX it gives the non-communication part; compared with DyCon new, the value of communication |
+| **No ψ read** | `dycon_train.sh --tag A_noread --no-q-read-psi` | whether the new training's gain is the ψ read (a plan-free channel) |
+| **No plan losses** | `dycon_train.sh --tag A_noplan --lambda-div 0 --lambda-cap 0` | whether $\mathcal L_{div}$ / $\mathcal L_{cap}$ cause the uniform plans |
+
+**Monitor `role_entropy` / `plan_entropy_frac` in every run.** A DyCon whose plan stays at ln 3 is not using the
+consensus, whatever its reward.
+
+### 14.5 Invader information in ψ
+
+- **Mode A:** one seed in three learned a clearly better defending strategy (§12.3).
+- **Mode B:** no gain, because the bottleneck there is catching, not knowing (§9.3).
+- **Next.**
+  - Combine with the frozen schedule and more seeds, to measure how often the defending strategy appears.
+  - In mode B, address the stale position, e.g. by predicting the invader's position $d_p$ steps ahead from its
+    known straight path to home. This is not implemented.
+
+---
+
+## Appendix A. Default hyperparameters
+
+| Group | Value | Source |
+|---|---|---|
+| Arena | L = 6.5 m (2 sim), $\rho_o$ = 0.1 L, $r_c$ = 0.4 L, 145 steps, 5 actions | brief |
+| Teams | training 3–5 fixed (brief: 2–4 with events); test S3–S5, D-sets | user / brief |
+| Channel | loss $U(0,0.3)$, delay {0,1,2} per episode | brief |
+| Network | H = 128, 4 heads, m = 3, $d_\psi$ = 8, q-read context 32 | brief / assumption |
+| Consensus | K = 3, α = 0.7, ε = 0.5, $\varepsilon_{loc}$ = 0.5, $\tau_{exp}$ = 3, $T_r$ 1.0 → 0.3 linear | brief / assumption |
+| Losses | $\lambda_a$ = 0.01, $\lambda_m$ = 0.001, $\lambda_c$ = 0.01, $\eta_H$ = 0.1, window T = 4, coherence off 4 steps after events, $\lambda_{bal}$ = 0.01, $\lambda_t$ = 0.01 | brief / user |
+| Plan losses (new) | sharp, τ = 0, $\lambda_{div}$ 0.087 (A) / 0.10 (B), $\lambda_{cap}$ 0.024 / 0.029, cap 0.5, invader gate, warm-up 25 % | user, calibrated |
+| Training | 7.5M steps (brief: 5M), 8 envs, RMSprop 3e-4 (α 0.99, ε 1e-5), batch 256, buffer 1e5, γ 0.99, clip 10, target every 200 updates, ε 1.0 → 0.05 exponential | brief / user |
+| COPA | coach period 4, strategy 128, $\lambda_{VI}$ = 0.001, batch 512 | COPA |
+| Mixer | hypernet hidden 128, embedding 128 | COPA |
+| Mode B | 120°, 1.126 m (equal area), $p_d \sim U(0.7,1)$, $\sigma \sim U(0, 0.05L)$, delay 1–2, tracks 5 steps | brief / assumption |
+| Evaluation | Val `val35` 200 episodes for selection; 1000 episodes per test set; greedy; bootstrap 10 000 | user |
+
+## Appendix B. File map
+
+| Topic | File |
+|---|---|
+| Environment, reward | `copa/environment/mpe84.py`, `dycon/env/dynamic_env.py`, `dycon/env/scenario.py` |
+| Radio | `dycon/comm.py` |
+| Mode B sensing | `dycon/env/sensing.py`, `docs/agent_perception.md` |
+| DyCon agent / consensus / ψ read | `dycon/modules/agent.py`, `consensus.py`, `inbox_read.py`, `encoder.py` |
+| DyCon losses and learner | `dycon/modules/losses.py`, `dycon/learner.py` |
+| Baselines | `copa/modules/agent.py`, `coach.py`, `mixer.py`, `q_learner.py`, `dycon/baselines.py` |
+| Configuration and schedules | `dycon/config/dycon.yaml`, `dycon/config.py` |
+| Evaluation metrics | `dycon/eval_metrics.py`, `docs/eval_metrics.md` |
+| Commands | `docs/COMMANDS.md` |

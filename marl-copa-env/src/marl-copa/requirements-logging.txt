@@ -1,0 +1,3 @@
+# Logging SDKs compatible with the Docker environment's Python 3.8.
+tensorboardX==2.6.2.2
+wandb==0.19.11

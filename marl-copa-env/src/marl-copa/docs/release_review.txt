@@ -1,0 +1,62 @@
+公開前レビュー（2026-11-03）
+
+対象
+  標準入口 scripts/*、support/*、configs/*、公開COPA原本copa/*とそのテスト。
+  モデル・Loss・リプレイ・環境のPythonファイルは変更しない。
+
+検出して修正した問題
+  1. 評価summaryの通信周期がT=4と固定表記されていた。
+     実際の推論は保存Configの周期を使っていたため、実行結果の計算には影響しない。
+     checkpointごとのcentralized_everyを記録し、説明を保存値参照へ修正。
+  2. 報酬再構成・在庫保存・GIF・モデル不変性の検証がassertに依存し、
+     PYTHONOPTIMIZEやpython -Oで消える可能性があった。明示的な例外へ変更。
+  3. 評価比較図が統計集計と別の入力処理を使い、重複・非有限値・不正な回数を
+     拒否しない場合があった。CSV入力検証を共有し、不正な図を生成しないよう修正。
+     重複列・余分なCSV値も拒否。
+  4. 学習ソースのコピーがディレクトリ全体だったため、ハッシュ一覧にないファイルも
+     スナップショットへ入る可能性があった。検証済み一覧だけをコピーするよう修正。
+
+公開から除外するもの（元ファイルは保管）
+  src-2/ : 約18.8 GiB、23,975ファイル。今回使わない旧プロジェクト。
+    複数のPythonファイルにW&B認証キーの直書きを検出。値は出力しない。
+    今回の標準実装に依存関係はない。公開候補に含めない。
+    キーの現在の有効性は確認していない。
+  results/ : 約0.75 GiB。チェックポイント約448 MiB、TensorBoard約213 MiB、
+    解析CSV、GIF、検証スナップショット等。研究結果は削除せず、別データとして保管。
+  logs/ : 約9.5 MiB。過去の実行管理・標準出力ログ。実行に必須ではない。
+  ルートのmain.py, modules/, environment/, config/, multiagent-particle-envs/,
+    train_queue.py, train_ablations.py, train_comparison.py, train_author.py,
+    author_runtime.py, test.py, plot.py, test.npy, misc/ : 旧版・重複実装。
+    新しい標準経路はこれらを使わない。過去の再解析用に開発側へ残す。
+  tests/test_training.py, test_logging.py, test_train_queue.py, test_ablations.py :
+    過去の修正版の回帰テスト。公開COPAそのものの仕様テストと混同しない。
+  __pycache__/, *.pyc, *.egg-info/ : 再生成物。
+    上流原本の76ファイルに含まれる30生成物は開発用原本では保持し、
+    公開コピーでは明示的な除外一覧を記録して省略する。
+
+必ず残すもの
+  copa/test.npy : 公開評価で使う数値データ。単なる結果ファイルではない。
+  copa内のPython・YAML・ライセンス・原本説明・図、UPSTREAM.json。
+  support/, scripts/, configs/, 標準実装のテスト、依存定義、README、LICENSE。
+
+公開候補の作成
+  python3 -B scripts/prepare_release.py --output release/marl-copa
+  必要ファイルのallowlistからコピーし、未知の大容量ファイルを取り込まない。
+  元ファイル・学習済みモデル・履歴データ・Git indexは変更しない。
+  RELEASE_MANIFEST.jsonにファイル一覧、サイズ、ハッシュを出力する。
+  .gitignoreだけで既に追跡されている旧ファイルが消えることはない。
+  既存リポジトリをそのままpushする場合は別途追跡対象の整理が必要。
+
+検証と限界
+  開発側の単体・回帰テスト59件は修正後に合格。
+  公開候補では標準実装の35件が独立して合格。CPU4手法、CUDA、W&B offline、
+  24評価エピソード、4本のGIFと描画の結合テストも合格。
+  python -Oでも在庫・GIF検証が消えないことをテスト。
+  既存の原本76ファイルはハッシュ検証。公開コピーの46実ファイルも照合。
+  実学習・W&B offline・推論・GIF・描画の結合確認は検証JSONへ保存する。
+  W&B onlineのアカウント権限と、新しいDockerの完全再構築は対象外。
+  3Seedや短時間テストだけで論文の全結果を再現したとは判断しない。
+  上流の既知制約（動的途中増減環境の人数更新、batch補正、属性設定等）は残す。
+  ソース一致は上流にバグがないことを証明するものではない。
+
+最終検証記録: docs/release_verification.json
