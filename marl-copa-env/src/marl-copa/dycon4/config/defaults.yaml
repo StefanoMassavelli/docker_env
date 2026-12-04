@@ -17,6 +17,8 @@ v4:
   aq_map: false            # aq: the own v4 map (remembered landmarks, predicted invader) as 8 extra observation tokens
   aq_comm: false           # aq: v4's radio (K rounds): maps merged freshest-wins + one token per heard teammate
   full_mask: false         # aq: observation tokens under the global mask M* (A-QMIX-full, an observability oracle)
+  gru_reset_every: 0       # memory ablation (2026-11-30): zero the GRU state h every k environment steps (memory window 1..k);
+                           # 0 = never (h is carried for the whole episode, the v4 default). A step counter tstep is carried in the state.
   ttl_resource: 60         # steps a remembered resource stays valid without a new sighting / report
   ttl_invader: 30          # steps a remembered invader stays valid (its position is predicted meanwhile)
   ttl_absent: 10           # steps an "absent" fact (resource taken, invader caught / at home) stays valid

@@ -5,6 +5,109 @@ Newest first. Frozen in every entry:
 - the approved scenario sets (val, val35, S3, S4, S5, D3to5, D5to3, Dvar) and their seeds;
 - the 145-step test protocol.
 
+## Run names may start with "+"; technical report §4.4 on the two learners (2026-12-02)
+**Requested by the user.**
+- **`dycon/config.py: check_tag`** accepts one leading `+`, for example `+v4A_std`. "+" marks a confirmed run instead of a test run `tr_...`. Everything else is unchanged.
+  - The pages send run ids with `encodeURIComponent`, so `+` survives in URLs.
+- **`docs/TECHNICAL_REPORT.md` §4.4:** the stock COPA `QLearner` against the DyCon learner: what is the same, what differs, and the measured effect on A-QMIX (−4.6, p = 0.37). `docs/ALGORITHMS.md` §9 links to it.
+- **Tests:** `dycon4/tests/test_outliers.py: TestPlusTags`.
+
+## Final evaluation on the multi-invader sets; optional run order in the eval export (2026-12-02)
+**Requested by the user** (evaluation chain `dycon4/scripts/chain_evals.sh`).
+
+**`dycon/final_eval.py`:**
+- `S5_inv2` / `S5_inv3` are accepted final-evaluation sets.
+  - The invader count is taken from the set (`n_invaders_of`) before the environments are built.
+  - S3 / S4 / S5 give 1, so they are unchanged.
+  - The results land in `evals/S5_inv3_best_*/eval.json`, which the eval dashboard, `export_evals` and `dycon4.compare --set S5_inv3` read.
+- New `--max_parallel N`: seeds evaluated at once. The default is unchanged: `assumptions.max_parallel_runs` = 5.
+
+**`dycon/export.py: export_evals(..., order=None)`:**
+- Boxes, table rows and legend follow the given run tags. `dycon4.eval_groups --order input` uses this, for example for growing observation radius.
+- `None` keeps the alphabetical order, so the dashboard's Save is unchanged.
+
+**Tests:**
+- the final-eval sets and the invader count;
+- the run order of the export.
+
+## Final-evaluation dashboard: one mean ± std training graph, named save folders in `r_evals/` (2026-12-01)
+**Requested by the user.**
+- **One training graph with every evaluated run:**
+  - mean ± std over seeds per run, with a legend;
+  - one circle per run at the mean best policy (mean step, mean score of the seeds' `best_val.json`);
+  - placed after the box plot and the tables, before the per-evaluation cards.
+- **Save asks for a folder name** and writes everything to `r_evals/<name>/`: box plots, table and `training_curves.png` / `.csv`.
+
+**`dycon/eval_dashboard.py`.**
+- **Page:**
+  - new `runCurves` / `drawCurves` (seeds aligned on their common checkpoints);
+  - the Save button prompts for the name: letters, digits and `. _ -`; an existing name is refused.
+- **Server:**
+  - `save_folder()` validates the name (400 if invalid, 409 if the folder exists);
+  - `give_to_owner()` chowns the new folder to the owner of `r_evals/`, because the dashboard runs as root in the container.
+- **Fix:** the page kept one evaluation per run *name*. A seed merged in from another launch (`tr_AQMIX1` seeds 1007 / 1009, also named `tr_AQMIX_s79/…`) was then counted twice: 12 seeds instead of 10, mean 112.3 instead of 113.8. It now keeps the newest evaluation per seed **folder**.
+
+**`dycon/export.py: training_curves_export`.**
+- Draws the same mean ± std graph, with the legend and one circle per run.
+- `training_curves.csv` holds rows `run, n_seeds, env_steps, mean, std, row` (`curve` / `mean_best`).
+
+**Also:**
+- New folder `r_evals/` (with a README), added to the root `.gitignore`.
+- `tr_AQMIX1`, `tr_AQF2` and `tr_COPA2` were copied from `results/` to `results_v4/` (identical files), so the v4 dashboard shows every important run.
+
+**Tests:** the save-folder rules, the page order and prompt, and the per-seed-folder duplicate check; the export's mean / std / mean-best rows.
+
+## Several invaders at once: evaluation sets `S5_inv2` / `S5_inv3` (2026-11-30)
+**Requested by the user:** evaluate the trained policies (COPA, A-QMIX, A-QMIX-full, DyCon v4) with 2 or 3 invaders at the same time. No retraining. `copa/` is not edited.
+
+**`dycon/env/multi_invader.py: MultiInvaderScenario`** (a subclass of `DynamicScenario`).
+- **Invaders:** landmarks 8 and 9 are extra invaders. They behave exactly like COPA's: size 0.03, start on the 1.42 circle, 0.05 sim per step to home, and each has **its own** 1–10-step respawn timer.
+- **Reward:** COPA's rule over a list of invaders, in COPA's order (breaches −4, then the first catch +4 and return, then pick-up, then delivery).
+- **Masks and entity features** grow to N + 8 + extra.
+
+**`dycon/env/dynamic_env.py`.**
+- It builds that scenario when `env.n_invaders > 1` (new config key, default 1; mode A only).
+- With several invaders, catches and breaches are logged per invader.
+- The join / leave code moved to `_composition_step`; behaviour is unchanged.
+- **S5 rewards of an existing checkpoint are identical**, checked on 8 scenarios.
+
+**`dycon/scenarios_multi_invader.py`.**
+- **Sets:** `S5_inv2` and `S5_inv3` are the 1,000 S5 scenarios plus `extra_invaders` start positions. They are drawn with COPA's sampler formula, seeded by `env_seed`, and stored once with their hash in `MANIFEST.json`.
+- **`--check`** regenerates the sets in memory and compares them with the stored files.
+
+**`dycon/evaluate.py`:** sets `env.n_invaders` from the evaluated set (sets with different counts must be evaluated separately).
+
+**Tests (`tests/test_multi_invader.py`):**
+- the sets are stored and reproducible;
+- shapes, and team reward = logged event rewards;
+- a breach and a catch of two different invaders in the same step;
+- one invader still builds the plain scenario.
+
+## Final-evaluation dashboard: training curves of the selected runs (2026-11-30)
+**Requested by the user:** a graph of the reward during training of the selected runs, with each best policy marked. It is placed after the box plot and before the per-evaluation box plots, and is also saved with the box plots.
+
+**`dycon/eval_dashboard.py`.**
+- **`training_curve(logdir, eval_id)`:** reads the run's `val_history.csv` (the greedy reward on the Val scenarios at every checkpoint, the curve the best policy is chosen on) and `best_val.json` (the best policy; without it, the highest point).
+- **New route `/api/curves?ids=…`.**
+- **New card "Training: Val reward of the selected runs"**, between the comparison card and "Selected evaluations":
+  - one line per seed, coloured like its run's box;
+  - a small circle at each seed's best policy;
+  - the x axis in millions of steps.
+
+**`dycon/export.py: export_evals`.** The Save button also writes `training_curves.png` (same colours and circles) and `training_curves.csv` (`run, seed, env_steps, val_reward, is_best`).
+
+**`dycon4/compare.py`.**
+- Tables are now **tier lists**: rows sorted by mean reward, best first, with a rank column.
+- `--order input` keeps the old order.
+- Seeds listed in `dycon4/config/excluded_seeds.yaml` are left out of the statistics and shown as `EXCLUDED`.
+
+**Tests:**
+- `tests/test_eval_dashboard.py`: the curve and best point, the path checks, and the card order;
+- `tests/test_dycon_export.py`: the curve export with one best row per seed;
+- `dycon4/tests`: the tier-list order.
+
+**Checked in a real browser** (headless Chrome, no script errors) on `results_v4/`.
+
 ## v2 defaults: plan losses off, 5 seeds (5 at a time), `evaluate --eps`, campaign `scripts/chain_v2.sh` (2026-11-25)
 **Why (user).** In the ablation (`results/ablation_study.log`, S5, 3 seeds) the arm without L_div / L_cap
 (`tr_A_abl_noplan`, 129.0 ± 13.2) was the best. It was also the only arm whose plans carry roles: role entropy

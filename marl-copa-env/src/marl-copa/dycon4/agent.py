@@ -29,7 +29,7 @@ from dycon.modules.losses import TargetHead
 from dycon4 import tasks
 from dycon4.consensus import V4Consensus
 
-V4_STATE_KEYS = STATE_KEYS + ('map', 'jseed', 'jeps')   # jseed / jeps: job exploration (v4.2), replayed by the learner
+V4_STATE_KEYS = STATE_KEYS + ('map', 'jseed', 'jeps', 'tstep')   # jseed / jeps: job exploration (v4.2); tstep: step counter (GRU reset)
 
 
 class V4Agent(nn.Module):
@@ -59,6 +59,7 @@ class V4Agent(nn.Module):
         self.job_explore = bool(v4.get('job_explore', False))   # v4.2: sample the own job with probability eps
         self.lambda_job = float(v4.get('lambda_job', 0.0))       # v4.2: weight of the value-guided job loss
         self.job_temp = float(v4.get('job_value_temp', 1.0))     # v4.2: temperature beta of the critic's job target
+        self.gru_reset_every = int(v4.get('gru_reset_every', 0))   # memory ablation: zero h every k steps (0 = never)
         self._job_losses = []                                    # L_job of the steps run with gradients (learner)
         self.prm = tasks.MapParams.from_cfg(cfg)
         from dycon.env.sensing import self_dim
@@ -83,7 +84,7 @@ class V4Agent(nn.Module):
                     h=z(B, N, self.hidden), z=z(B, N, self.m),
                     a=torch.zeros(B, N, dtype=torch.long, device=dev), alive=alive.clone(),
                     map=tasks.init_map(B, N, dev),
-                    jseed=torch.randint(0, tasks.HASH_MOD, (B, N)).float().to(dev), jeps=z(B, N))
+                    jseed=torch.randint(0, tasks.HASH_MOD, (B, N)).float().to(dev), jeps=z(B, N), tstep=z(B, N))
 
     # ------------------------------------------------------------------- step
     def forward_step(self, obs, state, hist, T_r):
@@ -130,6 +131,10 @@ class V4Agent(nn.Module):
             nobody = empty_message(B, N, self.m, self.d_c, self.d_psi, e.device)
             h0 = cons.join_hidden(e, nobody, torch.zeros(B, N, N, device=e.device), alive, join, state['h'])
         st = cons.expire(st)
+        tstep = state.get('tstep', torch.zeros(B, N, device=e.device))
+        if self.gru_reset_every > 0:   # memory ablation: the memory window is 1..k steps (h zeroed at multiples of k)
+            cut = ((tstep > 0) & (torch.remainder(tstep, self.gru_reset_every) == 0)).float().unsqueeze(-1)
+            h0 = h0 * (1 - cut)
         h = self.rnn(torch.cat([e, a_oh, state['z']], -1).view(B * N, -1), h0.reshape(B * N, -1)).view(B, N, -1) * a1
         avail = tasks.availability(M, st['cpsi'])
         P, z = cons.plan(st, T_r, avail)
@@ -148,7 +153,8 @@ class V4Agent(nn.Module):
         if self.lambda_job > 0 and torch.is_grad_enabled():
             self._job_losses.append(self.job_loss(st['L'][:, idx, idx] / T_r, avail[:, idx, idx], h, z, alive,
                                                   tasks.candidate_taus(P, st['known'], st['hc'], st['cpsi'], M, inp, prm)))
-        new_state = dict(st, h=h, z=z, alive=alive, a=state['a'], map=M, jseed=tasks.next_seed(jseed), jeps=jeps)
+        new_state = dict(st, h=h, z=z, alive=alive, a=state['a'], map=M, jseed=tasks.next_seed(jseed), jeps=jeps,
+                         tstep=tstep + 1)
         aux = dict(P=P, z=z, own_logits=st['L'][:, idx, idx], known=st['known'], e=e, h=h,
                    target_logits=self.target_head(h, z, c), L=st['L'], target=target * a1,
                    job=torch.where(alive > 0, job, torch.full_like(job, -1)))

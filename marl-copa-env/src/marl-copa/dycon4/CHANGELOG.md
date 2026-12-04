@@ -1,5 +1,175 @@
 # DyCon v4 changelog
 
+## 4.4.6: report figures `report_figures.py` (2026-12-04)
+**Requested by the user.** `python3 -B -m dycon4.report_figures [--out …] [--only N …]` writes `r_evals/figures_<YYYYMMDD>/`.
+- Every file is named `<YYYYMMDD>_<name>.png` / `.pdf`.
+- An existing folder is refused, and the files are owned by the user.
+
+| # | File (without the date prefix) | Content |
+|---|---|---|
+| 1 | `methods_box_S5` / `_S4` / `_S3` / `_S5_S4_S3` | A-QMIX, A-QMIX-full, COPA, DyCon v4 mode A |
+| 2 | `methods_training_curves` | Val reward, mean ± std, mean best marked |
+| 3 | `methods_tasks_S5` (+ `.csv`) | task table, tier list |
+| 4 | `methods_box_S5_inv2` / `_inv3` | the 4 methods with 2 / 3 invaders |
+| 5 | `obsA_box_S5` | mode-A radius, with a trend curve (mean ± std of the seed means) |
+| 6 | `obsB_angle_box_S5` | mode-B aperture at equal area |
+| 7 | `obsB_range_box_S5` | mode-B length at 120° |
+| 8 | `modes_box_S5` | mode A / B, standard and best |
+| 9 | `modes_box_S5_inv3` | mode A with 3 invaders (mode B is not supported) |
+
+**How the boxes are drawn:**
+- all seeds pooled;
+- the mean shown as a diamond;
+- the x label gives n seeds and mean ± std of the seed means.
+
+**Colours:** the dataviz reference palette, one fixed hue per entity.
+
+**`dycon4/scripts/figure_evals.sh`** runs the missing final evaluations, one launch at a time with 3 seeds in parallel, and waits whenever less than 8 GB of RAM is available:
+- `tr_AQF2` on S4 / S3;
+- S5_inv2 / S5_inv3 for `tr_AQMIX1`, `tr_A_v4`, `tr_AQF2`, `tr_COPA2`.
+
+**Tests:** `dycon4/tests/test_report_figures.py`.
+
+## 4.4.5: the repro check of `chain_seeds12.sh` tests "same code", not bit-for-bit (2026-12-04)
+**What happened:** the first run stopped at the check.
+- `tr_A_v4` seed 1001, retrained, matched the original for 30 metric rows.
+- Then q_loss differed in the 7th digit: 1.2046454 against 1.2046455.
+- By 100k steps the run had diverged about 8 %.
+
+**Why:** **the DyCon4 learner is not bitwise deterministic on the GPU.** The stock COPA / A-QMIX code is: COPA1 = COPA2 and AQMIX1 = AQMIX2 on their shared seeds.
+
+**The change (user decision):** the check now passes when the rows are identical, **or** when every value of the **first 3 logged update steps** matches within **1e-4 relative**.
+- The first version required ≥ 10 identical rows; it also stopped the chain, because the float noise appears already in the first update (row 2, relative 8.5e-8).
+- **Tested on real data:** the retrained seed passes (worst 1e-6 over 65 values); a different seed fails (factor 13).
+
+**Unchanged:** any other difference still stops the chain. The old seeds are copied as planned; they are valid samples of the same code.
+
+## 4.4.4: 12-seed campaign `chain_seeds12.sh` and the outlier rule `outliers.py` (2026-12-02)
+**Requested by the user.** The key runs get 12 seeds under new names, then the 2 outlier seeds of each run are removed, leaving 10.
+
+**`dycon4/outliers.py`:** `--tags … [--k 2] [--write]`.
+- Per run: the `k` seeds farthest from the median S5 reward, ties going to the lower seed. That can be two high, two low, or one of each.
+- `--write` appends them to `config/excluded_seeds.yaml`. Text is appended, comments are kept, and existing entries are never rewritten. The data stay on disk.
+
+**`dycon4/scripts/chain_seeds12.sh`:** waits for `chain_obs` and `chain_evals`.
+- **Old seeds are copied, not retrained.** Training is deterministic per seed. The run label of the *copied* `eval.json` files is renamed.
+- **New seeds** are trained with the original flags.
+
+| New run | Original | Learner | Copied | New |
+|---|---|---|---|---|
+| `+v4A_std` | `tr_A_v4` | DyCon4 | 5 | 1011–1023 (7) |
+| `+v4A_noCons` | `tr_A_v4_eps0` | DyCon4 | 5 | 7 |
+| `+v4A_obs02` | `tr_A_v4_obs02` | DyCon4 | 3 | 1003, 1009 + 7 |
+| `+AQMIX_memComm` | `tr_AQ_comm` | DyCon4 | 5 | 7 |
+| `+COPA_std` | `tr_COPA2` | stock COPA `QLearner` | 5 | 7 |
+| `+AQMIX_std` | `tr_AQMIX1` | stock COPA `QLearner` | 10 | 1021, 1023 |
+
+**Order of the chain:**
+- **Step 0:** seed 1001 of v4 and of COPA is retrained up to 100k steps. Every `metrics.csv` row must equal the original's; on a mismatch the chain stops before mixing old and new seeds.
+- **Then:** final evaluation on S5 of the new seeds, copy of the old ones, the outlier rule.
+- **Outputs:** `results_v4/seeds12_compare_S5.txt` (tier list and key pairs) and `r_evals/seeds12/12seeds_S5`.
+- **Estimate:** about 59 h.
+
+**Tests:** `dycon4/tests/test_outliers.py`.
+
+## 4.4.3: saved comparisons `eval_groups` and the evaluation chain `chain_evals.sh` (2026-12-02)
+**`dycon4/eval_groups.py`:** one comparison becomes one folder in `r_evals/`.
+- **Contents:**
+  - the dashboard's Save output: box plots, table, training graph;
+  - `tier_list.txt` (`dycon4.compare`);
+  - `README.txt`.
+- **Selection:** the newest best-checkpoint evaluation per seed folder; excluded seeds are left out.
+- **`--order input`:** keeps the `--tags` order.
+- **`--most-similar TAG --k 5`:** the seeds whose S5 reward is closest to the run's mean.
+
+**`dycon4/scripts/chain_evals.sh`:** waits for `chain_obs.sh`.
+- **A.** S4 / S3 final evaluations of `tr_A_v4`, `tr_Bego_v4`, `tr_COPA2` and `tr_AQMIX1`.
+  - `tr_AQMIX1`: all 10 seeds at once. A watchdog (15 min without progress, or less than 4 GB of RAM available) falls back to the 5 most similar seeds.
+- **B.** S5_inv3 final evaluation of `tr_A_v4_obs02`.
+- **C.** `tr_COPA_obs02` and `tr_AQMIX_obs02`.
+  - The agents' radius is 0.2 L; COPA's coach keeps its global view.
+  - Seeds 1001 / 1005 / 1007, stock code, trained in `results/`.
+  - Final evaluations on S5 and S5_inv3, then a checked copy into `results_v4/`.
+- **D.** Seven comparisons in `r_evals/evals_20261203/`:
+
+| Folder | Runs |
+|---|---|
+| `1_standard_S5` / `_S4` / `_S3` | v4 A, v4 B, AQMIX1, COPA2 |
+| `2a_dycon_ablations_S5` | v4, eps0, K0, gru5, mapS, gru5_mapS |
+| `2b_v4_vs_aqmix_comm_S5` | v4, eps0, AQ_comm, AQF_comm |
+| `3_obs_ablation_S5` | v4, obs02, obs05, obsinf, in growing-radius order |
+| `4_obs02_vs_baselines_S5_inv3` | v4 obs02, COPA obs02, A-QMIX obs02 |
+
+**Checks:**
+- a CPU final evaluation of `tr_COPA2` seed 1001 on S5_inv3 (20 episodes: reward 182.7, against 186.0 on the full set);
+- CPU smoke trainings of COPA and A-QMIX at 0.2 L;
+- a sample comparison folder (box plots in radius order, files owned by the user);
+- `CHAIN_DRY=1`.
+
+**Tests:** `dycon4/tests/test_eval_groups.py`.
+
+## 4.4.2: observation-size ablation campaign `chain_obs.sh` (2026-12-01)
+**`dycon4/scripts/chain_obs.sh`** (user's final spec). It waits for `chain_mem.sh`, then trains 8 arms on 3 seeds (1001 / 1005 / 1007), 3 at a time.
+
+| Mode | Arm | Observation |
+|---|---|---|
+| A | `tr_A_v4_obs02` | radius 0.2 L (1.30 m) |
+| A | `tr_A_v4_obs05` | radius 0.5 L (3.25 m) |
+| A | `tr_A_v4_obsinf` | full view (`--obs-radius inf`) |
+| B + ego, set x | `tr_Bego_v4_c30` | 30° / 2.252 m |
+| B + ego, set x | `tr_Bego_v4_c60` | 60° / 1.592 m |
+| B + ego, set x | `tr_Bego_v4_c90` | 90° / 1.300 m |
+| B + ego, set y | `tr_Bego_v4_c120r2` | 120° / 2.0 m |
+| B + ego, set y | `tr_Bego_v4_c120r325` | 120° / 3.25 m |
+
+- **Set x** keeps the area of the mode-A standard disc (1.327 m²).
+- **After each arm:**
+  - the final evaluation on S5;
+  - the mode-A arms are also evaluated on S5_inv2 / S5_inv3;
+  - the tables are rewritten: `results_v4/obs_compare_S5.txt` (vs `tr_A_v4` and `tr_Bego_v4`) and `results_v4/obs_invaders_S5.txt`.
+- **Checked before queueing:** a CPU smoke training of `--obs-radius inf` and of the 30° cone.
+
+**Code:** no change.
+
+## 4.4.1: training-curve figures across both result folders (2026-12-01)
+**`dycon4/curves.py`** (`python3 -B -m dycon4.curves [--tags …] [--out …]`). Default tags: the user's important runs.
+
+It reads every seed's `val_history.csv` and `best_val.json` from `results_v4/` or `results/` (excluded seeds left out) and writes:
+- `curves_mean.png`: mean ± std over seeds per run; the legend shows the final S5 reward;
+- `curves_seeds.png`: one panel per run, one line per seed, a circle at each best policy;
+- `curves.csv`.
+
+First output: `results_v4/exports/important_runs_20261201/`.
+
+## 4.4.0: memory ablations, schedule-freeze arms, multi-invader report (2026-11-30)
+**Memory switches.**
+- **`v4.gru_reset_every`** (default 0 = never). It zeroes the GRU state every k steps, giving a memory window of 1..k. A step counter `tstep` is carried in the state, so the learner replays the resets.
+- **Map lifetimes** `ttl_resource` / `ttl_invader` / `ttl_absent`, set by the new overlays:
+
+| Overlay | Settings |
+|---|---|
+| `config/v4_gru5.yaml` | reset every 5 steps |
+| `config/v4_mapshort.yaml` | lifetimes 10 / 15 / 5 (user choice) |
+| `config/v4_gru5_mapshort.yaml` | both |
+
+**Multiple invaders** (environment: `docs/CHANGELOG.md`, 2026-11-30).
+- The map keeps one invader slot. With several invaders it tracks the **nearest seen** one (`tasks.local_inputs`); with one invader nothing changes.
+- **`dycon4/invaders.py`:** tier lists of reward, caught, breaches and success rate with 1, 2 and 3 invaders, plus the change vs 1 invader.
+
+**`dycon4/compare.py`:** new `--seeds` filter, to compare arms on the same seeds.
+
+**Campaign `scripts/chain_mem.sh`** (waits for `chain_fair.sh`).
+1. Creates the sets.
+2. Runs the multi-invader evaluations of `tr_A_v4`, `tr_COPA2`, `tr_AQMIX2` and `tr_AQF2` (5 evaluations at a time).
+3. Trains `tr_A_v4_gru5`, `tr_A_v4_mapS`, `tr_A_v4_gru5_mapS`, `tr_A_v4_frz5` and `tr_Bego_v4_frz5`: seeds 1001 / 1005 / 1007, 3 at a time, each followed by its evaluations.
+4. Writes the reports `results_v4/mem_compare_S5.txt` and `invaders_S5.txt`.
+
+**Tests:** the GRU reset (memory dropped at step 5, kept at step 4, the counter advances) and the nearest-invader slot.
+
+## 4.3.1: seeds excluded from the statistics (2026-11-30)
+- **New file `dycon4/config/excluded_seeds.yaml`** (TAG: {SEED: reason}). Those seeds are left out of every mean, std and Welch test of `dycon4.compare`, and so also of `robustness` and `attribution`. Their runs and evaluations stay on disk, and the tables list them as `EXCLUDED`.
+- **First entry (user decision):** `tr_AQF_mem` seed 1003, a collapsed run with S5 = 29.6 against 168–185 for the other 4 seeds.
+
 ## 4.3.0: fair baselines, A-QMIX with memory and v4's communication (2026-11-27)
 **Question (user):** does v4's gain over A-QMIX come from its plan and consensus, or from the memory and the shared information v4 has and A-QMIX lacks?
 

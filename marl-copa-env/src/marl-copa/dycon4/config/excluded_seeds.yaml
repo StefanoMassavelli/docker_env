@@ -1,0 +1,4 @@
+# Seeds left out of every mean, std and Welch test of dycon4.compare / dycon4.robustness / dycon4.attribution.
+# Their runs and evaluations stay on disk untouched; the tables list them as excluded. Format: TAG: {SEED: reason}.
+tr_AQF_mem:
+  1003: "collapsed run: S5 reward 29.6 vs 168-185 for the other 4 seeds (user decision, 2026-11-30)"

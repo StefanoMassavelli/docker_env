@@ -328,6 +328,44 @@ class TestAgent(unittest.TestCase):
         alive = obs['alive'] > 0
         self.assertTrue(torch.allclose(pick[alive], tau[alive], atol=1e-6))   # candidate of the own job = decoded target
 
+    def test_gru_reset_every(self):
+        """v4.gru_reset_every = 5: h is ignored at steps 5, 10, ... (memory window 1..5), carried otherwise."""
+        cfg = v4_cfg(v4=dict(gru_reset_every=5))
+        obs = self.env_obs(cfg)
+        from dycon4.agent import V4Agent
+        torch.manual_seed(0)
+        ag = V4Agent(cfg, DIMS)
+        st = ag.init_state(obs['alive'])
+        with torch.no_grad():
+            def h_after(tstep, h):
+                s = dict(st, tstep=torch.full_like(st['tstep'], float(tstep)), h=h)
+                return ag.forward_step(obs, s, [], 0.7)[3]['h'], ag.forward_step(obs, s, [], 0.7)[1]['tstep']
+            hot, cold = torch.randn_like(st['h']), torch.zeros_like(st['h'])
+            a, t5 = h_after(5, hot)
+            b, _ = h_after(5, cold)
+            self.assertTrue(torch.allclose(a, b))                        # step 5: previous memory dropped
+            c, _ = h_after(4, hot)
+            d, _ = h_after(4, cold)
+            self.assertFalse(torch.allclose(c, d))                       # step 4: memory carried
+            self.assertTrue(torch.equal(t5, torch.full_like(t5, 6.0)))  # the counter advances (replayed by the learner)
+
+    def test_map_tracks_nearest_of_several_invaders(self):
+        """With extra invader entities the map's invader slot holds the nearest seen invader."""
+        B = 1
+        o = torch.zeros(B, N, 14)
+        o[0, 0, 2:4] = torch.tensor([0.5, 0.0])                          # agent 0 at (0.5, 0)
+        e = torch.zeros(B, 10, 7)
+        e[0, 7, :2] = torch.tensor([0.9, 0.0])                           # invader 1: 0.4 away
+        e[0, 8, :2] = torch.tensor([0.6, 0.0])                           # invader 2: 0.1 away (nearest)
+        e[0, 9, :2] = torch.tensor([0.5, 0.05])                          # invader 3: nearer, but not seen
+        m = torch.zeros(B, N, N + 10)
+        m[0, 0, N + 7] = m[0, 0, N + 8] = 1
+        alive = torch.ones(B, N)
+        inp = tasks.local_inputs(dict(o=o, e=e, m=m), 'A', alive)
+        self.assertEqual(float(inp['seen'][0, 0, INVADER]), 1.0)
+        self.assertTrue(torch.allclose(inp['pos'][0, 0, INVADER], torch.tensor([0.6, 0.0])))
+        self.assertEqual(tuple(inp['pos'].shape), (B, N, 8, 2))
+
     def test_joiner_starts_from_zero(self):
         cfg = v4_cfg()
         obs = self.env_obs(cfg)
@@ -622,6 +660,30 @@ class TestReports(unittest.TestCase):
             self.assertIn('no p-values', text)
         else:
             self.assertIn('VERDICT: the gain is now due to CONSENSUS', text)
+
+    def test_compare_tier_list(self):
+        """dycon4.compare: rows sorted by mean reward (rank 1 = best); --order input keeps the given order."""
+        from unittest import mock
+        from dycon import paths
+        from dycon4 import compare
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.tree(root)
+            with mock.patch.object(paths, 'ROOT', root):
+                ranked = [l for l in compare.table(['t_k0', 't_full', 't_eps0'], 't_k0') if l[:4].strip().isdigit()]
+                given = [l for l in compare.table(['t_k0', 't_full', 't_eps0'], 't_k0', order='input')
+                         if l.split() and l.split()[0].startswith('t_')]
+        self.assertEqual([l.split()[1] for l in ranked], ['t_full', 't_eps0', 't_k0'])
+        with tempfile.TemporaryDirectory() as tmp:                     # regression: a tag with fewer seeds must not
+            root = Path(tmp)                                           # filter the tags after it (2026-12-01 bug)
+            self.tree(root)
+            for f in (root / 'results_v4' / 't_eps0' / 'dycon' / 'seed1003').rglob('eval.json'):
+                f.unlink()
+            with mock.patch.object(paths, 'ROOT', root):
+                rows = [l for l in compare.table(['t_eps0', 't_full'], 't_full', order='input')
+                        if l.split() and l.split()[0] in ('t_eps0', 't_full')]
+        self.assertEqual([int(l.split()[1]) for l in rows], [2, 3])
+        self.assertEqual([l.split()[0] for l in given], ['t_k0', 't_full', 't_eps0'])
 
     def test_verdict_rules(self):
         from dycon4.attribution import verdict

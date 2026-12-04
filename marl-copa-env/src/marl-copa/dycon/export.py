@@ -366,8 +366,62 @@ def _fmt(v, d=3):
     return '-' if v is None else ('%.1f' % v if abs(v) >= 100 else '%.*f' % (d, v))
 
 
-def export_evals(logdir, ids, boxmode='boxrun', out_dir=None):
-    """Box plots of every metric + the comparison table of the selected evaluations; returns the manifest."""
+def training_curves_export(logdir, sel, groups, order, colour, out_dir, plt):
+    """``training_curves.png`` / ``.csv``: ONE graph, the Val reward during training of every selected run (user, 2026-12-01).
+
+    Per run (box-plot group): the seeds are aligned on their common checkpoints (truncated to the shortest); the line
+    is the mean, the band +/- one std; one circle at the run's mean best policy (mean best step, mean best score of
+    the seeds, :func:`dycon.eval_dashboard.training_curve`). Same colours as the box plots, legend with the number of
+    seeds. Returns the file names (none if no seed has a history).
+    """
+    from dycon.eval_dashboard import training_curve
+    runs = []
+    for g in order:
+        cs = [c for c in (training_curve(logdir, e['id']) for e in groups[g]) if c]
+        if not cs:
+            continue
+        n = min(len(c['steps']) for c in cs)
+        steps = np.array(cs[0]['steps'][:n])
+        v = np.array([c['val'][:n] for c in cs])
+        mean, std = v.mean(0), (v.std(0, ddof=1) if len(cs) > 1 else np.zeros(n))
+        b = [c for c in cs if c['best_step'] is not None and c['best_score'] is not None]
+        best = (float(np.mean([c['best_step'] for c in b])), float(np.mean([c['best_score'] for c in b]))) if b else None
+        runs.append((g, len(cs), steps, mean, std, best))
+    if not runs:
+        return []
+    with open(out_dir / 'training_curves.csv', 'w', newline='') as f:
+        w = csv.writer(f)
+        w.writerow(['run', 'n_seeds', 'env_steps', 'mean', 'std', 'row'])
+        for g, ns, steps, mean, std, best in runs:
+            for x, m, s in zip(steps, mean, std):
+                w.writerow([g, ns, int(x), '%.6g' % m, '%.6g' % s, 'curve'])
+            if best:
+                w.writerow([g, ns, int(round(best[0])), '%.6g' % best[1], '', 'mean_best'])
+    fig, ax = plt.subplots(figsize=(12, 6), dpi=120)
+    for g, ns, steps, mean, std, best in runs:
+        x = steps / 1e6
+        ax.fill_between(x, mean - std, mean + std, color=colour[g], alpha=0.18, lw=0)
+        ax.plot(x, mean, color=colour[g], lw=2, label='%s (%d seed%s)' % (g, ns, '' if ns == 1 else 's'))
+        if best:
+            ax.plot([best[0] / 1e6], [best[1]], 'o', ms=7, color=colour[g], mec='white', mew=1.4, zorder=5)
+    ax.plot([], [], 'o', ms=7, color='grey', mec='white', label='mean best policy (mean step, mean score)')
+    ax.set_xlabel('environment steps (millions)')
+    ax.set_ylabel('Val reward (greedy, Val scenarios)')
+    ax.set_title('Val reward during training: mean ± std over seeds per run', fontsize=10)
+    ax.grid(alpha=0.3)
+    ax.legend(fontsize=7, loc='lower right')
+    fig.tight_layout()
+    fig.savefig(out_dir / 'training_curves.png')
+    plt.close(fig)
+    return ['training_curves.csv', 'training_curves.png']
+
+
+def export_evals(logdir, ids, boxmode='boxrun', out_dir=None, order=None):
+    """Box plots of every metric, the comparison table and the training curves of the selected evaluations; returns the manifest.
+
+    ``order``: run tags in the wanted order of the boxes, table rows and legend (``dycon4.eval_groups --order input``,
+    e.g. growing observation radius); tags not listed follow alphabetically. None = alphabetical (the page's Save).
+    """
     from dycon.eval_dashboard import episode_values, find_evals
     from dycon.eval_metrics import LABELS, METRICS, SHORT
     logdir = Path(logdir)
@@ -379,7 +433,11 @@ def export_evals(logdir, ids, boxmode='boxrun', out_dir=None):
     groups = {}
     for e in sel:
         groups.setdefault(group_key(e), []).append(e)
-    order = sorted(groups)
+    if order:
+        rank = {tag: k for k, tag in enumerate(order)}
+        order = sorted(groups, key=lambda g: (rank.get(groups[g][0]['tag'], len(rank)), g))
+    else:
+        order = sorted(groups)
     for g in order:
         groups[g].sort(key=lambda e: e['seed'] or 0)
     files = []
@@ -478,6 +536,7 @@ def export_evals(logdir, ids, boxmode='boxrun', out_dir=None):
         fig.savefig(out_dir / name)
         plt.close(fig)
         files.append(name)
+    files += training_curves_export(logdir, sel, groups, order, colour, out_dir, plt)
     manifest = dict(kind='eval_board', created=datetime.now().isoformat(timespec='seconds'), evals=[e['id'] for e in sel],
                     boxmode=boxmode, files=files, folder=str(out_dir))
     (out_dir / 'manifest.json').write_text(json.dumps(manifest, indent=2))

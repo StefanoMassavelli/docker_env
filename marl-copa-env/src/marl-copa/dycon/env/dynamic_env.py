@@ -155,6 +155,10 @@ class DynamicScenario(CopaScenario):
     def post_step(self, world):
         """COPA's post_step (respawns, invader motion, mask), then this step's composition events."""
         super().post_step(world)
+        self._composition_step(world)
+
+    def _composition_step(self, world):
+        """Advance the step counter and apply this step's joins / leaves (shared with the multi-invader scenario)."""
         self.t += 1
         self.since_event = self.since_event + 1 if self.since_event < NO_EVENT else NO_EVENT
         changed = False
@@ -195,7 +199,14 @@ class DynamicResourceEnv:
         geo = derived(cfg)
         self.n = cfg.env.n_slots
         self.max_steps = cfg.env.max_steps
-        self.scenario = DynamicScenario(self.n)
+        self.n_invaders = int(cfg.env.get('n_invaders', 1))
+        if self.n_invaders > 1:                   # evaluation sets S5_inv2 / S5_inv3 (dycon/env/multi_invader.py)
+            if cfg.obs.mode != 'A':
+                raise ValueError('env.n_invaders > 1 is implemented for observation mode A only')
+            from dycon.env.multi_invader import MultiInvaderScenario
+            self.scenario = MultiInvaderScenario(self.n, self.n_invaders)
+        else:
+            self.scenario = DynamicScenario(self.n)
         world = self.scenario.make_world()
         world.observable_range = geo.rho_o    # = 0.2, COPA's value, derived from the brief
         self.env = MultiAgentEnv(world, reset_callback=self.scenario.reset_world,
@@ -232,6 +243,8 @@ class DynamicResourceEnv:
         invader state before/after the original callback.
         """
         held_before = int(agent.hold)
+        if self.n_invaders > 1:
+            return self._observe_reward_multi(agent, world, held_before)
         invader_alive = bool(world.landmarks[7].alive)
         reward = float(self.scenario.reward(agent, world))
         if not agent.alive:
@@ -242,6 +255,30 @@ class DynamicResourceEnv:
                 self.events.append(dict(step=step, event='catch', agent_id=int(agent.i), reward=4.0))
             else:
                 self.events.append(dict(step=step, event='breach', agent_id=None, reward=-4.0))
+        self._log_task_events(agent, held_before, step)
+        return reward
+
+    def _observe_reward_multi(self, agent, world, held_before):
+        """Several invaders: an invader that dies while touching home is a breach, otherwise the agent caught it."""
+        ids = self.scenario.invader_ids
+        home = world.landmarks[0]
+        before = {i: (bool(world.landmarks[i].alive), self.scenario.is_collision(home, world.landmarks[i])) for i in ids}
+        reward = float(self.scenario.reward(agent, world))
+        if not agent.alive:
+            return reward
+        step = self.t + 1
+        for i in ids:
+            alive, at_home = before[i]
+            if alive and not world.landmarks[i].alive:
+                if at_home:
+                    self.events.append(dict(step=step, event='breach', agent_id=None, reward=-4.0))
+                else:
+                    self.events.append(dict(step=step, event='catch', agent_id=int(agent.i), reward=4.0))
+        self._log_task_events(agent, held_before, step)
+        return reward
+
+    def _log_task_events(self, agent, held_before, step):
+        """Pick-up / delivery events of this reward call (one invader or several)."""
         if held_before == 0 and int(agent.hold) in COLORS and int(agent.at) == int(agent.hold):
             c = float(agent.attribute[int(agent.hold) - 1])
             self.events.append(dict(step=step, event='collect', agent_id=int(agent.i),
@@ -249,7 +286,6 @@ class DynamicResourceEnv:
         if held_before in COLORS and int(agent.hold) == 0 and agent.at == 0:
             self.events.append(dict(step=step, event='deliver', agent_id=int(agent.i),
                                     color=COLORS[held_before], reward=1.0))
-        return reward
 
     # -------------------------------------------------------------- interface
     def reset(self, scenario=None):

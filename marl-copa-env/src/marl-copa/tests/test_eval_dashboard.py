@@ -112,6 +112,55 @@ class TestData(unittest.TestCase):
 
 
 @unittest.skipUnless(HAS_TORCH, 'container only (same environment as the other dashboard tests)')
+class TestTrainingCurves(unittest.TestCase):
+    """Val reward during training of the selected evaluations' runs (user, 2026-11-30)."""
+
+    @staticmethod
+    def history(run_dir, best=True):
+        (run_dir / 'val_history.csv').write_text('env_steps,val_M1_mean,val_M1_std,val_M5_disagreement,n_scenarios\n'
+                                                 '100000,-5.0,1.0,,200\n200000,12.5,1.0,,200\n300000,8.0,1.0,,200\n')
+        if best:
+            (run_dir / 'best_val.json').write_text(json.dumps(dict(score=12.5, step=200000)))
+
+    def test_curve_and_best(self):
+        from dycon.eval_dashboard import training_curve
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = fake_eval(tmp, 'T_a', 'dycon', 1001)
+            eval_id = folder.relative_to(tmp).as_posix()
+            self.assertIsNone(training_curve(tmp, eval_id))                     # no history yet
+            self.history(folder.parent.parent)
+            c = training_curve(tmp, eval_id)
+            self.assertEqual(c['steps'], [100000, 200000, 300000])
+            self.assertEqual(c['val'], [-5.0, 12.5, 8.0])
+            self.assertEqual((c['best_step'], c['best_score']), (200000, 12.5))
+            (folder.parent.parent / 'best_val.json').unlink()                   # without best_val.json: highest point
+            self.assertEqual(training_curve(tmp, eval_id)['best_step'], 200000)
+            self.assertIsNone(training_curve(tmp, '../../etc/passwd'))          # outside the logdir: refused
+
+    def test_save_folder_rules(self):
+        """Save: r_evals/<name>, only letters / digits / . _ -; an existing folder is refused (409)."""
+        from dycon.eval_dashboard import save_folder
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target, err = save_folder('v4_vs_baselines-1.0', root)
+            self.assertEqual((target, err), (root / 'v4_vs_baselines-1.0', None))
+            for bad in ('', '..', 'a/b', '../x', 'with space', 'x' * 81):
+                self.assertIsNone(save_folder(bad, root)[0], bad)
+            (root / 'taken').mkdir()
+            self.assertEqual(save_folder('taken', root), (None, 'exists'))
+
+    def test_page_order(self):
+        """The curves card sits after the box-plot chart and before the per-evaluation cards."""
+        from dycon.eval_dashboard import PAGE
+        self.assertIn('/api/curves?ids=', PAGE)
+        self.assertIn('window.prompt(', PAGE)                                    # Save asks for the folder name
+        self.assertIn('&name=', PAGE)
+        self.assertIn('function runCurves(', PAGE)                               # mean +- std per run
+        self.assertIn("e.id.split('/evals/')[0]", PAGE)                          # one evaluation per seed folder
+        self.assertLess(PAGE.index('id="chart"'), PAGE.index('id="curves"'))
+        self.assertLess(PAGE.index('id="curves"'), PAGE.index('id="cards"'))
+
+
 class TestServer(unittest.TestCase):
     """The HTTP server on a busy port."""
 

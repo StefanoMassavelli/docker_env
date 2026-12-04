@@ -142,6 +142,29 @@ def fake_evals(logdir):
 @unittest.skipUnless(HAS_TORCH, 'PyTorch not installed; run inside the container')
 class TestEvalExport(unittest.TestCase):
 
+    def test_training_curves(self):
+        """With val_history.csv / best_val.json the Save also writes training_curves.png / .csv (best row marked)."""
+        from dycon.export import export_evals
+        with tempfile.TemporaryDirectory() as d:
+            logdir = Path(d)
+            ids = fake_evals(logdir)
+            for k, i in enumerate(ids):
+                run = (logdir / i).parent.parent
+                (run / 'val_history.csv').write_text('env_steps,val_M1_mean,val_M1_std,val_M5_disagreement,n_scenarios\n'
+                                                     '100,1.0,0,,200\n200,%d.0,0,,200\n' % (5 + k))
+                (run / 'best_val.json').write_text(json.dumps(dict(score=5.0 + k, step=200)))
+            man = export_evals(logdir, ids, 'boxrun', logdir / 'exports' / 'tc')
+            self.assertIn('training_curves.png', man['files'])
+            rows = list(csv.DictReader((logdir / 'exports' / 'tc' / 'training_curves.csv').read_text().splitlines()))
+            curve = [r for r in rows if r['row'] == 'curve']
+            best = [r for r in rows if r['row'] == 'mean_best']
+            self.assertEqual(len(curve), 2)                                        # one run, 2 checkpoints: mean +- std
+            self.assertEqual([float(r['mean']) for r in curve], [1.0, 5.5])        # seeds 5 and 6 at step 200
+            self.assertAlmostEqual(float(curve[1]['std']), 0.7071, places=3)
+            self.assertEqual(len(best), 1)                                         # one marker per run
+            self.assertEqual((int(best[0]['env_steps']), float(best[0]['mean'])), (200, 5.5))
+            self.assertTrue((logdir / 'exports' / 'tc' / 'training_curves.png').stat().st_size > 1000)
+
     def test_boxplots_and_table(self):
         """Every metric gets a box plot; the table has the run row (mean +- std over seeds) and the seed rows."""
         from dycon.eval_metrics import METRICS
@@ -155,6 +178,7 @@ class TestEvalExport(unittest.TestCase):
                 for m in METRICS:
                     self.assertTrue((out / ('boxplot_%s.png' % m)).exists(), m)
                 self.assertTrue((out / 'table.png').exists())
+                self.assertNotIn('training_curves.png', man['files'])          # the fake runs have no history
             rows = list(csv.DictReader((logdir / 'exports' / 'boxrun' / 'table.csv').read_text().splitlines()))
             self.assertEqual([r['row'] for r in rows], ['run', 'seed', 'seed'])
             self.assertAlmostEqual(float(rows[0]['reward_mean']), 2.5)            # seed means 2 and 3
@@ -163,6 +187,27 @@ class TestEvalExport(unittest.TestCase):
             self.assertEqual(len(man['evals']), 2)
             with self.assertRaises(ValueError):
                 export_evals(logdir, ['nope'], 'boxrun', logdir / 'exports' / 'none')
+
+    def test_run_order(self):
+        """order= (dycon4.eval_groups --order input, 2026-12-02): boxes / table rows follow the given tags; default alphabetical."""
+        from dycon.export import export_evals
+        with tempfile.TemporaryDirectory() as d:
+            logdir = Path(d)
+            ids = fake_evals(logdir)
+            for k, seed in enumerate((1001, 1003)):                     # a second launch 'A' (sorts before 'T')
+                src = logdir / 'T' / 'dycon' / ('seed%d' % seed) / 'evals' / 'S5_best_20261122-000000' / 'eval.json'
+                dst = logdir / 'A' / 'dycon' / ('seed%d' % seed) / 'evals' / 'S5_best_20261122-000000'
+                dst.mkdir(parents=True)
+                (dst / 'eval.json').write_text(src.read_text().replace('"T/dycon', '"A/dycon'))
+                ids.append(dst.relative_to(logdir).as_posix())
+
+            def runs(out):
+                rows = csv.DictReader((out / 'table.csv').read_text().splitlines())
+                return [r['run / seed'].split(' / ')[0] for r in rows if r['row'] == 'run']
+            export_evals(logdir, ids, 'boxrun', logdir / 'e1')
+            export_evals(logdir, ids, 'boxrun', logdir / 'e2', order=['T', 'A'])
+            self.assertEqual(runs(logdir / 'e1'), ['A', 'T'])
+            self.assertEqual(runs(logdir / 'e2'), ['T', 'A'])
 
     def test_page_has_save(self):
         """Both pages carry their Save button and route."""

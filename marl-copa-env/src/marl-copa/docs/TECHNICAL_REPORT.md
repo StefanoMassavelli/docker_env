@@ -318,6 +318,41 @@ $$
 - **Training loop:** 8 parallel environments; about one update per 100 environment steps (72 100 updates in
   7.5M steps). Checkpoint and Val every 100k steps.
 
+### 4.4 The two learners: stock COPA `QLearner` vs DyCon learner (added 2026-12-02)
+
+**Which learner trains what:**
+- **Stock COPA `QLearner`** (`copa/modules/q_learner.py`, unmodified, driven by `dycon/baselines.py`): the stock baselines A-QMIX, A-QMIX-full and COPA (`tr_AQMIX*`, `tr_AQF*`, `tr_COPA*`, `+AQMIX_std`, `+COPA_std`).
+- **DyCon learner** (`dycon/learner.py`): every DyCon version, and the fair A-QMIX baselines with carried memory (`dycon4/aqmix_comm.py`: `tr_AQ_*`, `tr_AQF_*`, `+AQMIX_memComm`).
+
+**The same in both:**
+
+| What | Value |
+|---|---|
+| Environment loop, scenarios, joins / leaves, metrics | DyCon's (`dycon/train.py`, `dycon/env/`) |
+| Replay | COPA's FIFO buffer, $10^5$ windows of $T+1 = 5$ steps; windows never cross an episode end |
+| Target | one-step TD $r_t + \gamma\,\max \bar Q_{tot}(t+1)$, $\gamma = 0.99$, no terminal mask, no double-Q |
+| Target networks | refreshed every 200 updates |
+| Optimiser | RMSprop, lr $3\cdot10^{-4}$, $\alpha = 0.99$, $\epsilon = 10^{-5}$, gradient norm clipped at 10 |
+| Update cadence | one update per 100 environment steps (8 environments), 7.5M steps |
+| Exploration | ε-greedy 1.0 → 0.05, exponential over the schedule horizon |
+| Mixer | COPA's A-QMIX mixer (hypernetworks on the global state and $M^\ast$) |
+
+**What differs:**
+
+| | Stock `QLearner` | DyCon learner |
+|---|---|---|
+| **Memory during training** | Every sampled window starts from $h = 0$ (`init_hidden`). `Agent.q` returns the attention feature $e_t$ as the next "hidden state", so the GRU output only feeds the current Q-head: **a one-step memory**. | The carried agent state (GRU $h$, map, plan, ...) at the window start is **stored** in the buffer and **replayed**, so training sees the real episode-long memory. |
+| **What is re-run per window step** | The agents (and, for COPA, the coach at the window start and at $T$). | The agent **and all K consensus rounds** with the messages of the window, including delayed ones (the two steps before it are stored). |
+| **Batch** | A-QMIX: 256 windows; COPA: $256\cdot 8/4 = 512$ (its own rule, `assumptions.copa_batch_adjustment`). | 256 windows. |
+| **Losses** | $\mathcal L_{TD}$; COPA adds its VI term and trains the coach through the TD loss. | $\mathcal L_{TD}$ + the plan losses ($\mathcal L_{acc}$, $\mathcal L_{MI}$, $\mathcal L_{coh}$, v4's $\mathcal L_{job}$, ...); for the fair A-QMIX baselines all of them are off: $\mathcal L = \mathcal L_{TD}$. |
+| **Optimisers** | One for agents + mixer; COPA a second one for the coach. | One for everything. |
+| **Why both exist** | The stock baselines must stay exactly COPA's code. | Only it can train a carried memory and the consensus. |
+
+**Measured effect on A-QMIX (S5).** The same A-QMIX network, with the memory carried, in the DyCon learner (`tr_AQ_gru`: 109.1 ± 5.1, 5 seeds), against stock A-QMIX in its own learner (`tr_AQMIX1`: 113.8 ± 14.0, 10 seeds):
+- the difference is −4.6, p = 0.37 (Welch);
+- **the learner changes A-QMIX's result by less than the seed noise**, so comparisons across the two learners are fair at the current precision;
+- the stock baselines are still trained in their own learner, as asked ("standard A-QMIX in the standard A-QMIX trainer").
+
 ---
 
 ## 5. A-QMIX and A-QMIX-full (baselines)

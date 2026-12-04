@@ -58,7 +58,8 @@ import numpy as np
 from dycon import paths
 
 RESULTS = paths.ROOT / 'results'
-TEST_SETS = ('S5', 'S3', 'S4', 'D3to5', 'D5to3', 'Dvar')
+TEST_SETS = ('S5', 'S3', 'S4', 'D3to5', 'D5to3', 'Dvar',
+             'S5_inv2', 'S5_inv3')   # 2 / 3 simultaneous invaders (dycon/scenarios_multi_invader.py; 2026-12-02)
 SET_ALIASES = {'D3->5': 'D3to5', 'D5->3': 'D5to3', 'd3->5': 'D3to5', 'd5->3': 'D5to3'}
 REWARD = 'reward'
 
@@ -71,7 +72,7 @@ def set_name(name):
     """Canonical stored-set name (``D3->5`` -> ``D3to5``); refuses sets that are not test sets."""
     name = SET_ALIASES.get(name, name)
     if name not in TEST_SETS:
-        raise SystemExit('unknown evaluation set %r; choose one of S5, S3, S4, D3->5, D5->3, Dvar' % name)
+        raise SystemExit('unknown evaluation set %r; choose one of S5, S3, S4, D3->5, D5->3, Dvar, S5_inv2, S5_inv3' % name)
     return name
 
 
@@ -372,6 +373,8 @@ def evaluate_seed(run, run_id, ckpt, set_, episodes, out, obs_mode=None, device=
     if episodes > len(scenarios):
         raise SystemExit('set %s has only %d stored scenarios (asked for %d)' % (set_, len(scenarios), episodes))
     scenarios = scenarios[:episodes]
+    from dycon.scenarios_multi_invader import n_invaders_of
+    cfg.env.n_invaders = n_invaders_of(scenarios)        # 1 for every single-invader set; 2 / 3 for S5_inv2 / S5_inv3
     paths.setup()
     from dycon.env.vec_env import VecEnv
     from dycon.methods import build, dims_from_obs
@@ -474,9 +477,9 @@ def stamp():
 
 
 def evaluate_launch(spec, ckpt, set_, episodes, obs_mode=None, device=None, n_envs=None, results=RESULTS,
-                    mps=True, printer=None, poll=2.0, gif=True):
+                    mps=True, printer=None, poll=2.0, gif=True, max_parallel=None):
     """Evaluate every seed of ``spec`` in parallel (one process each), at most ``assumptions.max_parallel_runs``
-    of the current config at a time (user 2026-11-25; 5).
+    of the current config at a time (user 2026-11-25; 5), or ``max_parallel`` when given (``--max_parallel``).
 
     Returns:
         ``(exit_code, summary dict or None)``.
@@ -506,7 +509,7 @@ def evaluate_launch(spec, ckpt, set_, episodes, obs_mode=None, device=None, n_en
             cmd.append('--no_gif')
         jobs.append(Job(name=rid, cmd=cmd, out=out, log=out / 'eval.log', total_steps=episodes))
     from dycon.config import load
-    parallel = int(load().assumptions.get('max_parallel_runs', 0) or 0) or len(jobs)
+    parallel = int(max_parallel or load().assumptions.get('max_parallel_runs', 0) or 0) or len(jobs)
     print('Final evaluation: %d run(s) of %s, at most %d at a time, set %s, checkpoint %s, %d episodes each'
           % (len(jobs), spec, min(parallel, len(jobs)), set_, ckpt, episodes), flush=True)
     use_mps = mps and (device or run_config(runs[0][1]).device) == 'cuda'
@@ -673,6 +676,8 @@ def add_arguments(parser):
     parser.add_argument('--device', choices=['cpu', 'cuda'])
     parser.add_argument('--n_envs', type=int, help='parallel environments per seed (default: evaluation.n_envs)')
     parser.add_argument('--no_mps', action='store_true', help='do not use NVIDIA MPS for the parallel seeds')
+    parser.add_argument('--max_parallel', type=int,
+                        help='seeds evaluated at once (default: assumptions.max_parallel_runs = 5)')
     parser.add_argument('--no_gif', action='store_true',
                         help='do not render the policy GIF (results/<TAG>/dashboard/<method>_seed<N>/best_policy.gif)')
     return parser
@@ -713,7 +718,8 @@ def run_cli(args):
     code = 0
     for spec in specs:
         c, _ = evaluate_launch(spec, args.ckpt, set_, episodes, args.obs_mode, args.device, args.n_envs,
-                               mps=not args.no_mps, gif=not getattr(args, 'no_gif', False))
+                               mps=not args.no_mps, gif=not getattr(args, 'no_gif', False),
+                               max_parallel=getattr(args, 'max_parallel', None))
         code = code or c
     print('FINAL_EVAL_COMPLETE' if code == 0 else 'FINAL_EVAL_FAILED (exit %d)' % code, flush=True)
     return code

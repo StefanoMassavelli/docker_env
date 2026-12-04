@@ -672,6 +672,8 @@ Code: `dycon4/aqmix_comm.py: AQAgent`; configs `dycon4/config/aq_*.yaml` and `aq
 
 So the network is trained in DyCon's learner, which stores the carried state at the window start and replays it. All DyCon losses are off: $\mathcal L = \mathcal L_{TD}$.
 
+The full comparison of the two learners, and their measured effect on A-QMIX, is in `docs/TECHNICAL_REPORT.md` §4.4.
+
 **Card: token set of agent $i$** (its own set, own token first as the single query; a batch of $B \cdot N$):
 
 | Tokens | Count | Input | Layer | Visible when |

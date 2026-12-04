@@ -53,6 +53,18 @@
     "sha256": "689c86224a32ba53e189ce4e28c712afeebaed26e3de133f38635a5155d248a5",
     "size": 1000
   },
+  "S5_inv2": {
+    "generation_seed": "S5+invaders2",
+    "generator_version": 1,
+    "sha256": "c0f3fd272d44c5fbced0c9079e0ed713a3509219b5dc988a8becb1e974d3db25",
+    "size": 1000
+  },
+  "S5_inv3": {
+    "generation_seed": "S5+invaders3",
+    "generator_version": 1,
+    "sha256": "22ed09d8a766846bdad16b11d5d4fa5f5f05abc1a07bfedc2abb31ad5e09935f",
+    "size": 1000
+  },
   "val": {
     "generation_seed": 7100001,
     "generator_version": 1,

@@ -17,15 +17,24 @@ Usage (inside the container, from the project root; or ``bash scripts/eval_dashb
 * Box plots (Tukey): box Q1-Q3, line median, diamond mean, whiskers to the furthest value
   within 1.5 IQR of the box, dots beyond. Undefined values (success rate without invaders) skipped.
 
-Save button (user, 2026-11-22): ``/api/export?ids=ID,...&boxmode=boxrun|boxseed`` writes the box plots of every
-metric and the comparison table of the selected evaluations to ``results/exports/eval_<time>/`` (:mod:`dycon.export`).
+Save button (user, 2026-11-22; folder asked since 2026-12-01): ``/api/export?ids=ID,...&boxmode=boxrun|boxseed&name=N``
+writes the box plots of every metric, the comparison table and the training graph of the selected evaluations to
+``r_evals/<N>/`` (:mod:`dycon.export`; an existing folder is refused, so nothing is overwritten).
+
+Training graph (user, 2026-11-30 / 2026-12-01): after the box plot and the table, ONE graph with every selected run:
+the mean +/- std over its seeds of the Val reward during training (``val_history.csv``: the greedy reward on the Val
+scenarios at every checkpoint, the curve the best policy is chosen on), coloured like its run's box, a legend, and one
+circle per run at the mean best policy (mean step / mean score of the seeds' ``best_val.json``). The Save button also
+writes it (``training_curves.png`` / ``.csv``).
 
 Routes: ``/`` page, ``/api/evals`` every evaluation found (newest first), ``/api/episodes?eval=ID``
-the per-scenario values of one evaluation (box plots), ``/img?eval=ID&name=FILE`` the PNG
+the per-scenario values of one evaluation (box plots), ``/api/curves?ids=ID,...`` the training curves of
+those evaluations' runs, ``/img?eval=ID&name=FILE`` the PNG
 histograms of one evaluation (still written by the final evaluation; no longer shown on the page).
 """
 import argparse
 import json
+import re
 import time
 import sys
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -135,6 +144,67 @@ def episode_values(logdir, eval_id):
     return {m: (data.get('episode_rewards') if m == 'reward' else per.get(m)) or [] for m in METRICS}
 
 
+SAVE_ROOT = paths.ROOT / 'r_evals'           # saved dashboard figures (user, 2026-12-01; git-ignored)
+SAVE_NAME = re.compile(r'^[A-Za-z0-9._-]{1,80}$')
+
+
+def save_folder(name, root=None):
+    """``(r_evals/<name>, None)`` for a new folder name, else ``(None, reason)`` (reason 'exists' -> HTTP 409)."""
+    root = Path(root) if root else SAVE_ROOT
+    if not name or not SAVE_NAME.match(name) or name in ('.', '..'):
+        return None, 'invalid folder name (letters, digits, . _ - only)'
+    target = root / name
+    if target.exists():
+        return None, 'exists'
+    return target, None
+
+
+def give_to_owner(folder):
+    """chown a saved folder (and its files) to the owner of ``r_evals/`` (the dashboard runs as root in the container)."""
+    import os
+    try:
+        st = folder.parent.stat()
+        for p in [folder] + list(folder.rglob('*')):
+            os.chown(p, st.st_uid, st.st_gid)
+    except OSError:
+        pass
+
+
+def training_curve(logdir, eval_id):
+    """Val reward during training of the run of one evaluation, or None (unknown evaluation / no history).
+
+    Returns:
+        ``{steps: [...], val: [...], best_step, best_score}`` from ``<run>/val_history.csv`` (the greedy reward on
+        the Val scenarios at every checkpoint) and ``<run>/best_val.json`` (the best policy; None if absent).
+    """
+    import csv
+    folder = eval_folder(logdir, eval_id)
+    if folder is None:
+        return None
+    run_dir = folder.parent.parent                       # <TAG>/<method>/seed<N>/evals/<folder> -> seed<N>
+    steps, val = [], []
+    try:
+        with (run_dir / 'val_history.csv').open() as f:
+            for row in csv.DictReader(f):
+                try:
+                    steps.append(int(float(row['env_steps'])))
+                    val.append(float(row['val_M1_mean']))
+                except (KeyError, TypeError, ValueError):
+                    continue
+    except OSError:
+        return None
+    if not steps:
+        return None
+    best_step = best_score = None
+    try:
+        best = json.loads((run_dir / 'best_val.json').read_text())
+        best_step, best_score = int(best['step']), float(best['score'])
+    except (OSError, ValueError, KeyError, TypeError):
+        k = max(range(len(val)), key=val.__getitem__)    # no best_val.json: the highest Val point
+        best_step, best_score = steps[k], val[k]
+    return dict(steps=steps, val=val, best_step=best_step, best_score=best_score)
+
+
 class Handler(SimpleHTTPRequestHandler):
     """``/``, ``/api/evals``, ``/img``. ``logdir`` is set by :func:`serve`."""
     logdir = RESULTS
@@ -166,16 +236,25 @@ class Handler(SimpleHTTPRequestHandler):
                 self.send_error(404, 'No such evaluation')
             else:
                 self.reply(json.dumps(values).encode(), 'application/json')
+        elif url.path == '/api/curves':
+            ids = [i for i in query.get('ids', [''])[0].split(',') if i]
+            self.reply(json.dumps({i: training_curve(self.logdir, i) for i in ids}).encode(), 'application/json')
         elif url.path == '/api/export':
-            # Save button (user, 2026-11-22): box plots of every metric + comparison table -> results/exports/eval_<time>/
+            # Save button: box plots of every metric + comparison table + training graph -> r_evals/<name>/
+            # (folder name asked on the page; user 2026-12-01).
             from dycon.export import export_evals
             ids = [i for i in query.get('ids', [''])[0].split(',') if i]
             mode = query.get('boxmode', ['boxrun'])[0]
+            out_dir, error = save_folder(query.get('name', [''])[0])
+            if out_dir is None:
+                self.send_error(409 if error == 'exists' else 400, error)
+                return
             try:
-                manifest = export_evals(self.logdir, ids, 'boxseed' if mode == 'boxseed' else 'boxrun')
+                manifest = export_evals(self.logdir, ids, 'boxseed' if mode == 'boxseed' else 'boxrun', out_dir)
             except ValueError as error:
                 self.send_error(400, str(error))
                 return
+            give_to_owner(out_dir)
             self.reply(json.dumps(manifest).encode(), 'application/json')
         elif url.path == '/img':
             path = figure_path(self.logdir, query.get('eval', [''])[0], query.get('name', [''])[0])
@@ -345,7 +424,7 @@ PAGE = r"""<!DOCTYPE html>
         <label>Metric <select id="metric"></select></label>
         <label>Box plots <select id="boxmode"><option value="boxrun">per run (scenarios pooled over seeds)</option>
           <option value="boxseed">per seed (over scenarios)</option></select></label>
-        <button id="save" title="Box plots of every metric + this table, as PNG / CSV, into results/exports/eval_&lt;date_time&gt;/">Save</button>
+        <button id="save" title="Box plots of every metric, this table and the training graph, as PNG / CSV, into r_evals/&lt;folder name&gt;/ (asked)">Save</button>
       </div>
     </div>
     <div class="muted" id="save-status" style="text-align:right; min-height:16px"></div>
@@ -358,6 +437,14 @@ PAGE = r"""<!DOCTYPE html>
     <div class="muted" style="margin-top:6px">Per seed: mean &plusmn; std over the scenarios [95 % bootstrap CI of the mean].
       Run rows (bold): mean &plusmn; std over seeds of the per-seed means. Success rate: mean of the per-scenario rates
       (pooled over all invaders in brackets).</div>
+  </div>
+
+  <div class="card">
+    <h2>Training: Val reward of the selected runs</h2>
+    <canvas id="curves" style="height:440px"></canvas>
+    <div class="muted" style="font-size:11px">Greedy reward on the Val scenarios at every checkpoint during training
+      (<code>val_history.csv</code>): per run the mean over its selected seeds (line) &plusmn; one std (band), coloured like
+      its box; &#9675; the run's mean best policy (mean step and mean score of the seeds' <code>best_val.json</code>).</div>
   </div>
 
   <h2 style="margin-top:20px">Selected evaluations</h2>
@@ -373,11 +460,13 @@ const fmt = (v, d=3) => v === null || v === undefined ? '-' : (Math.abs(v) >= 10
 const pm = m => m && m.mean !== null ? fmt(m.mean) + ' &plusmn; ' + fmt(m.std) : '-';
 
 function current() {
-  // newest evaluation per (run, set, checkpoint) matching the filters
+  // newest evaluation per (seed folder, set, checkpoint) matching the filters. Keyed by the folder
+  // (<TAG>/<method>/seed<N>), not by the run name inside eval.json: a seed merged in from another launch
+  // keeps evaluations under both launch names (2026-12-01 fix; tr_AQMIX1 seeds 1007 / 1009 were counted twice).
   const set = $('set').value, ck = $('ckpt').value, mode = $('mode').value, seen = new Set(), out = [];
   for (const e of DATA.evals) {
     if (e.set !== set || e.checkpoint !== ck || (mode && e.obs_mode !== mode)) continue;
-    const key = e.run; if (seen.has(key)) continue; seen.add(key); out.push(e);
+    const key = e.id.split('/evals/')[0]; if (seen.has(key)) continue; seen.add(key); out.push(e);
   }
   return out;
 }
@@ -446,6 +535,66 @@ async function fetchEpisodes(ids) {
     catch (err) { EP[id] = null; } }));
 }
 const pooled = (ids, m) => ids.flatMap(id => (EP[id] && EP[id][m]) || []);
+// ---- training curves (Val reward per checkpoint + best policy); refetched at every page refresh (runs may grow) ----
+let CV = {};
+async function fetchCurves(ids) {
+  if (!ids.length) return;
+  try { const r = await fetch('/api/curves?ids=' + encodeURIComponent(ids.join(','))); if (r.ok) Object.assign(CV, await r.json()); }
+  catch (err) { /* keep what we have */ }
+}
+function runCurves(sel) {
+  // per run (box colour group): seeds aligned on their common checkpoints -> mean / std, mean best step / score
+  const groups = {};
+  sel.forEach(e => { const c = CV[e.id]; if (c && c.steps.length) (groups[groupKey(e)] = groups[groupKey(e)] || []).push(c); });
+  return Object.keys(groups).sort().map(g => {
+    const cs = groups[g], n = Math.min(...cs.map(c => c.steps.length)), steps = cs[0].steps.slice(0, n);
+    const mean = steps.map((_, k) => cs.reduce((a, c) => a + c.val[k], 0) / cs.length);
+    const std = steps.map((_, k) => Math.sqrt(cs.reduce((a, c) => a + (c.val[k] - mean[k]) ** 2, 0) / Math.max(1, cs.length - 1)));
+    const b = cs.filter(c => c.best_step != null && c.best_score != null);
+    const best = b.length ? [b.reduce((a, c) => a + c.best_step, 0) / b.length, b.reduce((a, c) => a + c.best_score, 0) / b.length] : null;
+    return {g, n: cs.length, steps, mean, std, best};
+  });
+}
+function drawCurves(sel) {
+  const [x, W, H] = canvas2d($('curves'));
+  x.fillStyle = '#94a3b8'; x.font = '12px sans-serif';
+  if (!sel.length) { x.fillText('Select runs above.', 20, 30); return; }
+  const runs = runCurves(sel), missing = sel.filter(e => !(CV[e.id] && CV[e.id].steps.length)).length;
+  if (!runs.length) { x.fillText('No training history (val_history.csv) for the selected runs.', 20, 30); return; }
+  const lo0 = Math.min(...runs.flatMap(r => r.mean.map((m, k) => m - r.std[k]))), hi0 = Math.max(...runs.flatMap(r => r.mean.map((m, k) => m + r.std[k])));
+  const xmax = Math.max(...runs.flatMap(r => r.steps)), span = (hi0 - lo0) || 1;
+  const legendH = 20 * Math.ceil(runs.length / 2);
+  const {pad, pw, y} = frame(x, W, H - legendH, lo0 - 0.04 * span, hi0 + 0.08 * span), sx = s => pad.l + pw * s / (xmax || 1);
+  const Hp = H - legendH;
+  x.fillStyle = '#94a3b8'; x.textAlign = 'center';                                     // x ticks in millions of steps
+  for (let i = 0; i <= 6; i++) { const s = xmax * i / 6; x.fillText((s / 1e6).toFixed(1) + 'M', sx(s), Hp - pad.b + 18); }
+  x.fillText('environment steps', pad.l + pw / 2, Hp - pad.b + 36); x.textAlign = 'left';
+  const names = groupNames(sel);
+  runs.forEach(r => {                                                                   // mean +- std band, mean line
+    const col = colourOf(r.g, names);
+    x.globalAlpha = 0.18; x.fillStyle = col; x.beginPath();
+    r.steps.forEach((s, k) => { const px = sx(s), py = y(r.mean[k] + r.std[k]); if (k) x.lineTo(px, py); else x.moveTo(px, py); });
+    for (let k = r.steps.length - 1; k >= 0; k--) x.lineTo(sx(r.steps[k]), y(r.mean[k] - r.std[k]));
+    x.closePath(); x.fill(); x.globalAlpha = 1;
+    x.strokeStyle = col; x.lineWidth = 2; x.beginPath();
+    r.steps.forEach((s, k) => { const px = sx(s), py = y(r.mean[k]); if (k) x.lineTo(px, py); else x.moveTo(px, py); });
+    x.stroke();
+  });
+  runs.forEach(r => { if (!r.best) return;                                              // one marker per run
+    x.beginPath(); x.arc(sx(r.best[0]), y(r.best[1]), 5, 0, 2 * Math.PI);
+    x.fillStyle = colourOf(r.g, names); x.fill(); x.strokeStyle = '#ffffff'; x.lineWidth = 1.5; x.stroke(); });
+  x.font = '12px sans-serif';                                                           // legend: two columns
+  runs.forEach((r, i) => {
+    const lx = pad.l + (i % 2) * (pw / 2), ly = Hp + 4 + 20 * Math.floor(i / 2);
+    x.fillStyle = colourOf(r.g, names); x.fillRect(lx, ly + 4, 18, 4);
+    x.fillStyle = '#cbd5e1';
+    const txt = r.g + '  (' + r.n + ' seed' + (r.n === 1 ? '' : 's') + ')';
+    x.fillText(txt.length > 70 ? txt.slice(0, 69) + '…' : txt, lx + 24, ly + 10);
+  });
+  x.fillStyle = '#94a3b8';
+  x.fillText('Val reward during training: mean ± std over seeds per run; ○ mean best policy (mean best step, mean best score)' +
+             (missing ? '  · ' + missing + ' seed(s) without history' : ''), pad.l, 16);
+}
 /*__BOX_JS__*/
 
 const groupNames = sel => [...new Set(sel.map(groupKey))].sort();
@@ -546,11 +695,19 @@ function renderCards(sel) {
 async function saveSelection() {
   const sel = current().filter(e => SEL.has(e.id)), st = $('save-status');
   if (!sel.length) { st.textContent = 'Select runs above.'; return; }
-  st.textContent = 'Saving ' + sel.length + ' evaluation(s)...';
-  const r = await fetch('/api/export?ids=' + encodeURIComponent(sel.map(e => e.id).join(',')) + '&boxmode=' + $('boxmode').value);
+  const d = new Date(), p2 = v => String(v).padStart(2, '0');
+  const def = 'eval_' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '_' + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds());
+  const name = (window.prompt('Folder name for the saved figures (in r_evals/):', def) || '').trim();
+  if (!name) { st.textContent = 'Save cancelled.'; return; }
+  if (!/^[A-Za-z0-9._-]{1,80}$/.test(name) || name === '.' || name === '..') {
+    st.textContent = 'Invalid folder name: use letters, digits, . _ - (no spaces or slashes).'; return; }
+  st.textContent = 'Saving ' + sel.length + ' evaluation(s) to r_evals/' + name + '/ ...';
+  const r = await fetch('/api/export?ids=' + encodeURIComponent(sel.map(e => e.id).join(',')) + '&boxmode=' + $('boxmode').value +
+                        '&name=' + encodeURIComponent(name));
+  if (r.status === 409) { st.textContent = 'r_evals/' + name + '/ already exists: choose another name.'; return; }
   if (!r.ok) { st.textContent = 'Error ' + r.status; return; }
   const m = await r.json();
-  st.textContent = 'Saved ' + m.files.length + ' files to results/' + String(m.folder).split('/results/').pop();
+  st.textContent = 'Saved ' + m.files.length + ' files to r_evals/' + name + '/';
 }
 
 function render(rebuild) {
@@ -564,9 +721,10 @@ function render(rebuild) {
   }
   renderGroups(evals);
   const sel = evals.filter(e => SEL.has(e.id));
-  renderTable(sel); renderChart(sel); renderCards(sel);
+  renderTable(sel); renderChart(sel); drawCurves(sel); renderCards(sel);
   const token = ++TOKEN;                            // box plots: redraw once the per-scenario values are in
   fetchEpisodes(sel.map(e => e.id)).then(() => { if (token === TOKEN) { renderChart(sel); drawCards(sel); } });
+  fetchCurves(sel.map(e => e.id)).then(() => { if (token === TOKEN) drawCurves(sel); });
 }
 
 async function load(fromFilter) {

@@ -269,6 +269,12 @@ def main(argv=None):
             raise SystemExit('this checkpoint was trained with reconnect=%s; only --reconnect off/rule on rule/off runs'
                              % cfg.reconnect.mode)
         cfg.reconnect.mode = args.reconnect
+    # Multi-invader sets (S5_inv2 / S5_inv3, dycon/scenarios_multi_invader.py): the environment needs the invader count.
+    from dycon.scenarios_multi_invader import n_invaders_of
+    counts = {name: n_invaders_of(load_set(name)) for name in args.scenario_set}
+    if len(set(counts.values())) > 1:
+        raise SystemExit('evaluate the sets with different invader counts separately: %s' % counts)
+    cfg.env.n_invaders = next(iter(counts.values()))
     validate(cfg)
     out = args.output or args.checkpoint / ('eval-' + '-'.join(args.scenario_set))
     out.mkdir(parents=True, exist_ok=False)

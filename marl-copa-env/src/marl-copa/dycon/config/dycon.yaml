@@ -28,6 +28,7 @@ env:
   r_c_frac: 0.4            # brief: nominal communication radius r_c = 0.4 L (CLI --r_c)
   max_steps: 145           # brief: 145 steps / episode
   n_slots: 6               # agent slots in the world (largest team in any set: 6, Dvar)
+  n_invaders: 1            # invaders at the same time (COPA: 1). >1 only for the evaluation sets S5_inv2 / S5_inv3 (mode A; dycon/env/multi_invader.py); set automatically by dycon.evaluate
   n_actions: 5             # brief: 5 actions (MPE: no-op/decelerate, -x, +x, -y, +y)
   n_t_train: [3, 5]        # user choice (brief: [2, 4]): fixed team per training episode, n drawn from 3..5
   event_episode_prob: 0.0  # user choice (brief: 0.5): no joins/leaves during training episodes

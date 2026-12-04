@@ -74,6 +74,14 @@ def local_inputs(obs, mode, alive):
         own, hold = o[..., 2:4], o[..., 4:8]
         seen = obs['m'][:, :, N:N + N_LM] * a1
         pos = obs['e'][:, None, :N_LM, :2].expand(-1, N, -1, -1)
+        if obs['e'].shape[1] > N_LM:            # several invaders (evaluation sets S5_inv2/3): the map's invader slot
+            inv_seen = obs['m'][:, :, N + N_LM - 1:] * a1                               # tracks the nearest seen one
+            inv_pos = obs['e'][:, None, N_LM - 1:, :2]                                  # [B,1,k,2]
+            d = (inv_pos - obs['o'][..., None, 2:4]).norm(dim=-1)                       # [B,N,k]
+            k = torch.where(inv_seen > 0, d, torch.full_like(d, BIG)).argmin(-1)        # [B,N]
+            seen = torch.cat([seen[..., :N_LM - 1], torch.gather(inv_seen, 2, k.unsqueeze(-1))], -1)
+            near = torch.gather(inv_pos.expand(-1, N, -1, -1), 2, k.view(*k.shape, 1, 1).expand(-1, -1, 1, 2))
+            pos = torch.cat([pos[:, :, :N_LM - 1], near], 2)
         age = torch.zeros_like(seen)
         home = obs['e'][:, None, HOME, :2].expand(-1, N, -1)
     else:

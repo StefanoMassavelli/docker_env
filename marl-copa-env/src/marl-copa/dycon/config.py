@@ -414,13 +414,15 @@ def load_run_config(path):
     return validate(cfg)
 
 
-TAG_PATTERN = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.-]*')
+TAG_PATTERN = re.compile(r'\+?[A-Za-z0-9][A-Za-z0-9_.-]*')   # optional leading "+": confirmed runs (user, 2026-12-02)
 
 
 def check_tag(tag):
-    """A tag names the results folder ``results/<TAG>``: letters, digits, ``_ . -``."""
+    """A tag names the results folder ``results/<TAG>``: letters, digits, ``_ . -``, optionally one leading ``+``
+    (user 2026-12-02: "+" marks a confirmed run, e.g. ``+v4A_std``, instead of a test run ``tr_...``)."""
     if not isinstance(tag, str) or not TAG_PATTERN.fullmatch(tag):
-        raise ValueError('--tag is required and may only contain letters, digits, "_", "." and "-" (got %r)' % (tag,))
+        raise ValueError('--tag is required and may only contain letters, digits, "_", "." and "-", optionally after one '
+                         'leading "+" (got %r)' % (tag,))
     return tag
 
 

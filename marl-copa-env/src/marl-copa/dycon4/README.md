@@ -125,11 +125,32 @@ The Val worker (spawned) re-imports the `dycon4` entry module, and env workers a
 | Consensus-vs-communication report | `python3 -B -m dycon4.attribution` |
 | Live training dashboard + TensorBoard (v4 launches, newest first) | `bash dycon4/scripts/dashboard_v4.sh [--run TAG]` |
 | Final-evaluation dashboard of v4 | `bash scripts/eval_dashboard.sh --logdir results_v4/` |
+| Report figures (methods, invaders, observation ablations, mode A vs B) in `r_evals/figures_<date>/` | `python3 -B -m dycon4.report_figures [--only 1 5 ...]` |
+| Outlier seeds of a run (2 farthest from the median; `--write` records them in `excluded_seeds.yaml`) | `python3 -B -m dycon4.outliers --tags T1 T2 ... [--k 2] [--write]` |
+| One saved comparison (box plots + table + training graph + tier list) in `r_evals/` | `python3 -B -m dycon4.eval_groups --name NAME --set S5 --tags T1 T2 ... [--order input]` |
 | Tests | `python3 -B -m unittest discover -s dycon4/tests -t .` |
 
 Do not start a v4 GPU training while another campaign is running.
 - **At most 3 v4 trainings at once** on this 62 GB host: each holds about 10 GB of RAM, and 5 ran the host out of memory on 2026-11-27.
 - Pass `--max_parallel 3` to `train_v4.sh`; `chain_v4.sh` uses `CHAIN_MAX_PARALLEL` (default 3).
+
+## Memory ablations and several invaders (4.4.0, 2026-11-30)
+**What memory v4 has.**
+- **GRU:** h is carried for the whole episode; `v4.gru_reset_every: k` zeroes it every k steps.
+- **Map:** updated every step. Entries are forgotten after their lifetime: resources 60, invader 30, "gone" facts 10 steps (`v4.ttl_*`).
+
+**Arms** (seeds 1001 / 1005 / 1007):
+
+| Tag | What |
+|---|---|
+| `tr_A_v4_gru5` | GRU reset every 5 steps |
+| `tr_A_v4_mapS` | map lifetimes 10 / 15 / 5 |
+| `tr_A_v4_gru5_mapS` | both |
+| `tr_A_v4_frz5`, `tr_Bego_v4_frz5` | ε and T_r schedules frozen at 5M steps |
+
+**Several invaders:** the evaluation sets `S5_inv2` and `S5_inv3` (`dycon/scenarios_multi_invader.py`, mode A). Report: `python3 -B -m dycon4.invaders`.
+
+**Campaign:** `docker exec -d -w /root/marl-copa copa_lab_rtx50 bash dycon4/scripts/chain_mem.sh` (waits for `chain_fair.sh`). Log: `results_v4/chain_mem.log`.
 
 ## Fair baselines: A-QMIX with memory and v4's communication (4.3.0, 2026-11-27)
 Is v4's gain due to its plan and consensus, or to the memory and shared information A-QMIX lacks? The A-QMIX network gets the same memory and information as **extra observation tokens**, in the same paradigm: independent Q, QMIX mixer, TD only; no plan, no consensus. It is trained in the DyCon learner, because stock A-QMIX cannot train a carried memory. Agent: `dycon4/aqmix_comm.py`.
@@ -216,6 +237,13 @@ The chain can be resumed after a stop:
 - an incomplete run folder is reported and left alone.
 
 ## Limitations
+- **One invader slot (open problem, user 2026-11-30).** With several invaders (`S5_inv2` / `S5_inv3`) the map tracks only the **nearest seen** invader.
+  - The agents still see every invader in their raw tokens.
+  - The map, ψ, the intercept job and its decoded target follow one invader at a time.
+  - Multi-invader results of v4 are therefore a lower bound. Possible fixes:
+    - k invader slots;
+    - intercept with matching across invaders, like the harvest jobs;
+    - training with several invaders.
 - **Not supported:**
   - mode B without `--ego` (no common frame to share the map);
   - the reconnect `obs` option;
