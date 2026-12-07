@@ -1,0 +1,87 @@
+### 12 seeds, 2 outliers removed per run (tier list; Welch vs +v4A_std)
+rank run                    seeds             reward             caught           breaches          collected          delivered   vs +v4A_std
+----------------------------------------------------------------------------------------------------------------------------------------------
+   1 +COPA_std                 10     169.4 +/- 10.7        5.6 +/- 0.4        0.8 +/- 0.2       20.2 +/- 1.3       18.2 +/- 1.2   +31.1 (p = 0.000)
+                                   per seed: 1001: 164.3  1003: 153.6  1005: 186.7  1007: 158.5  1013: 173.4  1015: 173.8  1017: 176.9  1019: 176.0  1021: 174.4  1023: 156.0
+                                   EXCLUDED seed 1009 (150.5): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 168.9, reward 150.5)
+                                   EXCLUDED seed 1011 (134.5): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 168.9, reward 134.5)
+   2 +v4A_obs02                10      155.7 +/- 2.6        6.2 +/- 0.3        0.5 +/- 0.1       22.4 +/- 0.4       20.3 +/- 0.4   +17.5 (p = 0.001)
+                                   per seed: 1001: 156.5  1003: 152.6  1005: 155.4  1007: 158.0  1011: 160.0  1013: 153.4  1017: 156.1  1019: 157.1  1021: 151.5  1023: 156.6
+                                   EXCLUDED seed 1009 (149.2): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 155.7, reward 149.2)
+                                   EXCLUDED seed 1015 (151.4): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 155.7, reward 151.4)
+   3 +v4A_std                  10     138.3 +/- 12.0        4.7 +/- 0.8        1.5 +/- 0.5       21.0 +/- 2.0       19.1 +/- 1.9
+                                   per seed: 1001: 143.4  1003: 123.1  1005: 151.3  1007: 150.4  1009: 144.4  1011: 146.6  1015: 147.4  1017: 122.8  1019: 130.0  1021: 123.2
+                                   EXCLUDED seed 1013 (114.7): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 136.7, reward 114.7)
+                                   EXCLUDED seed 1023 (111.5): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 136.7, reward 111.5)
+   4 +AQMIX_memComm            10      127.5 +/- 4.7        4.3 +/- 0.2        1.8 +/- 0.1       17.4 +/- 0.8       15.8 +/- 0.7   -10.8 (p = 0.022)
+                                   per seed: 1003: 122.7  1005: 134.0  1007: 129.0  1009: 120.3  1011: 124.9  1015: 130.6  1017: 131.2  1019: 121.6  1021: 129.2  1023: 131.2
+                                   EXCLUDED seed 1001 (113.1): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 127.0, reward 113.1)
+                                   EXCLUDED seed 1013 (115.7): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 127.0, reward 115.7)
+   5 +v4A_noCons               10      126.2 +/- 7.6        4.1 +/- 0.1        1.9 +/- 0.1       19.0 +/- 1.2       17.2 +/- 1.0   -12.1 (p = 0.017)
+                                   per seed: 1001: 128.0  1003: 118.8  1005: 120.4  1009: 124.8  1011: 137.6  1015: 125.9  1017: 119.7  1019: 141.0  1021: 124.9  1023: 120.8
+                                   EXCLUDED seed 1007 (151.3): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 125.4, reward 151.3)
+                                   EXCLUDED seed 1013 (146.7): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 125.4, reward 146.7)
+   6 +AQMIX_std                10      108.3 +/- 7.0        3.9 +/- 0.2        2.1 +/- 0.2       15.7 +/- 1.0       14.1 +/- 1.0   -30.0 (p = 0.000)
+                                   per seed: 1003: 117.6  1005: 99.2  1007: 106.1  1009: 104.2  1011: 98.8  1013: 119.2  1015: 110.7  1017: 109.2  1021: 113.4  1023: 104.6
+                                   EXCLUDED seed 1001 (129.4): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 109.9, reward 129.4)
+                                   EXCLUDED seed 1019 (143.2): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 109.9, reward 143.2)
+
+### +v4A_std vs +v4A_noCons
+rank run                    seeds             reward             caught           breaches          collected          delivered   vs +v4A_std
+----------------------------------------------------------------------------------------------------------------------------------------------
+   1 +v4A_std                  10     138.3 +/- 12.0        4.7 +/- 0.8        1.5 +/- 0.5       21.0 +/- 2.0       19.1 +/- 1.9
+                                   per seed: 1001: 143.4  1003: 123.1  1005: 151.3  1007: 150.4  1009: 144.4  1011: 146.6  1015: 147.4  1017: 122.8  1019: 130.0  1021: 123.2
+                                   EXCLUDED seed 1013 (114.7): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 136.7, reward 114.7)
+                                   EXCLUDED seed 1023 (111.5): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 136.7, reward 111.5)
+   2 +v4A_noCons               10      126.2 +/- 7.6        4.1 +/- 0.1        1.9 +/- 0.1       19.0 +/- 1.2       17.2 +/- 1.0   -12.1 (p = 0.017)
+                                   per seed: 1001: 128.0  1003: 118.8  1005: 120.4  1009: 124.8  1011: 137.6  1015: 125.9  1017: 119.7  1019: 141.0  1021: 124.9  1023: 120.8
+                                   EXCLUDED seed 1007 (151.3): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 125.4, reward 151.3)
+                                   EXCLUDED seed 1013 (146.7): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 125.4, reward 146.7)
+
+### +v4A_std vs +AQMIX_memComm
+rank run                    seeds             reward             caught           breaches          collected          delivered   vs +v4A_std
+----------------------------------------------------------------------------------------------------------------------------------------------
+   1 +v4A_std                  10     138.3 +/- 12.0        4.7 +/- 0.8        1.5 +/- 0.5       21.0 +/- 2.0       19.1 +/- 1.9
+                                   per seed: 1001: 143.4  1003: 123.1  1005: 151.3  1007: 150.4  1009: 144.4  1011: 146.6  1015: 147.4  1017: 122.8  1019: 130.0  1021: 123.2
+                                   EXCLUDED seed 1013 (114.7): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 136.7, reward 114.7)
+                                   EXCLUDED seed 1023 (111.5): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 136.7, reward 111.5)
+   2 +AQMIX_memComm            10      127.5 +/- 4.7        4.3 +/- 0.2        1.8 +/- 0.1       17.4 +/- 0.8       15.8 +/- 0.7   -10.8 (p = 0.022)
+                                   per seed: 1003: 122.7  1005: 134.0  1007: 129.0  1009: 120.3  1011: 124.9  1015: 130.6  1017: 131.2  1019: 121.6  1021: 129.2  1023: 131.2
+                                   EXCLUDED seed 1001 (113.1): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 127.0, reward 113.1)
+                                   EXCLUDED seed 1013 (115.7): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 127.0, reward 115.7)
+
+### +v4A_std vs +COPA_std
+rank run                    seeds             reward             caught           breaches          collected          delivered   vs +v4A_std
+----------------------------------------------------------------------------------------------------------------------------------------------
+   1 +COPA_std                 10     169.4 +/- 10.7        5.6 +/- 0.4        0.8 +/- 0.2       20.2 +/- 1.3       18.2 +/- 1.2   +31.1 (p = 0.000)
+                                   per seed: 1001: 164.3  1003: 153.6  1005: 186.7  1007: 158.5  1013: 173.4  1015: 173.8  1017: 176.9  1019: 176.0  1021: 174.4  1023: 156.0
+                                   EXCLUDED seed 1009 (150.5): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 168.9, reward 150.5)
+                                   EXCLUDED seed 1011 (134.5): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 168.9, reward 134.5)
+   2 +v4A_std                  10     138.3 +/- 12.0        4.7 +/- 0.8        1.5 +/- 0.5       21.0 +/- 2.0       19.1 +/- 1.9
+                                   per seed: 1001: 143.4  1003: 123.1  1005: 151.3  1007: 150.4  1009: 144.4  1011: 146.6  1015: 147.4  1017: 122.8  1019: 130.0  1021: 123.2
+                                   EXCLUDED seed 1013 (114.7): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 136.7, reward 114.7)
+                                   EXCLUDED seed 1023 (111.5): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 136.7, reward 111.5)
+
+### +v4A_std vs +v4A_obs02
+rank run                    seeds             reward             caught           breaches          collected          delivered   vs +v4A_std
+----------------------------------------------------------------------------------------------------------------------------------------------
+   1 +v4A_obs02                10      155.7 +/- 2.6        6.2 +/- 0.3        0.5 +/- 0.1       22.4 +/- 0.4       20.3 +/- 0.4   +17.5 (p = 0.001)
+                                   per seed: 1001: 156.5  1003: 152.6  1005: 155.4  1007: 158.0  1011: 160.0  1013: 153.4  1017: 156.1  1019: 157.1  1021: 151.5  1023: 156.6
+                                   EXCLUDED seed 1009 (149.2): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 155.7, reward 149.2)
+                                   EXCLUDED seed 1015 (151.4): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 155.7, reward 151.4)
+   2 +v4A_std                  10     138.3 +/- 12.0        4.7 +/- 0.8        1.5 +/- 0.5       21.0 +/- 2.0       19.1 +/- 1.9
+                                   per seed: 1001: 143.4  1003: 123.1  1005: 151.3  1007: 150.4  1009: 144.4  1011: 146.6  1015: 147.4  1017: 122.8  1019: 130.0  1021: 123.2
+                                   EXCLUDED seed 1013 (114.7): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 136.7, reward 114.7)
+                                   EXCLUDED seed 1023 (111.5): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 136.7, reward 111.5)
+
+### +v4A_std vs +AQMIX_std
+rank run                    seeds             reward             caught           breaches          collected          delivered   vs +v4A_std
+----------------------------------------------------------------------------------------------------------------------------------------------
+   1 +v4A_std                  10     138.3 +/- 12.0        4.7 +/- 0.8        1.5 +/- 0.5       21.0 +/- 2.0       19.1 +/- 1.9
+                                   per seed: 1001: 143.4  1003: 123.1  1005: 151.3  1007: 150.4  1009: 144.4  1011: 146.6  1015: 147.4  1017: 122.8  1019: 130.0  1021: 123.2
+                                   EXCLUDED seed 1013 (114.7): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 136.7, reward 114.7)
+                                   EXCLUDED seed 1023 (111.5): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 136.7, reward 111.5)
+   2 +AQMIX_std                10      108.3 +/- 7.0        3.9 +/- 0.2        2.1 +/- 0.2       15.7 +/- 1.0       14.1 +/- 1.0   -30.0 (p = 0.000)
+                                   per seed: 1003: 117.6  1005: 99.2  1007: 106.1  1009: 104.2  1011: 98.8  1013: 119.2  1015: 110.7  1017: 109.2  1021: 113.4  1023: 104.6
+                                   EXCLUDED seed 1001 (129.4): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 109.9, reward 129.4)
+                                   EXCLUDED seed 1019 (143.2): auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 109.9, reward 143.2)

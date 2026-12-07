@@ -1,0 +1,127 @@
+{
+  "M1_reward": {
+    "mean": 115.165,
+    "std": 40.27341275581199,
+    "n": 200
+  },
+  "M2_collected": {
+    "mean": 14.865,
+    "std": 4.379129479702558,
+    "n": 200
+  },
+  "M2_delivered": {
+    "mean": 13.52,
+    "std": 4.087737760669096,
+    "n": 200
+  },
+  "M2_caught": {
+    "mean": 3.41,
+    "std": 1.4838800490605701,
+    "n": 200
+  },
+  "M2_breaches": {
+    "mean": 2.37,
+    "std": 1.1717934971657762,
+    "n": 200
+  },
+  "n_composition_events": {
+    "mean": 0.0,
+    "std": 0.0,
+    "n": 200
+  },
+  "M3_conflicts": {
+    "mean": 0.0,
+    "std": 0.0,
+    "n": 200
+  },
+  "M3_conflict_rate": {
+    "mean": null,
+    "std": null,
+    "n": 0
+  },
+  "M4_switch_rate": {
+    "mean": 0.0,
+    "std": 0.0,
+    "n": 200
+  },
+  "M5_disagreement": {
+    "mean": null,
+    "std": null,
+    "n": 0
+  },
+  "M5_agreement_time": {
+    "mean": null,
+    "std": null,
+    "n": 0
+  },
+  "M5_unresolved": {
+    "mean": 0.0,
+    "std": 0.0,
+    "n": 200
+  },
+  "M6_recovery_time": {
+    "mean": null,
+    "std": null,
+    "n": 0
+  },
+  "M6_unresolved": {
+    "mean": 0.0,
+    "std": 0.0,
+    "n": 200
+  },
+  "M7_messages_per_step": {
+    "mean": 12.15,
+    "std": 2.3953079134006967,
+    "n": 200
+  },
+  "M7_bytes_per_step": {
+    "mean": 2478.6,
+    "std": 488.6428143337421,
+    "n": 200
+  },
+  "M7_age_bytes_per_step": {
+    "mean": 0.0,
+    "std": 0.0,
+    "n": 200
+  },
+  "D_target_acc": {
+    "mean": 0.3289086905438899,
+    "std": 0.14207315805954432,
+    "n": 200
+  },
+  "D_target_acc_all": {
+    "mean": 0.02111666666666667,
+    "std": 0.01009042468382315,
+    "n": 200
+  },
+  "D_colour_switch_rate": {
+    "mean": 0.0,
+    "std": 0.0,
+    "n": 200
+  },
+  "D_colour_conflicts": {
+    "mean": 0.01,
+    "std": 0.09949874371066199,
+    "n": 200
+  },
+  "D_colour_conflict_rate": {
+    "mean": 6.896551724137931e-05,
+    "std": 0.0006861982324873243,
+    "n": 200
+  },
+  "D_isolated_frac": {
+    "mean": 0.07609310344827586,
+    "std": 0.0707574863699569,
+    "n": 200
+  },
+  "D_rally_frac": {
+    "mean": 0.0,
+    "std": 0.0,
+    "n": 200
+  },
+  "D_role_spread": {
+    "mean": 0.0,
+    "std": 0.0,
+    "n": 200
+  }
+}

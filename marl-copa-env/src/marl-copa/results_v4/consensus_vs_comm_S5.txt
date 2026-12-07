@@ -1,0 +1,26 @@
+=== Consensus or communication? (S5, best_val; Welch t-test, alpha = 0.05)
+
+Training effects (mode A):
+arm                            tag                seeds                   reward
+full                           tr_A_v4                5           142.5 +/- 11.4
+no consensus (eps 0, no L_acc) tr_A_v4_eps0           5           128.6 +/- 13.2
+no messages (K = 0)            tr_A_v4_K0             5           133.0 +/- 12.3
+A-QMIX (reference)             tr_AQMIX1             10           113.8 +/- 14.0
+
+  consensus effect      (full - no consensus)        +13.9 (p = 0.113)
+  communication effect  (no consensus - no messages) -4.3 (p = 0.605)
+  total                 (full - no messages)         +9.6 (p = 0.240)
+  full vs A-QMIX                                     +28.8 (p = 0.002)
+  no consensus vs A-QMIX                             +14.9 (p = 0.076)
+  no messages vs A-QMIX                              +19.2 (p = 0.024)
+
+Test-time knockouts (reward change of the same policy; mean over seeds, (n) seeds):
+run                            eps0        nomap   eps0_nomap           K0  consensus share
+tr_A_v4                    -2.5 (5)     -0.5 (5)     -2.0 (5)     -6.2 (5)              41%
+tr_Bego_v4                 -0.9 (5)     -2.1 (5)     -1.9 (5)     -5.5 (5)              17%
+tr_A_abl_noplan            -3.8 (5)            -            -    -36.0 (5)              11%
+tr_Bego3                   -3.4 (5)            -            -    -39.0 (5)               9%
+  eps0 = no averaging; nomap = received maps not merged (v4 only); K0 = no messages.
+  consensus share = drop(eps0) / drop(K0); v2 mode A: -3.8 / -36.0 = 11 %.
+
+VERDICT: NOT SEPARABLE with these seeds (consensus +13.9 (p = 0.113), communication -4.3 (p = 0.605), 5 seeds per arm).

@@ -1,0 +1,273 @@
+{
+  "set": "S4",
+  "checkpoint": "best",
+  "obs_mode": "A",
+  "episodes": 1000,
+  "evaluated_local": "2026-12-03T19:29:26+09:00",
+  "seeds": [
+    {
+      "run": "tr_AQMIX1/aqmix/seed1001",
+      "seed": 1001,
+      "method": "aqmix",
+      "checkpoint_step": 6900840,
+      "means": {
+        "reward": 104.28486873913326,
+        "defenses_succeeded": 3.847,
+        "defenses_failed": 2.083,
+        "defense_success_rate": 0.6364190476190476,
+        "resources_collected": 13.912,
+        "deliveries": 12.593
+      },
+      "stds": {
+        "reward": 31.186821235021686,
+        "defenses_succeeded": 1.5006141552187369,
+        "defenses_failed": 1.1186430898022668,
+        "defense_success_rate": 0.21132426569027177,
+        "resources_collected": 3.1346582081755074,
+        "deliveries": 3.0865640893844852
+      }
+    },
+    {
+      "run": "tr_AQMIX1/aqmix/seed1003",
+      "seed": 1003,
+      "method": "aqmix",
+      "checkpoint_step": 7499400,
+      "means": {
+        "reward": 93.07180220661232,
+        "defenses_succeeded": 3.295,
+        "defenses_failed": 2.55,
+        "defense_success_rate": 0.5516809523809524,
+        "resources_collected": 14.101,
+        "deliveries": 12.77
+      },
+      "stds": {
+        "reward": 27.29489657829662,
+        "defenses_succeeded": 1.4338866869564804,
+        "defenses_failed": 1.081049799347222,
+        "defense_success_rate": 0.20869420936765468,
+        "resources_collected": 3.0809562300187405,
+        "deliveries": 3.071568741626099
+      }
+    },
+    {
+      "run": "tr_AQMIX1/aqmix/seed1005",
+      "seed": 1005,
+      "method": "aqmix",
+      "checkpoint_step": 6500640,
+      "means": {
+        "reward": 79.1487611011195,
+        "defenses_succeeded": 3.231,
+        "defenses_failed": 2.58,
+        "defense_success_rate": 0.5426595238095238,
+        "resources_collected": 11.945,
+        "deliveries": 10.862
+      },
+      "stds": {
+        "reward": 25.81281174676152,
+        "defenses_succeeded": 1.4476652702661394,
+        "defenses_failed": 1.0755262696730177,
+        "defense_success_rate": 0.21405687277814525,
+        "resources_collected": 3.0697554297367726,
+        "deliveries": 2.9174419390053794
+      }
+    },
+    {
+      "run": "tr_AQMIX1/aqmix/seed1007",
+      "seed": 1007,
+      "method": "aqmix",
+      "checkpoint_step": 7499400,
+      "means": {
+        "reward": 86.05187652322054,
+        "defenses_succeeded": 3.378,
+        "defenses_failed": 2.46,
+        "defense_success_rate": 0.5664678571428572,
+        "resources_collected": 12.73,
+        "deliveries": 11.454
+      },
+      "stds": {
+        "reward": 27.838871880664616,
+        "defenses_succeeded": 1.4321896407833592,
+        "defenses_failed": 1.064675318364023,
+        "defense_success_rate": 0.20486692858421987,
+        "resources_collected": 3.198332273127564,
+        "deliveries": 3.1092686521996695
+      }
+    },
+    {
+      "run": "tr_AQMIX1/aqmix/seed1009",
+      "seed": 1009,
+      "method": "aqmix",
+      "checkpoint_step": 6301120,
+      "means": {
+        "reward": 83.3800886586665,
+        "defenses_succeeded": 3.477,
+        "defenses_failed": 2.342,
+        "defense_success_rate": 0.5853154761904762,
+        "resources_collected": 11.939,
+        "deliveries": 10.693
+      },
+      "stds": {
+        "reward": 27.218188829580043,
+        "defenses_succeeded": 1.484477913164987,
+        "defenses_failed": 1.1253009829829095,
+        "defense_success_rate": 0.21605883206160692,
+        "resources_collected": 3.34072438842827,
+        "deliveries": 3.306914980262826
+      }
+    },
+    {
+      "run": "tr_AQMIX1/aqmix/seed1011",
+      "seed": 1011,
+      "method": "aqmix",
+      "checkpoint_step": 6900840,
+      "means": {
+        "reward": 79.72094176590832,
+        "defenses_succeeded": 3.291,
+        "defenses_failed": 2.584,
+        "defense_success_rate": 0.5473773809523809,
+        "resources_collected": 11.741,
+        "deliveries": 10.464
+      },
+      "stds": {
+        "reward": 27.761756535799748,
+        "defenses_succeeded": 1.4568601310494573,
+        "defenses_failed": 1.0844907192411193,
+        "defense_success_rate": 0.20887637610687546,
+        "resources_collected": 3.2462990400542986,
+        "deliveries": 3.2402473984563596
+      }
+    },
+    {
+      "run": "tr_AQMIX1/aqmix/seed1013",
+      "seed": 1013,
+      "method": "aqmix",
+      "checkpoint_step": 7301040,
+      "means": {
+        "reward": 94.95020257255273,
+        "defenses_succeeded": 3.064,
+        "defenses_failed": 2.719,
+        "defense_success_rate": 0.518375,
+        "resources_collected": 13.207,
+        "deliveries": 12.055
+      },
+      "stds": {
+        "reward": 38.58957686802835,
+        "defenses_succeeded": 1.4352574556378253,
+        "defenses_failed": 1.1203991673927174,
+        "defense_success_rate": 0.21601338696144545,
+        "resources_collected": 3.9047917227937265,
+        "deliveries": 3.717767716896363
+      }
+    },
+    {
+      "run": "tr_AQMIX1/aqmix/seed1015",
+      "seed": 1015,
+      "method": "aqmix",
+      "checkpoint_step": 7499400,
+      "means": {
+        "reward": 88.54835271396085,
+        "defenses_succeeded": 3.425,
+        "defenses_failed": 2.349,
+        "defense_success_rate": 0.5819047619047619,
+        "resources_collected": 13.193,
+        "deliveries": 11.951
+      },
+      "stds": {
+        "reward": 27.35751153447944,
+        "defenses_succeeded": 1.430531866622139,
+        "defenses_failed": 1.100186079447204,
+        "defense_success_rate": 0.210009197258663,
+        "resources_collected": 3.168878791117261,
+        "deliveries": 3.1215930777959104
+      }
+    },
+    {
+      "run": "tr_AQMIX1/aqmix/seed1017",
+      "seed": 1017,
+      "method": "aqmix",
+      "checkpoint_step": 5700240,
+      "means": {
+        "reward": 88.79020747048324,
+        "defenses_succeeded": 3.506,
+        "defenses_failed": 2.39,
+        "defense_success_rate": 0.5822119047619049,
+        "resources_collected": 13.194,
+        "deliveries": 11.947
+      },
+      "stds": {
+        "reward": 28.111656674810053,
+        "defenses_succeeded": 1.4608552625424935,
+        "defenses_failed": 1.0886161330262771,
+        "defense_success_rate": 0.2081607343292355,
+        "resources_collected": 3.285598752002313,
+        "deliveries": 3.2085020625652536
+      }
+    },
+    {
+      "run": "tr_AQMIX1/aqmix/seed1019",
+      "seed": 1019,
+      "method": "aqmix",
+      "checkpoint_step": 7400800,
+      "means": {
+        "reward": 115.73267869869427,
+        "defenses_succeeded": 4.227,
+        "defenses_failed": 1.823,
+        "defense_success_rate": 0.6881035714285715,
+        "resources_collected": 15.004,
+        "deliveries": 13.696
+      },
+      "stds": {
+        "reward": 30.0055317808677,
+        "defenses_succeeded": 1.4302155489703348,
+        "defenses_failed": 1.0269984059022321,
+        "defense_success_rate": 0.1892843350600492,
+        "resources_collected": 3.1815257512875967,
+        "deliveries": 3.1374236926859953
+      }
+    }
+  ],
+  "over_seeds": {
+    "reward": {
+      "mean": 91.36797804503514,
+      "std": 11.391250393156787,
+      "n_seeds": 10
+    },
+    "defenses_succeeded": {
+      "mean": 3.4741,
+      "std": 0.3352390357806071,
+      "n_seeds": 10
+    },
+    "defenses_failed": {
+      "mean": 2.3880000000000003,
+      "std": 0.26502830037563907,
+      "n_seeds": 10
+    },
+    "defense_success_rate": {
+      "mean": 0.5800515476190476,
+      "std": 0.049606802686523434,
+      "n_seeds": 10
+    },
+    "resources_collected": {
+      "mean": 13.0966,
+      "std": 1.0530963024444737,
+      "n_seeds": 10
+    },
+    "deliveries": {
+      "mean": 11.8485,
+      "std": 1.014362552980387,
+      "n_seeds": 10
+    }
+  },
+  "eval_dirs": [
+    "/root/marl-copa/results_v4/tr_AQMIX1/aqmix/seed1001/evals/S4_best_20261203-192618",
+    "/root/marl-copa/results_v4/tr_AQMIX1/aqmix/seed1003/evals/S4_best_20261203-192618",
+    "/root/marl-copa/results_v4/tr_AQMIX1/aqmix/seed1005/evals/S4_best_20261203-192618",
+    "/root/marl-copa/results_v4/tr_AQMIX1/aqmix/seed1007/evals/S4_best_20261203-192618",
+    "/root/marl-copa/results_v4/tr_AQMIX1/aqmix/seed1009/evals/S4_best_20261203-192618",
+    "/root/marl-copa/results_v4/tr_AQMIX1/aqmix/seed1011/evals/S4_best_20261203-192618",
+    "/root/marl-copa/results_v4/tr_AQMIX1/aqmix/seed1013/evals/S4_best_20261203-192618",
+    "/root/marl-copa/results_v4/tr_AQMIX1/aqmix/seed1015/evals/S4_best_20261203-192618",
+    "/root/marl-copa/results_v4/tr_AQMIX1/aqmix/seed1017/evals/S4_best_20261203-192618",
+    "/root/marl-copa/results_v4/tr_AQMIX1/aqmix/seed1019/evals/S4_best_20261203-192618"
+  ]
+}

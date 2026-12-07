@@ -1,0 +1,45 @@
+{
+  "run": "aqmix/seed1007",
+  "views": {
+    "train": {
+      "render_id": 2275,
+      "error": null,
+      "rendered_at": "2026-11-25T13:12:40",
+      "step": 7499400,
+      "source": "live",
+      "duration_ms": 25080,
+      "ret": 137.0,
+      "n_start": 5,
+      "n_events": 0,
+      "n_slots": 6,
+      "length": 300
+    },
+    "large": {
+      "render_id": 2273,
+      "error": null,
+      "rendered_at": "2026-11-25T13:12:46",
+      "step": 7499400,
+      "source": "live",
+      "duration_ms": 25080,
+      "ret": 422.0,
+      "n_start": 8,
+      "n_events": 0,
+      "n_slots": 8,
+      "length": 300
+    },
+    "dynamic": {
+      "render_id": 2272,
+      "error": null,
+      "rendered_at": "2026-11-25T13:12:50",
+      "step": 7499400,
+      "source": "live",
+      "duration_ms": 25080,
+      "ret": 210.0,
+      "n_start": 5,
+      "n_events": 29,
+      "n_slots": 6,
+      "length": 300
+    }
+  },
+  "updated_epoch": 1795579970.3663478
+}

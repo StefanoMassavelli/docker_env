@@ -1,0 +1,23 @@
+{
+  "kind": "eval_board",
+  "created": "2026-11-27T22:50:46",
+  "evals": [
+    "tr_A_v4/dycon/seed1007/evals/S5_best_20261127-001125",
+    "tr_A_v4/dycon/seed1003/evals/S5_best_20261127-001125",
+    "tr_A_v4/dycon/seed1009/evals/S5_best_20261127-001125",
+    "tr_A_v4/dycon/seed1001/evals/S5_best_20261127-001125",
+    "tr_A_v4/dycon/seed1005/evals/S5_best_20261127-001125"
+  ],
+  "boxmode": "boxrun",
+  "files": [
+    "table.csv",
+    "table.png",
+    "boxplot_reward.png",
+    "boxplot_defenses_succeeded.png",
+    "boxplot_defenses_failed.png",
+    "boxplot_defense_success_rate.png",
+    "boxplot_resources_collected.png",
+    "boxplot_deliveries.png"
+  ],
+  "folder": "/root/marl-copa/results_v4/exports/eval_20261127_225045"
+}

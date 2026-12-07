@@ -1,0 +1,195 @@
+{
+  "checkpoint": "results_v4/tr_Bego_v4/dycon/seed1007/best_val",
+  "method": "dycon",
+  "seed": 1007,
+  "obs_mode": "B",
+  "K": 3,
+  "eps": 0.5,
+  "r_c_frac": 0.4,
+  "p_loss_override": null,
+  "delay_override": null,
+  "T_r": 0.3,
+  "epsilon": 0.0,
+  "sets": {
+    "S5": {
+      "M1_reward": {
+        "mean": 107.62822718506932,
+        "std": 28.455901960981773,
+        "n": 1000
+      },
+      "M2_collected": {
+        "mean": 16.71,
+        "std": 3.5389122622636466,
+        "n": 1000
+      },
+      "M2_delivered": {
+        "mean": 15.168,
+        "std": 3.4202011636744407,
+        "n": 1000
+      },
+      "M2_caught": {
+        "mean": 3.529,
+        "std": 1.4419289164171722,
+        "n": 1000
+      },
+      "M2_breaches": {
+        "mean": 2.329,
+        "std": 1.0948785320755905,
+        "n": 1000
+      },
+      "n_composition_events": {
+        "mean": 0.0,
+        "std": 0.0,
+        "n": 1000
+      },
+      "M3_conflicts": {
+        "mean": 1577.132,
+        "std": 629.6168093181757,
+        "n": 1000
+      },
+      "M3_conflict_rate": {
+        "mean": 0.14545455867649196,
+        "std": 0.05608915679195031,
+        "n": 1000
+      },
+      "M4_switch_rate": {
+        "mean": 0.10204166666666666,
+        "std": 0.031940250328533475,
+        "n": 1000
+      },
+      "M5_disagreement": {
+        "mean": 0.09311616054070247,
+        "std": 0.017542515425377,
+        "n": 1000
+      },
+      "M5_agreement_time": {
+        "mean": null,
+        "std": null,
+        "n": 0
+      },
+      "M5_unresolved": {
+        "mean": 0.0,
+        "std": 0.0,
+        "n": 1000
+      },
+      "M6_recovery_time": {
+        "mean": null,
+        "std": null,
+        "n": 0
+      },
+      "M6_unresolved": {
+        "mean": 0.0,
+        "std": 0.0,
+        "n": 1000
+      },
+      "M7_messages_per_step": {
+        "mean": 15.0,
+        "std": 0.0,
+        "n": 1000
+      },
+      "M7_bytes_per_step": {
+        "mean": 4522.264,
+        "std": 29.558116913337784,
+        "n": 1000
+      },
+      "M7_age_bytes_per_step": {
+        "mean": 73.1132,
+        "std": 1.4779058456668888,
+        "n": 1000
+      },
+      "D_target_acc": {
+        "mean": 0.8590767876591758,
+        "std": 0.07201387403777507,
+        "n": 1000
+      },
+      "D_target_acc_all": {
+        "mean": 0.46904137931034484,
+        "std": 0.05016360344495439,
+        "n": 1000
+      },
+      "D_colour_switch_rate": {
+        "mean": 0.14451752102175494,
+        "std": 0.03302088079250022,
+        "n": 1000
+      },
+      "D_colour_conflicts": {
+        "mean": 0.086,
+        "std": 0.3385321255065758,
+        "n": 1000
+      },
+      "D_colour_conflict_rate": {
+        "mean": 0.0005931034482758622,
+        "std": 0.002334704313838454,
+        "n": 1000
+      },
+      "D_isolated_frac": {
+        "mean": 0.012580689655172414,
+        "std": 0.012747570909407353,
+        "n": 1000
+      },
+      "D_rally_frac": {
+        "mean": 0.0,
+        "std": 0.0,
+        "n": 1000
+      },
+      "D_role_spread": {
+        "mean": 0.4636473850038353,
+        "std": 0.15647531903887094,
+        "n": 1000
+      },
+      "heading_flip_rate": {
+        "mean": 0.037753103448275864,
+        "std": 0.01146748359596739,
+        "n": 1000
+      }
+    }
+  },
+  "roles": {
+    "S5": {
+      "role_names": [
+        "defend",
+        "collect",
+        "role 2",
+        "role 3",
+        "deliver"
+      ],
+      "role_purity": 0.4886495187484151,
+      "confusion": [
+        [
+          6456.0,
+          6155.0,
+          19920.0
+        ],
+        [
+          6254.0,
+          5305.0,
+          15601.0
+        ],
+        [
+          5543.0,
+          5394.0,
+          14730.0
+        ],
+        [
+          260.0,
+          2289.0,
+          5041.0
+        ],
+        [
+          32459.0,
+          72522.0,
+          164875.0
+        ]
+      ]
+    }
+  },
+  "readout": {
+    "cos_min": 0.5,
+    "visibility": "rho_o",
+    "label_rule": "min_distance",
+    "role_names_decay": 0.98,
+    "min_purity": 0.5
+  },
+  "has_target_head": true,
+  "v4_share_map": false
+}

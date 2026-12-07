@@ -1,0 +1,190 @@
+{
+  "checkpoint": "results_v4/tr_A_v4/dycon/seed1007/best_val",
+  "method": "dycon",
+  "seed": 1007,
+  "obs_mode": "A",
+  "K": 3,
+  "eps": 0.5,
+  "r_c_frac": 0.4,
+  "p_loss_override": 0.9,
+  "delay_override": null,
+  "T_r": 0.3,
+  "epsilon": 0.0,
+  "sets": {
+    "S5": {
+      "M1_reward": {
+        "mean": 147.0875129732983,
+        "std": 28.582450111567248,
+        "n": 1000
+      },
+      "M2_collected": {
+        "mean": 21.325,
+        "std": 3.5577204780589495,
+        "n": 1000
+      },
+      "M2_delivered": {
+        "mean": 19.455,
+        "std": 3.4718834945890684,
+        "n": 1000
+      },
+      "M2_caught": {
+        "mean": 5.907,
+        "std": 1.1723271727636444,
+        "n": 1000
+      },
+      "M2_breaches": {
+        "mean": 0.693,
+        "std": 0.7594412419667502,
+        "n": 1000
+      },
+      "n_composition_events": {
+        "mean": 0.0,
+        "std": 0.0,
+        "n": 1000
+      },
+      "M3_conflicts": {
+        "mean": 2749.454,
+        "std": 567.433987247856,
+        "n": 1000
+      },
+      "M3_conflict_rate": {
+        "mean": 0.3450428250281393,
+        "std": 0.06330665344974044,
+        "n": 1000
+      },
+      "M4_switch_rate": {
+        "mean": 0.23416944444444446,
+        "std": 0.030511887862371377,
+        "n": 1000
+      },
+      "M5_disagreement": {
+        "mean": 0.09149024948664501,
+        "std": 0.017047681994530908,
+        "n": 1000
+      },
+      "M5_agreement_time": {
+        "mean": null,
+        "std": null,
+        "n": 0
+      },
+      "M5_unresolved": {
+        "mean": 0.0,
+        "std": 0.0,
+        "n": 1000
+      },
+      "M6_recovery_time": {
+        "mean": null,
+        "std": null,
+        "n": 0
+      },
+      "M6_unresolved": {
+        "mean": 0.0,
+        "std": 0.0,
+        "n": 1000
+      },
+      "M7_messages_per_step": {
+        "mean": 15.0,
+        "std": 0.0,
+        "n": 1000
+      },
+      "M7_bytes_per_step": {
+        "mean": 4266.424,
+        "std": 60.58777632634511,
+        "n": 1000
+      },
+      "M7_age_bytes_per_step": {
+        "mean": 60.3212,
+        "std": 3.0293888163172555,
+        "n": 1000
+      },
+      "D_target_acc": {
+        "mean": 0.9431242790994172,
+        "std": 0.04352866027896929,
+        "n": 1000
+      },
+      "D_target_acc_all": {
+        "mean": 0.595176551724138,
+        "std": 0.03968753080986005,
+        "n": 1000
+      },
+      "D_colour_switch_rate": {
+        "mean": 0.18538794860846255,
+        "std": 0.03526585453472795,
+        "n": 1000
+      },
+      "D_colour_conflicts": {
+        "mean": 0.105,
+        "std": 0.3660259553638239,
+        "n": 1000
+      },
+      "D_colour_conflict_rate": {
+        "mean": 0.0007241379310344826,
+        "std": 0.002524316933543613,
+        "n": 1000
+      },
+      "D_isolated_frac": {
+        "mean": 0.011511724137931036,
+        "std": 0.012562805566825796,
+        "n": 1000
+      },
+      "D_rally_frac": {
+        "mean": 0.0443048275862069,
+        "std": 0.020690315345789308,
+        "n": 1000
+      },
+      "D_role_spread": {
+        "mean": 0.7438400879544024,
+        "std": 0.08054117583521236,
+        "n": 1000
+      }
+    }
+  },
+  "roles": {
+    "S5": {
+      "role_names": [
+        "collect",
+        "role 1",
+        "deliver",
+        "role 3",
+        "defend"
+      ],
+      "role_purity": 0.2723472803737446,
+      "confusion": [
+        [
+          5860.0,
+          9754.0,
+          31484.0
+        ],
+        [
+          5130.0,
+          15198.0,
+          55199.0
+        ],
+        [
+          4792.0,
+          14610.0,
+          57997.0
+        ],
+        [
+          647.0,
+          14674.0,
+          23883.0
+        ],
+        [
+          41709.0,
+          52968.0,
+          95051.0
+        ]
+      ]
+    }
+  },
+  "readout": {
+    "cos_min": 0.5,
+    "visibility": "rho_o",
+    "label_rule": "min_distance",
+    "role_names_decay": 0.98,
+    "min_purity": 0.5
+  },
+  "has_target_head": true,
+  "v4_share_map": true
+}

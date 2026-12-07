@@ -1,0 +1,63 @@
+{
+  "dycon": true,
+  "tag": "+AQMIX_std",
+  "created_at": "2026-12-06T18:33:40",
+  "created_epoch": 1796549620.6337917,
+  "updated_at": "2026-12-06T21:09:14",
+  "jobs": [
+    {
+      "name": "aqmix/seed1021",
+      "cmd": [
+        "/usr/bin/python3",
+        "-B",
+        "-u",
+        "-m",
+        "dycon.train",
+        "--method",
+        "aqmix",
+        "--seed",
+        "1021",
+        "--tag",
+        "+AQMIX_std",
+        "--output",
+        "/root/marl-copa/results/+AQMIX_std/aqmix/seed1021"
+      ],
+      "out": "/root/marl-copa/results/+AQMIX_std/aqmix/seed1021",
+      "log": "/root/marl-copa/results/+AQMIX_std/logs/aqmix-seed1021.log",
+      "total_steps": 7500000,
+      "state": "completed",
+      "gpu": "0",
+      "pid": 161385,
+      "exit_code": 0,
+      "started": "2026-12-06T18:33:40",
+      "finished": "2026-12-06T21:07:42"
+    },
+    {
+      "name": "aqmix/seed1023",
+      "cmd": [
+        "/usr/bin/python3",
+        "-B",
+        "-u",
+        "-m",
+        "dycon.train",
+        "--method",
+        "aqmix",
+        "--seed",
+        "1023",
+        "--tag",
+        "+AQMIX_std",
+        "--output",
+        "/root/marl-copa/results/+AQMIX_std/aqmix/seed1023"
+      ],
+      "out": "/root/marl-copa/results/+AQMIX_std/aqmix/seed1023",
+      "log": "/root/marl-copa/results/+AQMIX_std/logs/aqmix-seed1023.log",
+      "total_steps": 7500000,
+      "state": "completed",
+      "gpu": "0",
+      "pid": 161386,
+      "exit_code": 0,
+      "started": "2026-12-06T18:33:40",
+      "finished": "2026-12-06T21:09:14"
+    }
+  ]
+}

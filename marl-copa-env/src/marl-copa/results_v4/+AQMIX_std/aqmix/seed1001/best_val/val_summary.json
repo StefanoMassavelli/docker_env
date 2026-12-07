@@ -1,0 +1,127 @@
+{
+  "M1_reward": {
+    "mean": 118.3,
+    "std": 42.8,
+    "n": 200
+  },
+  "M2_collected": {
+    "mean": 14.31,
+    "std": 4.246633961150879,
+    "n": 200
+  },
+  "M2_delivered": {
+    "mean": 12.97,
+    "std": 3.9672534579983667,
+    "n": 200
+  },
+  "M2_caught": {
+    "mean": 3.77,
+    "std": 1.5865371095565337,
+    "n": 200
+  },
+  "M2_breaches": {
+    "mean": 2.2,
+    "std": 1.1661903789690602,
+    "n": 200
+  },
+  "n_composition_events": {
+    "mean": 0.0,
+    "std": 0.0,
+    "n": 200
+  },
+  "M3_conflicts": {
+    "mean": null,
+    "std": null,
+    "n": 0
+  },
+  "M3_conflict_rate": {
+    "mean": null,
+    "std": null,
+    "n": 0
+  },
+  "M4_switch_rate": {
+    "mean": null,
+    "std": null,
+    "n": 0
+  },
+  "M5_disagreement": {
+    "mean": null,
+    "std": null,
+    "n": 0
+  },
+  "M5_agreement_time": {
+    "mean": null,
+    "std": null,
+    "n": 0
+  },
+  "M5_unresolved": {
+    "mean": null,
+    "std": null,
+    "n": 0
+  },
+  "M6_recovery_time": {
+    "mean": null,
+    "std": null,
+    "n": 0
+  },
+  "M6_unresolved": {
+    "mean": 0.0,
+    "std": 0.0,
+    "n": 200
+  },
+  "M7_messages_per_step": {
+    "mean": 0.0,
+    "std": 0.0,
+    "n": 200
+  },
+  "M7_bytes_per_step": {
+    "mean": 0.0,
+    "std": 0.0,
+    "n": 200
+  },
+  "M7_age_bytes_per_step": {
+    "mean": 0.0,
+    "std": 0.0,
+    "n": 200
+  },
+  "D_target_acc": {
+    "mean": null,
+    "std": null,
+    "n": 0
+  },
+  "D_target_acc_all": {
+    "mean": null,
+    "std": null,
+    "n": 0
+  },
+  "D_colour_switch_rate": {
+    "mean": null,
+    "std": null,
+    "n": 0
+  },
+  "D_colour_conflicts": {
+    "mean": 0.03,
+    "std": 0.1977371993328519,
+    "n": 200
+  },
+  "D_colour_conflict_rate": {
+    "mean": 0.00020689655172413793,
+    "std": 0.0013637048229851853,
+    "n": 200
+  },
+  "D_isolated_frac": {
+    "mean": 0.05986206896551725,
+    "std": 0.06698984488914643,
+    "n": 200
+  },
+  "D_rally_frac": {
+    "mean": null,
+    "std": null,
+    "n": 0
+  },
+  "D_role_spread": {
+    "mean": null,
+    "std": null,
+    "n": 0
+  }
+}

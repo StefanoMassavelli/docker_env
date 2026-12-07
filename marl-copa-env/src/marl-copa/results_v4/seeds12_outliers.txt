@@ -1,0 +1,79 @@
+=== +v4A_std: 12 seeds, median 136.68, removed 1013, 1023
+  seed 1001  reward  143.41  |r - median|   6.73  kept
+  seed 1003  reward  123.13  |r - median|  13.55  kept
+  seed 1005  reward  151.34  |r - median|  14.66  kept
+  seed 1007  reward  150.41  |r - median|  13.73  kept
+  seed 1009  reward  144.44  |r - median|   7.76  kept
+  seed 1011  reward  146.60  |r - median|   9.92  kept
+  seed 1013  reward  114.68  |r - median|  22.00  REMOVED
+  seed 1015  reward  147.38  |r - median|  10.70  kept
+  seed 1017  reward  122.77  |r - median|  13.91  kept
+  seed 1019  reward  129.95  |r - median|   6.73  kept
+  seed 1021  reward  123.21  |r - median|  13.47  kept
+  seed 1023  reward  111.46  |r - median|  25.22  REMOVED
+=== +v4A_noCons: 12 seeds, median 125.43, removed 1007, 1013
+  seed 1001  reward  128.03  |r - median|   2.60  kept
+  seed 1003  reward  118.78  |r - median|   6.64  kept
+  seed 1005  reward  120.38  |r - median|   5.05  kept
+  seed 1007  reward  151.28  |r - median|  25.85  REMOVED
+  seed 1009  reward  124.76  |r - median|   0.67  kept
+  seed 1011  reward  137.63  |r - median|  12.20  kept
+  seed 1013  reward  146.66  |r - median|  21.23  REMOVED
+  seed 1015  reward  125.91  |r - median|   0.49  kept
+  seed 1017  reward  119.66  |r - median|   5.77  kept
+  seed 1019  reward  140.97  |r - median|  15.54  kept
+  seed 1021  reward  124.94  |r - median|   0.49  kept
+  seed 1023  reward  120.84  |r - median|   4.59  kept
+=== +v4A_obs02: 12 seeds, median 155.73, removed 1009, 1015
+  seed 1001  reward  156.51  |r - median|   0.78  kept
+  seed 1003  reward  152.64  |r - median|   3.08  kept
+  seed 1005  reward  155.40  |r - median|   0.33  kept
+  seed 1007  reward  158.00  |r - median|   2.27  kept
+  seed 1009  reward  149.17  |r - median|   6.56  REMOVED
+  seed 1011  reward  159.95  |r - median|   4.22  kept
+  seed 1013  reward  153.40  |r - median|   2.33  kept
+  seed 1015  reward  151.37  |r - median|   4.36  REMOVED
+  seed 1017  reward  156.06  |r - median|   0.33  kept
+  seed 1019  reward  157.09  |r - median|   1.36  kept
+  seed 1021  reward  151.53  |r - median|   4.20  kept
+  seed 1023  reward  156.59  |r - median|   0.86  kept
+=== +AQMIX_memComm: 12 seeds, median 126.95, removed 1001, 1013
+  seed 1001  reward  113.15  |r - median|  13.81  REMOVED
+  seed 1003  reward  122.69  |r - median|   4.27  kept
+  seed 1005  reward  134.00  |r - median|   7.05  kept
+  seed 1007  reward  128.98  |r - median|   2.03  kept
+  seed 1009  reward  120.34  |r - median|   6.61  kept
+  seed 1011  reward  124.92  |r - median|   2.03  kept
+  seed 1013  reward  115.75  |r - median|  11.21  REMOVED
+  seed 1015  reward  130.61  |r - median|   3.66  kept
+  seed 1017  reward  131.21  |r - median|   4.26  kept
+  seed 1019  reward  121.62  |r - median|   5.33  kept
+  seed 1021  reward  129.20  |r - median|   2.25  kept
+  seed 1023  reward  131.21  |r - median|   4.26  kept
+=== +COPA_std: 12 seeds, median 168.86, removed 1009, 1011
+  seed 1001  reward  164.32  |r - median|   4.53  kept
+  seed 1003  reward  153.62  |r - median|  15.24  kept
+  seed 1005  reward  186.67  |r - median|  17.81  kept
+  seed 1007  reward  158.47  |r - median|  10.38  kept
+  seed 1009  reward  150.49  |r - median|  18.37  REMOVED
+  seed 1011  reward  134.54  |r - median|  34.31  REMOVED
+  seed 1013  reward  173.39  |r - median|   4.53  kept
+  seed 1015  reward  173.84  |r - median|   4.98  kept
+  seed 1017  reward  176.85  |r - median|   8.00  kept
+  seed 1019  reward  176.03  |r - median|   7.18  kept
+  seed 1021  reward  174.45  |r - median|   5.59  kept
+  seed 1023  reward  156.03  |r - median|  12.83  kept
+=== +AQMIX_std: 12 seeds, median 109.93, removed 1001, 1019
+  seed 1001  reward  129.42  |r - median|  19.49  REMOVED
+  seed 1003  reward  117.63  |r - median|   7.69  kept
+  seed 1005  reward   99.24  |r - median|  10.70  kept
+  seed 1007  reward  106.13  |r - median|   3.80  kept
+  seed 1009  reward  104.22  |r - median|   5.71  kept
+  seed 1011  reward   98.84  |r - median|  11.09  kept
+  seed 1013  reward  119.17  |r - median|   9.24  kept
+  seed 1015  reward  110.69  |r - median|   0.76  kept
+  seed 1017  reward  109.18  |r - median|   0.76  kept
+  seed 1019  reward  143.23  |r - median|  33.30  REMOVED
+  seed 1021  reward  113.36  |r - median|   3.43  kept
+  seed 1023  reward  104.63  |r - median|   5.30  kept
+written to /root/marl-copa/dycon4/config/excluded_seeds.yaml: {'+v4A_std': [1013, 1023], '+v4A_noCons': [1007, 1013], '+v4A_obs02': [1009, 1015], '+AQMIX_memComm': [1001, 1013], '+COPA_std': [1009, 1011], '+AQMIX_std': [1001, 1019]}

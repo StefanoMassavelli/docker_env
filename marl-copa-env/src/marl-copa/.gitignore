@@ -1,7 +1,15 @@
 # Local experiments and historical project (not part of the release).
 /results/
-# DyCon v4 / fair-baseline runs (checkpoints, evaluations; tens of GB), like /results/
-/results_v4/
+# DyCon v4 / fair-baseline runs: committed (user, 2026-12-04: results + best policies, ~1.1 GB), except the heavy parts
+# (129 GB in total; 67 files > GitHub's 100 MB limit): periodic checkpoints, TensorBoard logs, live snapshots,
+# per-update metrics.csv (~90 MB each), the per-episode event logs and the optimizer states in best_val/
+# (only needed to resume training). The best_val/ policy weights (agent / mac / mixer / coach / posterior) are kept.
+/results_v4/**/checkpoints/
+/results_v4/**/tensorboard/
+/results_v4/**/live/
+/results_v4/**/metrics.csv
+/results_v4/**/events.jsonl
+/results_v4/**/best_val/*opt.th
 /logs/
 /src-2/
 /release/
