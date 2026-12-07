@@ -33,7 +33,8 @@ from pathlib import Path
 import numpy as np
 
 ROLE_HEX = ['#38bdf8', '#ec4899', '#84cc16', '#facc15', '#a78bfa']
-LETTER_HEX = {'c': '#38bdf8', 'D': '#ec4899', 'r': '#84cc16'}
+LETTER_HEX = {'c': '#38bdf8', 'D': '#ec4899', 'r': '#84cc16',
+              'R': '#dc2626', 'G': '#16a34a', 'B': '#2563eb', 'I': '#000000', 'S': '#ffffff'}   # v4 jobs (2026-12-07)
 MATRIX_PANELS = 6
 
 
@@ -140,7 +141,7 @@ def reward_export(root, out_dir, plt=None):
 
 def strategy_export(run_dir, step, out_dir, prefix, plt=None):
     """PNG + CSV of one strategy recording; returns the file names."""
-    from dycon.strategy import own_roles, role_letters
+    from dycon.strategy import LETTER_RGB, ink, is_job_plan, own_roles, role_letters, temperature_rgb
     src = Path(run_dir) / 'strategy' / ('step_%09d.npz' % int(step))
     with np.load(src) as z:
         P = np.asarray(z['P_own'], dtype=float)                 # [T, N(owner), N(row), m], NaN = not held
@@ -151,6 +152,7 @@ def strategy_export(run_dir, step, out_dir, prefix, plt=None):
     T, N, _, m = P.shape
     letters = role_letters(names)
     colour = [LETTER_HEX.get(letters[k], ROLE_HEX[k % len(ROLE_HEX)]) for k in range(m)]
+    jobs = is_job_plan(letters)            # v4: letter + probability per cell, colour blended toward grey by 1 - p
     with open(out_dir / (prefix + '.csv'), 'w', newline='') as f:
         w = csv.writer(f)
         w.writerow(['t', 'owner_i', 'row_j', 'role_letter', 'role_name'] + ['p_%s' % n for n in names])
@@ -171,7 +173,10 @@ def strategy_export(run_dir, step, out_dir, prefix, plt=None):
             k = own[t, j]
             if k >= 0 and alive[t, j]:
                 p = float(P[t, j, j, k])
-                img[j, t] = np.array(to_rgb(colour[k])) * (0.35 + 0.65 * p)
+                if jobs:
+                    img[j, t] = np.array(temperature_rgb(LETTER_RGB[letters[k]], p)) / 255.0
+                else:
+                    img[j, t] = np.array(to_rgb(colour[k])) * (0.35 + 0.65 * p)
     shown = [a for a in range(N) if alive[:, a].any()]
     panels = sorted(set(np.linspace(0, T - 1, MATRIX_PANELS).round().astype(int).tolist()))
     fig = plt.figure(figsize=(12, 9), dpi=110)
@@ -180,7 +185,9 @@ def strategy_export(run_dir, step, out_dir, prefix, plt=None):
     ax.imshow(img[shown], aspect='auto', interpolation='nearest')
     ax.set_yticks(range(len(shown)), ['agent %d' % a for a in shown])
     ax.set_xlabel('step t')
-    ax.set_title('Role over time per agent (own row argmax; brightness = probability; dark = absent)')
+    ax.set_title('Job over time per agent (own row argmax; colour strength = probability, grey = uncertain; '
+                 'dark = absent)' if jobs else
+                 'Role over time per agent (own row argmax; brightness = probability; dark = absent)')
     ax2 = fig.add_subplot(gs[1, :])
     ax2.plot(np.arange(T), D, color='#f97316', lw=1.4)
     ax2.set_xlim(0, T - 1)
@@ -195,8 +202,19 @@ def strategy_export(run_dir, step, out_dir, prefix, plt=None):
                 row = P[t, i, j]
                 if np.isfinite(row).all():
                     k = int(row.argmax())
-                    grid[r, q] = to_rgb(colour[k])
-                    a.text(q, r, letters[k], ha='center', va='center', fontsize=9, color='black')
+                    if jobs:                                # letter, its probability underneath, temperature colour
+                        fill = temperature_rgb(LETTER_RGB[letters[k]], float(row[k]))
+                        grid[r, q] = np.array(fill) / 255.0
+                        txt = tuple(c / 255.0 for c in ink(fill))
+                        a.text(q, r - 0.08, letters[k], ha='center', va='center', fontsize=9, color=txt,
+                               fontweight='bold')
+                        a.text(q, r + 0.28, '%.2f' % row[k], ha='center', va='center', fontsize=5.5, color=txt)
+                        if letters[k] == 'S':
+                            a.add_patch(plt.Rectangle((q - 0.48, r - 0.48), 0.96, 0.96, fill=False, ec='#9ca3af',
+                                                      lw=0.6))
+                    else:
+                        grid[r, q] = to_rgb(colour[k])
+                        a.text(q, r, letters[k], ha='center', va='center', fontsize=9, color='black')
         a.imshow(grid, interpolation='nearest')
         a.set_xticks(range(len(shown)), [str(j) for j in shown], fontsize=7)
         a.set_yticks(range(len(shown)), [str(i) for i in shown], fontsize=7)

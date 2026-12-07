@@ -655,8 +655,11 @@ def rollout_frames(run_cfg, weights_dir, scenario):
     cos_min = run_cfg.readout.cos_min
     labels = None
     if method.dycon:
-        names, purity = role_names_for(weights_dir)
-        labels = display_role_names(names, purity, run_cfg.model.n_roles, run_cfg.readout.min_purity)
+        from dycon.strategy import job_names
+        labels = job_names(run_cfg)                             # v4: the 5 named jobs (role_names.json is a rough
+        if labels is None:                                      # 3-label match for v4); else the latent role names
+            names, purity = role_names_for(weights_dir)
+            labels = display_role_names(names, purity, run_cfg.model.n_roles, run_cfg.readout.min_purity)
     T = run_cfg.env.max_steps
     timeline = (scenario['events'], T)
     links = bool(method.dycon)                                  # baselines do not use the radio: no link lines
@@ -1856,7 +1859,15 @@ STRATEGY_PAGE = r"""<!DOCTYPE html>
   </div>
 <script>
 const ROLE_COL = ['#38bdf8', '#ec4899', '#84cc16', '#facc15', '#a78bfa'];
-const LETTER_COL = { c: '#38bdf8', D: '#ec4899', r: '#84cc16' };   // collect / defend / deliver (retrieve)
+const LETTER_COL = { c: '#38bdf8', D: '#ec4899', r: '#84cc16',   // collect / defend / deliver (retrieve)
+  R: '#dc2626', G: '#16a34a', B: '#2563eb', I: '#000000', S: '#ffffff' };   // v4 jobs (user 2026-12-07)
+function jobPlan() { const L = DATA.role_letters || []; return L.length === 5 && 'RGBIS'.split('').every(x => L.includes(x)); }
+function hexRgb(h) { return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); }
+function temperature(k, p) {   // v4: role colour blended toward neutral grey by 1 - p ("role temperature")
+  const c = hexRgb(colOf(k)), q = Math.max(0, Math.min(1, p));
+  return c.map(v => Math.round(v * q + 128 * (1 - q)));
+}
+function inkOf(rgb) { return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] > 140 ? '#000000' : '#ffffff'; }
 function letterOf(k) { return DATA.role_letters ? DATA.role_letters[k] : String(k); }
 function colOf(k) { return LETTER_COL[letterOf(k)] || ROLE_COL[k % ROLE_COL.length]; }
 function argmax(row) { let k = 0; row.forEach((v, q) => { if (v > row[k]) k = q; }); return k; }
@@ -1892,7 +1903,11 @@ async function loadCheckpoint() {
   DATA = await r.json();
   const N = DATA.alive[0].length, T = DATA.D.length;
   $('t').max = T - 1; if (+$('t').value > T - 1) $('t').value = T - 1;
-  const legend = DATA.role_names.map((n, k) => `<span style="color:${colOf(k)}">■ <b>${letterOf(k)}</b></span> ${n}`).join(' &nbsp; ');
+  const legend = jobPlan()      // v4: outlined swatches (black I / white S stay visible on the dark page)
+    ? DATA.role_names.map((n, k) => `<span style="display:inline-block;width:11px;height:11px;background:${colOf(k)};` +
+        `border:1px solid #9ca3af;vertical-align:-1px"></span> <b>${letterOf(k)}</b> ${n}`).join(' &nbsp; ') +
+      ' &nbsp; <span>· cell = most probable job, its probability underneath; colour fades to grey as p falls</span>'
+    : DATA.role_names.map((n, k) => `<span style="color:${colOf(k)}">■ <b>${letterOf(k)}</b></span> ${n}`).join(' &nbsp; ');
   $('role-legend').innerHTML = legend;
   $('letter-legend').innerHTML = legend + ' &nbsp; <span>· blank = row not held / agent absent</span>';
   drawChart(); drawStrip(); drawStep();
@@ -1913,7 +1928,15 @@ function drawLetters() {
     for (let j = 0; j < N; j++) {
       const x = LM.left + c * j, y = LM.top + c * i, row = alive[i] && alive[j] && P[i] && P[i][j] && P[i][j][0] !== null ? P[i][j] : null;
       ctx.fillStyle = '#241810'; ctx.fillRect(x + 1, y + 1, c - 2, c - 2);
-      if (row) {
+      if (row && jobPlan()) {          // v4: letter, its probability underneath, colour = role temperature
+        const k = argmax(row), rgb = temperature(k, row[k]), ink = inkOf(rgb);
+        ctx.fillStyle = `rgb(${rgb.join(',')})`; ctx.fillRect(x + 1, y + 1, c - 2, c - 2);
+        if (letterOf(k) === 'S') { ctx.strokeStyle = '#9ca3af'; ctx.lineWidth = 1; ctx.strokeRect(x + 1.5, y + 1.5, c - 3, c - 3); }
+        ctx.fillStyle = ink; ctx.font = `bold ${Math.round(c * 0.42)}px sans-serif`;
+        ctx.fillText(letterOf(k), x + c / 2, y + c * 0.42);
+        ctx.font = `${Math.max(9, Math.round(c * 0.2))}px sans-serif`;
+        ctx.fillText(row[k].toFixed(2), x + c / 2, y + c * 0.76); ctx.font = '12px sans-serif';
+      } else if (row) {
         const k = argmax(row);
         ctx.fillStyle = hexA(colOf(k), 0.15 + 0.35 * row[k]); ctx.fillRect(x + 1, y + 1, c - 2, c - 2);
         ctx.fillStyle = colOf(k); ctx.font = `bold ${Math.round(c * 0.5)}px sans-serif`;
@@ -2012,6 +2035,7 @@ function drawStrip() {
     for (let t = 0; t < T; t++) {
       const row = DATA.P_own[t][j] ? DATA.P_own[t][j][j] : null;
       if (!DATA.alive[t][j] || !row || row[0] === null) { ctx.fillStyle = '#120c07'; }
+      else if (jobPlan()) { const k = argmax(row); ctx.fillStyle = `rgb(${temperature(k, row[k]).join(',')})`; }   // v4
       else { const k = argmax(row); ctx.fillStyle = hexA(colOf(k), 0.25 + 0.75 * row[k]); }
       ctx.fillRect(left + t * w, 10 + j * 24, Math.ceil(w), h);
     }

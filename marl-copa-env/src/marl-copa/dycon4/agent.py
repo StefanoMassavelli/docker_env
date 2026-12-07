@@ -30,6 +30,7 @@ from dycon4 import tasks
 from dycon4.consensus import V4Consensus
 
 V4_STATE_KEYS = STATE_KEYS + ('map', 'jseed', 'jeps', 'tstep')   # jseed / jeps: job exploration (v4.2); tstep: step counter (GRU reset)
+PLAN_KEYS = ('L', 'known', 'age', 'cc', 'cpsi', 'hc')   # the plan copy and its bookkeeping, held by agents that do not replan
 
 
 class V4Agent(nn.Module):
@@ -60,6 +61,10 @@ class V4Agent(nn.Module):
         self.lambda_job = float(v4.get('lambda_job', 0.0))       # v4.2: weight of the value-guided job loss
         self.job_temp = float(v4.get('job_value_temp', 1.0))     # v4.2: temperature beta of the critic's job target
         self.gru_reset_every = int(v4.get('gru_reset_every', 0))   # memory ablation: zero h every k steps (0 = never)
+        # Consensus timing ablation (2026-12-07): replan every T steps (1 = every step, v4) and / or on new observations.
+        self.replan_every = int(v4.get('replan_every', 1))
+        self.replan_on_events = bool(v4.get('replan_on_events', False))
+        self.gated = self.replan_every != 1 or self.replan_on_events
         self._job_losses = []                                    # L_job of the steps run with gradients (learner)
         self.prm = tasks.MapParams.from_cfg(cfg)
         from dycon.env.sensing import self_dim
@@ -110,28 +115,42 @@ class V4Agent(nn.Module):
         M = tasks.observe(state['map'], inp, prm, alive)
         psi = tasks.psi_from_map(inp['own'], inp['hold'], M, prm)
         st, psi, join = cons.prepare(state, e, c, alive, extra=psi)
-        st['L'] = cons.initial_plan(st, e, tasks.proposal_features(M, st['cpsi'], st['cc'], prm))
-        loc = cons.local(e)
         B, N = alive.shape
+        tstep = state.get('tstep', torch.zeros(B, N, device=e.device))
+        L_held = st['L']
+        st['L'] = cons.initial_plan(st, e, tasks.proposal_features(M, st['cpsi'], st['cc'], prm))
+        r = None
+        if self.gated:   # consensus timing ablation: only the agents that replan this step run the rounds
+            r = self.replan_mask(state, inp, alive, join, tstep, obs['links'][:, 0])
+            st['L'] = torch.where(r.view(B, N, 1, 1) > 0, st['L'], L_held)       # the others keep their plan
+            held = {k: st[k] for k in PLAN_KEYS}
+        loc = cons.local(e)
         msgs = []
         h0 = None
         for k in range(self.K):
             msg = cons.message(st, c, psi, alive)
+            if r is not None:   # agents that do not replan send nothing (and M7 counts nothing for them)
+                msg = dict(msg, alive=msg['alive'] * r)
             past = [hist[-d][k] if len(hist) >= d else None for d in (1, 2)]
             inbox = cons.select_inbox(msg, past, obs['delay'])
             if k == 0:
                 h0 = cons.join_hidden(e, inbox, obs['links'][:, 0], alive, join, state['h'])
             st = cons.round(st, e, alive, inbox, obs['links'][:, k], loc)
             direct = obs['links'][:, k] * inbox['alive'].unsqueeze(1) * a1
+            if r is not None:
+                direct = direct * r.unsqueeze(-1)                                   # only replanning agents merge
             if self.share_map:
                 M = tasks.merge(M, inbox['psi'], direct, obs['delay'], prm, alive)
                 psi = tasks.psi_from_map(inp['own'], inp['hold'], M, prm)      # the next round sends the merged map
             msgs.append(msg)
+        if r is not None:   # non-replanning agents: plan copy as before the rounds
+            for key, old in held.items():
+                rr = r.view(B, N, *([1] * (old.dim() - 2)))
+                st[key] = torch.where(rr > 0, st[key], old)
         if h0 is None:   # K = 0: no messages at all
             nobody = empty_message(B, N, self.m, self.d_c, self.d_psi, e.device)
             h0 = cons.join_hidden(e, nobody, torch.zeros(B, N, N, device=e.device), alive, join, state['h'])
         st = cons.expire(st)
-        tstep = state.get('tstep', torch.zeros(B, N, device=e.device))
         if self.gru_reset_every > 0:   # memory ablation: the memory window is 1..k steps (h zeroed at multiples of k)
             cut = ((tstep > 0) & (torch.remainder(tstep, self.gru_reset_every) == 0)).float().unsqueeze(-1)
             h0 = h0 * (1 - cut)
@@ -157,8 +176,44 @@ class V4Agent(nn.Module):
                          tstep=tstep + 1)
         aux = dict(P=P, z=z, own_logits=st['L'][:, idx, idx], known=st['known'], e=e, h=h,
                    target_logits=self.target_head(h, z, c), L=st['L'], target=target * a1,
-                   job=torch.where(alive > 0, job, torch.full_like(job, -1)))
+                   job=torch.where(alive > 0, job, torch.full_like(job, -1)),
+                   replan=alive if r is None else r)
         return q, new_state, msgs, aux
+
+    def replan_mask(self, state, inp, alive, join, tstep, link0):
+        """Which agents run the K consensus rounds this step (consensus timing ablation, 2026-12-07).
+
+        An agent replans at step 0, every ``replan_every`` steps (0 = never periodically) and, with
+        ``replan_on_events``, when its own observation adds something new to its map:
+          * a landmark seen now that its map did not hold as present (new or re-appeared, invader included);
+          * a remembered present landmark within the view radius not seen any more (taken; mode A only);
+          * a teammate whose plan row it holds joined or left, or itself (re)joining.
+        An agent that receives, over a round-0 link, the trigger of a replanning agent also replans (one hop).
+
+        Returns:
+            ``r`` [B, N] in {0, 1} (0 for inactive agents).
+        """
+        B, N = alive.shape
+        f = (tstep == 0).float()
+        if self.replan_every > 0:
+            f = torch.maximum(f, (torch.remainder(tstep, self.replan_every) == 0).float())
+        if self.replan_on_events:
+            Mp = state['map']
+            had = Mp[..., tasks.F_INFO] * (Mp[..., tasks.F_PRES] > 0).float()        # [B,N,8] known present before
+            other = torch.ones(tasks.N_LM, device=alive.device)
+            other[tasks.HOME] = 0                                                        # home never changes
+            new_sight = (inp['seen'] * (1 - had) * other).amax(-1)
+            gone = torch.zeros_like(new_sight)
+            if self.prm.view is not None:
+                pos = Mp[..., tasks.F_X:tasks.F_Y + 1]
+                near = ((pos - inp['own'].unsqueeze(-2)).norm(dim=-1) <= self.prm.view).float()
+                gone = (had * (1 - inp['seen']) * near * other).amax(-1)
+            changed = (alive != state['alive']).float()                                  # [B,j]
+            team = (state['known'] * changed.unsqueeze(1)).amax(-1)                      # [B,i] a held teammate changed
+            f = torch.maximum(f, torch.maximum(torch.maximum(new_sight, gone), torch.maximum(team, join)))
+        f = f * alive
+        heard = (link0 * f.unsqueeze(1)).amax(-1)                                        # i hears a trigger from l
+        return torch.clamp(f + heard, 0, 1) * alive
 
     def job_loss(self, logits_own, avail_own, h, z, alive, cand):
         """v4.2 value-guided job loss: cross-entropy of the own plan row towards the critic's soft-best job.
@@ -189,6 +244,9 @@ class V4Agent(nn.Module):
 
 def check_config(cfg):
     """Refuse configurations the v4 agent does not implement (instead of failing deep inside a run)."""
+    if int(cfg.v4.get('replan_every', 1)) < 0 or (int(cfg.v4.get('replan_every', 1)) == 0
+                                                  and not cfg.v4.get('replan_on_events', False)):
+        raise ValueError('v4.replan_every must be >= 1, or 0 together with v4.replan_on_events: true')
     if int(cfg.model.n_roles) != tasks.N_JOBS:
         raise ValueError('DyCon v4 needs model.n_roles = %d (job types), got %s' % (tasks.N_JOBS, cfg.model.n_roles))
     if int(cfg.assumptions.d_psi) != tasks.D_PSI:

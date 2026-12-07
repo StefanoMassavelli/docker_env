@@ -1,7 +1,8 @@
-"""DyCon v4 final evaluation of a launch: ``python3 -B -m dycon4.final_eval --run TAG [--set S5] [--gif]``.
+"""DyCon v4 final evaluation of a launch: ``python3 -B -m dycon4.final_eval --run TAG [--set S5] [--no_gif]``.
 
-Exactly :mod:`dycon.final_eval` on ``results_v4/`` (v4 patches). The policy GIF is OFF by default (``--gif``
-turns it on): the renderer draws 3 latent roles, v4 has 5 job types.
+Exactly :mod:`dycon.final_eval` on ``results_v4/`` (v4 patches). The policy GIF is ON by default again since
+2026-12-07: the renderer labels the agents with the 5 v4 job names (:func:`dycon.strategy.job_names`). ``--no_gif``
+turns it off; ``--gif`` is still accepted (ignored).
 """
 import sys
 
@@ -13,11 +14,9 @@ from dycon import final_eval as _base   # noqa: E402
 
 
 def v4_argv(argv):
-    """``--no_gif`` unless ``--gif`` (removed: the base parser does not know it)."""
+    """The arguments for the base parser: ``--gif`` (the old opt-in, now the default) is removed."""
     argv = list(sys.argv[1:] if argv is None else argv)
-    if '--gif' in argv:
-        return [a for a in argv if a != '--gif']
-    return argv if '--no_gif' in argv else argv + ['--no_gif']
+    return [a for a in argv if a != '--gif']
 
 
 def main(argv=None):

@@ -5,6 +5,13 @@ Newest first. Frozen in every entry:
 - the approved scenario sets (val, val35, S3, S4, S5, D3to5, D5to3, Dvar) and their seeds;
 - the 145-step test protocol.
 
+## Strategy matrix for DyCon v4; `job_names`; v5 package (2026-12-07)
+**Requested by the user.**
+- **`dycon/strategy.py`:** `job_names(cfg)` (the 5 v4 job names, None for latent roles and for v5), letters R G B I S, `temperature_rgb` and `ink` helpers. Recordings of v4 runs name the jobs instead of the rough 3-label match.
+- **`dycon/export.py`, `dycon/dashboard.py`:** for v4 recordings each matrix cell shows the argmax letter and its probability, coloured by the role colour blended toward grey by 1 − p; the page legend uses outlined swatches; the policy GIF labels agents with the job names. v1 / v2 output is unchanged.
+- **`dycon5/`** (new package, DyCon v5): see `dycon5/CHANGELOG.md`.
+- **Housekeeping:** the `handoff/` folder was removed (user); `results_v5/` is git-ignored.
+
 ## Run names may start with "+"; technical report §4.4 on the two learners (2026-12-02)
 **Requested by the user.**
 - **`dycon/config.py: check_tag`** accepts one leading `+`, for example `+v4A_std`. "+" marks a confirmed run instead of a test run `tr_...`. Everything else is unchanged.

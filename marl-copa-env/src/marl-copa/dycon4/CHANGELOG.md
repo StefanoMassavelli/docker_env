@@ -1,5 +1,29 @@
 # DyCon v4 changelog
 
+## 4.5.0: consensus timing, deployment-memory configs, `chain_v4abl.sh`, strategy matrix for v4 (2026-12-07)
+**Requested by the user.**
+
+**Consensus timing** (`dycon4/agent.py`; defaults leave v4 unchanged, tested bit-equal):
+- `v4.replan_every` (default 1) and `v4.replan_on_events` (default false); `V4Agent.replan_mask` decides per agent.
+- Replanning agents run the normal step; the others send nothing, keep their plan logits, update their own map and re-decode their target.
+- An event is a new or re-appeared landmark in the own view, a remembered one seen gone, or a held teammate joining / leaving; hearers of a trigger over a round-0 link join (one hop).
+- `aux['replan']` reports who replanned.
+- Configs `config/v4_c4.yaml` (every 4 steps) and `config/v4_cevent.yaml` (only on events).
+
+**Deployment memory:** configs `config/v4_gru73.yaml` and `config/v4_gru37.yaml` (GRU reset every 73 / 37 steps; 60 s = 600 steps > 100). The map is not reset.
+
+**`scripts/chain_v4abl.sh`:** `+v4B_std` (12-seed mode B + ego: `tr_Bego_v4`'s 5 seeds copied + 1011–1023, 2 outliers removed), then the 4 ablation arms on 6 seeds (1001–1011, 1 outlier removed), then `results_v4/v4abl_compare_S5.txt`.
+
+**`compare.py --all-seeds`:** the tier list including the seeds of `excluded_seeds.yaml`.
+
+**Strategy matrix and GIFs for v4** (`dycon/strategy.py`, `dycon/export.py`, `dycon/dashboard.py`; v1 / v2 output unchanged):
+- the roles are the 5 jobs, letters R G B I S, colours red / green / blue / black / white;
+- each matrix cell shows the argmax letter and its probability underneath; the fill is the role colour blended toward grey by 1 − p ("role temperature"); white S cells get a grey border;
+- `dycon.strategy.job_names(cfg)` gives the names to every reader (recording, page, export, policy-GIF labels);
+- `dycon4.final_eval` draws the policy GIF again by default.
+
+**Tests:** `tests/test_v4.py: TestConsensusTiming`; `tests/test_strategy_v4.py`.
+
 ## 4.4.6: report figures `report_figures.py` (2026-12-04)
 **Requested by the user.** `python3 -B -m dycon4.report_figures [--out …] [--only N …]` writes `r_evals/figures_<YYYYMMDD>/`.
 - Every file is named `<YYYYMMDD>_<name>.png` / `.pdf`.

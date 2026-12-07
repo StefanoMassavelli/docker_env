@@ -10,6 +10,8 @@
 /results_v4/**/metrics.csv
 /results_v4/**/events.jsonl
 /results_v4/**/best_val/*opt.th
+# DyCon v5 runs (2026-12-07): ignored like /results/ until the user decides what to commit
+/results_v5/
 /logs/
 /src-2/
 /release/

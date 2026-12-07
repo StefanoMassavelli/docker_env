@@ -384,6 +384,85 @@ class TestAgent(unittest.TestCase):
 
 
 @unittest.skipUnless(HAS_TORCH, 'PyTorch not installed; run inside the container')
+@unittest.skipUnless(HAS_TORCH, 'PyTorch not installed; run inside the container')
+class TestConsensusTiming(unittest.TestCase):
+    """Consensus timing ablation (2026-12-07): v4.replan_every / v4.replan_on_events."""
+
+    def agent(self, **v4):
+        from dycon4.agent import V4Agent
+        cfg = v4_cfg(v4=v4) if v4 else v4_cfg()
+        torch.manual_seed(0)
+        return cfg, V4Agent(cfg, DIMS)
+
+    def test_all_replanning_equals_v4(self):
+        """When every agent replans, the gated path gives exactly the v4 step (same outputs, same messages)."""
+        cfg0, ag0 = self.agent()
+        _, ag1 = self.agent(replan_every=1, replan_on_events=True)   # gated, but r = alive at every step
+        self.assertFalse(ag0.gated)
+        self.assertTrue(ag1.gated)
+        obs = TestAgent.env_obs(cfg0)
+        with torch.no_grad():
+            s0, s1 = ag0.init_state(obs['alive']), ag1.init_state(obs['alive'])
+            for t in range(3):
+                q0, s0, m0, a0 = ag0.forward_step(obs, s0, [], 0.7)
+                q1, s1, m1, a1 = ag1.forward_step(obs, s1, [], 0.7)
+                self.assertTrue(torch.equal(a1['replan'], obs['alive']))
+                self.assertTrue(torch.allclose(q0, q1, atol=1e-6))
+                self.assertTrue(torch.allclose(a0['L'], a1['L'], atol=1e-6))
+                self.assertTrue(all(torch.equal(x['alive'], y['alive']) for x, y in zip(m0, m1)))
+
+    def test_every_4_holds_plan_and_sends_nothing(self):
+        """replan_every = 4: step 0 replans; at steps 1-3 nobody sends and the plan logits are held; step 4 replans."""
+        cfg, ag = self.agent(replan_every=4)
+        obs = TestAgent.env_obs(cfg)
+        alive = obs['alive']
+        with torch.no_grad():
+            st = ag.init_state(alive)
+            _, st, msgs, aux = ag.forward_step(obs, st, [], 0.7)            # tstep 0
+            self.assertTrue(torch.equal(aux['replan'], alive))
+            self.assertGreater(float(msgs[0]['alive'].sum()), 0)
+            L1 = st['L'].clone()
+            _, st2, msgs2, aux2 = ag.forward_step(obs, st, [], 0.7)         # tstep 1: held
+            self.assertEqual(float(aux2['replan'].sum()), 0.0)
+            self.assertTrue(all(float(m['alive'].sum()) == 0.0 for m in msgs2))
+            both = (st['known'] * st2['known']).unsqueeze(-1)
+            self.assertTrue(torch.allclose(st2['L'] * both, L1 * both))
+            s4 = dict(st2, tstep=torch.full_like(st2['tstep'], 4.0))
+            _, _, msgs4, aux4 = ag.forward_step(obs, s4, [], 0.7)           # tstep 4: replans again
+            self.assertTrue(torch.equal(aux4['replan'], alive))
+
+    def test_event_trigger_and_one_hop(self):
+        """replan_on_events only: with an unchanged view nobody replans; an agent that sees something new to its map
+        replans, and so does every agent that hears it over a round-0 link."""
+        cfg, ag = self.agent(replan_every=0, replan_on_events=True)
+        obs = TestAgent.env_obs(cfg)
+        alive = obs['alive']
+        with torch.no_grad():
+            st = ag.init_state(alive)
+            _, st, _, _ = ag.forward_step(obs, st, [], 0.7)                 # tstep 0: everybody replans
+            _, _, _, aux = ag.forward_step(obs, st, [], 0.7)                # same view: nothing new
+            self.assertEqual(float(aux['replan'].sum()), 0.0)
+            inp = tasks.local_inputs(obs, cfg.obs.mode, alive)
+            seen_any = (inp['seen'][..., 1:].sum(-1) > 0).float() * alive  # landmarks other than home in view
+            b, i = [int(x) for x in torch.nonzero(seen_any)[0]] if seen_any.sum() > 0 else (None, None)
+            if b is None:
+                self.skipTest('no agent sees a landmark in this sample')
+            forgot = st['map'].clone()
+            forgot[b, i] = 0                                                # agent i forgets its map: its sightings are new
+            _, _, _, aux2 = ag.forward_step(obs, dict(st, map=forgot), [], 0.7)
+            r = aux2['replan'][b]
+            self.assertEqual(float(r[i]), 1.0)
+            heard = obs['links'][b, 0][:, i] * alive[b]                    # agents receiving i's round-0 message
+            for j in range(N):
+                if j != i:
+                    self.assertEqual(float(r[j]), float(heard[j] > 0), j)
+
+    def test_refusal(self):
+        from dycon4.agent import check_config
+        with self.assertRaises(ValueError):
+            check_config(v4_cfg(v4=dict(replan_every=0)))                  # never replanning is not a policy
+
+
 class TestAQBaselines(unittest.TestCase):
     """Fair baselines: A-QMIX network + carried memory (+ own map, + v4 radio, + full mask) in the DyCon learner."""
 
@@ -568,8 +647,9 @@ class TestInstall(unittest.TestCase):
         from dycon4.install import rewrite_cmd
         self.assertEqual(rewrite_cmd(['py', '-m', 'dycon.final_eval', '--one']), ['py', '-m', 'dycon4.final_eval', '--one'])
         self.assertEqual(rewrite_cmd(['py', '-m', 'dycon.dashboard']), ['py', '-m', 'dycon.dashboard'])
-        self.assertEqual(v4_argv(['--run', 'T']), ['--run', 'T', '--no_gif'])
+        self.assertEqual(v4_argv(['--run', 'T']), ['--run', 'T'])                     # GIF on by default (2026-12-07)
         self.assertEqual(v4_argv(['--run', 'T', '--gif']), ['--run', 'T'])
+        self.assertEqual(v4_argv(['--run', 'T', '--no_gif']), ['--run', 'T', '--no_gif'])
 
 
 @unittest.skipUnless(HAS_TORCH, 'PyTorch not installed; run inside the container')

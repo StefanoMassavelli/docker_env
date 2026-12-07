@@ -19,6 +19,11 @@ v4:
   full_mask: false         # aq: observation tokens under the global mask M* (A-QMIX-full, an observability oracle)
   gru_reset_every: 0       # memory ablation (2026-11-30): zero the GRU state h every k environment steps (memory window 1..k);
                            # 0 = never (h is carried for the whole episode, the v4 default). A step counter tstep is carried in the state.
+  replan_every: 1          # consensus timing ablation (2026-12-07): the K rounds run every T steps; 1 = every step (v4 default),
+                           # 0 = only on events (needs replan_on_events). Between replans an agent keeps its plan logits, sends nothing,
+                           # updates its own map from observation and re-decodes its target from the held plan
+  replan_on_events: false  # (2026-12-07) also replan when the own observation adds something new to the map (new / re-appeared
+                           # landmark, a remembered one seen gone, a held teammate joining / leaving); hearers of a trigger join (1 hop)
   ttl_resource: 60         # steps a remembered resource stays valid without a new sighting / report
   ttl_invader: 30          # steps a remembered invader stays valid (its position is predicted meanwhile)
   ttl_absent: 10           # steps an "absent" fact (resource taken, invader caught / at home) stays valid

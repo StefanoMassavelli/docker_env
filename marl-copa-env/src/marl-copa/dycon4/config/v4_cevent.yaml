@@ -1,0 +1,17 @@
+# DyCon v4 consensus timing ablation (user, 2026-12-07): K = 3 rounds kept, but the plan is renegotiated only when
+# some agent observes something new (new / re-appeared landmark, one seen gone, a held teammate joining / leaving);
+# the agents that hear its trigger join (1 hop). Same as dycon4/config/v4.yaml plus the v4 keys below. Used with --config.
+v4:
+  enabled: true            # build dycon4.agent.V4Agent instead of DyConAgent
+  replan_every: 0          # user 2026-12-07: no periodic replanning (step 0 still replans)
+  replan_on_events: true   # replan on new observations only
+model:
+  n_roles: 5               # v4: 5 job types (harvest red / green / blue, intercept, scout) instead of 3 latent roles
+  q_read_psi: false        # v4: the Q-head reads no message; shared information reaches the action only through the plan
+  invader_psi: false       # v4: the invader report is part of the shared map (psi), not a separate option
+assumptions:
+  d_psi: 46                # v4: explicit psi = [own position 2; held colour one-hot 4; map 8 landmarks x 5] (no W_psi)
+loss:
+  use_balance: false       # v4: job types have a meaning; no pressure to spread them uniformly
+  lambda_div: 0.0          # v4: plan losses off (as in v2)
+  lambda_cap: 0.0

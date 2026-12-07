@@ -44,7 +44,6 @@ tmp/
 # ==============================
 # Handoff folder (copied by hand to other machines; not versioned)
 # ==============================
-marl-copa-env/handoff/
 
 # Figures saved from the final-evaluation dashboard
 marl-copa-env/src/marl-copa/r_evals/

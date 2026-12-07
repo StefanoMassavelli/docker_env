@@ -124,6 +124,7 @@ def record_checkpoint(method, cfg, run_dir, step, role_names=None):
     scenario = load_set(cfg.evaluation.val_set)[int(cfg.assumptions.strategy_scenario)]
     with isolated_rng():
         data = replay(method.agent, cfg, scenario)
+    role_names = job_names(cfg) or role_names
     out = Path(run_dir) / 'strategy'
     out.mkdir(exist_ok=True)
     path = out / ('step_%09d.npz' % int(step))
@@ -141,19 +142,55 @@ def load_index(run_dir):
 
 
 ROLE_LETTERS = {'collect': 'c', 'defend': 'D', 'deliver': 'r'}   # strategy page letters (r = deliver / retrieve)
+# DyCon v4 (2026-12-07): the plan is over 5 named job types; letters and colours fixed by the user.
+V4_JOB_NAMES = ('harvest red', 'harvest green', 'harvest blue', 'intercept', 'scout')
+V4_LETTERS = dict(zip(V4_JOB_NAMES, 'RGBIS'))
+
+
+def job_names(cfg):
+    """The v4 job names when ``cfg`` is a DyCon v4 run (5 job types), else None (latent roles)."""
+    try:
+        v4 = cfg.get('v4') or {}
+        v5 = cfg.get('v5') or {}                 # DyCon v5 jobs are unnamed (map slots / latent): no v4 names
+        on = bool(v4.get('enabled', False)) and not bool(v5.get('enabled', False)) \
+            and int(cfg.model.n_roles) == len(V4_JOB_NAMES)
+    except (AttributeError, TypeError, KeyError):
+        return None
+    return list(V4_JOB_NAMES) if on else None
 
 
 def role_letters(names):
-    """One letter per latent role from its (display) name: c / D / r, else the latent index as text.
+    """One letter per role from its (display) name: v4 jobs R / G / B / I / S; latent roles c / D / r, else the
+    latent index as text.
 
     Names below the purity threshold look like ``role 2 (~deliver)``; they still get
     the letter of the behaviour they were matched to.
     """
     out = []
     for k, name in enumerate(names):
+        if str(name) in V4_LETTERS:
+            out.append(V4_LETTERS[str(name)])
+            continue
         hit = [letter for word, letter in ROLE_LETTERS.items() if word in str(name)]
         out.append(hit[0] if hit else str(k))
     return out
+
+
+def is_job_plan(letters):
+    """Whether a recording's roles are the v4 jobs (the matrix then shows letter, probability and temperature)."""
+    return len(letters) == len(V4_JOB_NAMES) and set(letters) == set('RGBIS')
+
+
+def temperature_rgb(rgb, p, grey=128):
+    """Role colour at confidence p: blended toward neutral grey by ``1 - p`` (the user's "role temperature")."""
+    p = float(min(max(p, 0.0), 1.0))
+    return tuple(int(round(c * p + grey * (1 - p))) for c in rgb)
+
+
+def ink(rgb):
+    """Black or white text, whichever contrasts with the fill ``rgb``."""
+    r, g, b = rgb[:3]
+    return (0, 0, 0) if 0.299 * r + 0.587 * g + 0.114 * b > 140 else (255, 255, 255)
 
 
 def load_json(run_dir, step):
@@ -181,7 +218,8 @@ def load_json(run_dir, step):
 
 
 # ----------------------------------------------------------------------------- GIF export
-LETTER_RGB = {'c': (56, 189, 248), 'D': (236, 72, 153), 'r': (132, 204, 22)}       # same colours as the page
+LETTER_RGB = {'c': (56, 189, 248), 'D': (236, 72, 153), 'r': (132, 204, 22),       # same colours as the page
+              'R': (220, 38, 38), 'G': (22, 163, 74), 'B': (37, 99, 235), 'I': (0, 0, 0), 'S': (255, 255, 255)}
 ROLE_RGB = [(56, 189, 248), (236, 72, 153), (132, 204, 22), (250, 204, 21), (167, 139, 250)]
 LM_RGB = {0: (17, 17, 17), 1: (239, 68, 68), 2: (34, 197, 94), 3: (59, 130, 246), 4: (0, 0, 0)}
 FX = 8                                           # frames of the join / leave effect
@@ -324,12 +362,13 @@ def backfill(run_dir, every=1, device='cpu', printer=print, rerecord=False):
         env = DynamicResourceEnv(cfg)
         method = build(cfg, dims_from_obs(stack([env.reset()]), cfg), train=False)
         method.load_for_eval(ck)
-        names = None
-        try:
-            import json
-            names = json.loads((ck / 'role_names.json').read_text())['role_names']
-        except (OSError, ValueError, KeyError):
-            pass
+        names = job_names(cfg)
+        if names is None:
+            try:
+                import json
+                names = json.loads((ck / 'role_names.json').read_text())['role_names']
+            except (OSError, ValueError, KeyError):
+                pass
         record_checkpoint(method, cfg, run_dir, step, names)
         written += 1
         printer('strategy matrix: %s step %d' % (run_dir, step))

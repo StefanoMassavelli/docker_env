@@ -1020,6 +1020,65 @@ consensus, whatever its reward.
 
 ---
 
+## 15. Twelve-seed results and the validity of the claims (2026-12-07)
+
+**Protocol:** S5 test set (5 agents, 1 invader), 1000 fixed scenarios per seed, greedy policy, best-on-Val checkpoint per seed; mean ± std over the seed means; Welch's t-test against `+v4A_std`.
+
+**Runs:** the `+` runs (`chain_seeds12.sh`) each have 12 seeds: the original seeds were copied (same code; the DyCon4 learner is not bitwise deterministic on the GPU, the stock code is), and the new seeds are 1011–1023. The 2 seeds farthest from the median were then removed per run (`dycon4/outliers.py`, rule fixed before training).
+
+**All 12 seeds (main result):**
+
+| Rank | Run | What | Reward | vs `+v4A_std` |
+|---|---|---|---|---|
+| 1 | `+COPA_std` | COPA (omniscient coach) | 164.9 ± 14.6 | +30.8 (p < 0.001) |
+| 2 | `+v4A_obs02` | v4, radius 0.2 L | 154.8 ± 3.2 | +20.7 (p < 0.001) |
+| 3 | `+v4A_std` | v4, radius 0.1 L | 134.1 ± 14.7 | — |
+| 4 | `+v4A_noCons` | v4 without consensus (ε = 0) | 130.0 ± 11.2 | −4.1 (p = 0.45) |
+| 5 | `+AQMIX_memComm` | A-QMIX + memory + map + radio | 125.3 ± 6.7 | −8.8 (p = 0.079) |
+| 6 | `+AQMIX_std` | A-QMIX | 113.0 ± 13.0 | −21.1 (p = 0.001) |
+
+**2 outliers removed (sensitivity check):**
+
+| Rank | Run | Reward | vs `+v4A_std` |
+|---|---|---|---|
+| 1 | `+COPA_std` | 169.4 ± 10.7 | +31.1 (p < 0.001) |
+| 2 | `+v4A_obs02` | 155.7 ± 2.6 | +17.5 (p = 0.001) |
+| 3 | `+v4A_std` | 138.3 ± 12.0 | — |
+| 4 | `+AQMIX_memComm` | 127.5 ± 4.7 | −10.8 (p = 0.022) |
+| 5 | `+v4A_noCons` | 126.2 ± 7.6 | −12.1 (p = 0.017) |
+| 6 | `+AQMIX_std` | 108.3 ± 7.0 | −30.0 (p < 0.001) |
+
+**Validity of the claims:**
+
+| Claim | Verdict |
+|---|---|
+| A wider view (0.2 L) helps v4 (and makes training consistent: ± 3 against ± 15) | **solid** |
+| v4 beats A-QMIX | **solid** |
+| COPA beats v4 | **solid** (COPA's coach sees the whole state) |
+| v4's plan layer beats the same information without it | **borderline**: significant only after the trimming |
+| Consensus itself helps | **not established**: the trimming removed v4's two worst seeds and the no-consensus run's two best; on all seeds the difference is −4.1 (p = 0.45) |
+
+**Reading:** perception is the main lever; consensus adds a small, unproven gain on reward, and a small gain on defence (caught 4.6 against 4.2, breaches 1.5 against 1.8). The 3–5-seed ablations of §12 and §14 remain hints.
+
+**Running (`dycon4/scripts/chain_v4abl.sh`, started 2026-12-07):**
+- `+v4B_std`: 12-seed mode B + ego;
+- deployment-memory ablation: GRU reset every 73 and every 37 steps (60 s = 600 steps > 100; the map is not reset);
+- consensus timing: K = 3 rounds every 4 steps, or only when someone observes something new;
+- 6 seeds each for the ablations, 1 outlier removed. Tables: `results_v4/v4abl_compare_S5.txt`.
+
+## 16. DyCon v5: no task-specific job rules (implemented 2026-12-07, not trained yet)
+
+v4's job layer is hand-coded for this task: 5 named jobs, per-job availability, 12 hand features, per-job decoding. v5 (`dycon5/`) replaces exactly that and keeps everything else from v4 (encoder, rule-based map and ψ, consensus, GRU, Q-head on `[h; z; τ]`, `L_job`, job exploration, the timing and memory switches). Two modes, `v5.job_mode`:
+
+| | Entity-based (EB) | Fully latent (FL) |
+|---|---|---|
+| Jobs | the 8 map slots ("serve slot k", home included) | 5 unnamed jobs |
+| Availability | the slot is known and present in the agent's map | always |
+| Scorer features of (row j, job) | distance from j to the slot, its age and presence, slot one-hot, j's held item | job one-hot, j's held item and position |
+| Target | the slot's position | a learned pointer over the 8 map entries (straight-through in training) |
+
+Details: `docs/ALGORITHMS.md` §10 and `dycon5/README.md`.
+
 ## Appendix A. Default hyperparameters
 
 | Group | Value | Source |

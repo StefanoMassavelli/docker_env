@@ -642,6 +642,17 @@ $$
 
 ---
 
+### 7.3 Ablation switches (2026-11-30 and 2026-12-07)
+
+**Memory:** `v4.gru_reset_every = k` zeroes the GRU state every k steps (a memory window of 1..k steps). Runs: 5, 37, 73 steps. The map is never reset: it is overwritten while observing and forgets by its own lifetimes.
+
+**Consensus timing:** with `v4.replan_every = T` and / or `v4.replan_on_events`, only some agents renegotiate the plan at a step (`V4Agent.replan_mask`).
+- An agent replans at step 0, every T steps, and (with events) when its own observation adds something new to its map: a landmark seen that its map did not hold as present, a remembered one within the view radius seen gone, or a teammate whose row it holds joining or leaving.
+- An agent that hears such an agent over a round-0 link also replans (one hop).
+- A **replanning** agent runs the normal step (warm start, K rounds, map merge).
+- A **non-replanning** agent sends nothing (so M7 counts nothing), keeps its plan logits, still updates its own map from observation (no merge), recomputes $P_i$ and $z_i$ from the held logits under the current availability, and re-decodes its target.
+- The decision depends only on the carried state and the observations, so the learner replays it exactly.
+
 ## 8. Side by side
 
 | | A-QMIX | A-QMIX-full | COPA | DyCon v2 (A) | DyCon v4 (A) |
@@ -715,4 +726,24 @@ The mixer is the A-QMIX mixer of §2 (998 400 parameters).
 - `tr_AQ_mem` vs `tr_AQ_gru`: the effect of the map's memory.
 - `tr_AQ_comm` vs `tr_AQ_mem`: the effect of communication.
 - The `aqf_*` arms check that more of the same information adds nothing once everything is already visible.
+
+---
+
+## 10. DyCon v5: no task-specific job rules
+
+Code: `dycon5/agent.py: V5Agent`, `dycon5/jobs.py`; configs `dycon5/config/v5_eb.yaml`, `v5_fl.yaml`; results in `results_v5/`.
+
+**What changes from v4:** only the job layer (steps 4, 6 and 7 of §7.1). Everything else is v4's: the encoder, the rule-based map and ψ, the consensus with warm start, K rounds and map merge, the GRU, the Q-head on $[h_i; z_i; \tau_i]$, $\mathcal L_{job}$ and job exploration.
+
+**Entity-based jobs (EB, `job_mode: entity`, $m = 8$).** Job $k$ = "serve map slot $k$".
+- **Availability:** $A_i[j,k] = 1$ if slot $k$ is known and present in agent $i$'s map (home always).
+- **Scorer features** $f_{ijk}$ (15 numbers): $\lVert p_j - x_k\rVert$, the slot's age / 10 and presence, the slot one-hot (8), $j$'s held item (4). The meaning of each slot is learned, not coded.
+- **Target:** $x_k$, the slot's position in agent $i$'s map.
+
+**Fully latent jobs (FL, `job_mode: latent`, $m = 5$).** Unnamed jobs, always available.
+- **Scorer features** $f_{ijt}$: the job one-hot ($m$), $j$'s held item (4) and position (2).
+- **Pointer decoder:** $s_{itk} = \big(W_q[e_i;\ \mathrm{emb}_t]\big)\cdot\big(W_k[\text{fields}_k;\ \mathrm{onehot}_k]\big)/\sqrt d$ over the entries agent $i$ knows; acting uses the argmax entry, training a straight-through estimator (forward hard, backward softmax), so the TD gradient reaches the decoder through $\tau$.
+- **Target:** the pointed entry's position.
+
+**Both modes:** $\tau = [\text{target} - p_i;\ \lVert\cdot\rVert;\ \text{known};\ \text{age}/10]$ as in v4, and $\mathcal L_{job}$ uses the candidate $\tau$ of every job (slot positions for EB, the decoder's targets for FL).
 

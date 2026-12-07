@@ -1,0 +1,6 @@
+# DyCon v5 section, added to the configuration at load time by dycon5/install.py (dycon/ and dycon4/ are not edited).
+# User design 2026-12-07: v4 without task-specific job rules; everything else as in v4.
+v5:
+  enabled: false           # false = not a v5 run (v4 / v2 runs load with this); dycon5/config/v5_eb.yaml or v5_fl.yaml set true
+  job_mode: entity         # entity (EB): jobs = the 8 map slots (model.n_roles must be 8); latent (FL): model.n_roles unnamed
+                           # jobs with a learned pointer decoder (latent job + map -> target entry)

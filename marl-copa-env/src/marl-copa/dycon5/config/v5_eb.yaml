@@ -1,0 +1,17 @@
+# DyCon v5, entity-based jobs (EB): a job = 'serve map slot k' for the 8 map slots (home included).
+# Everything else as dycon4/config/v4.yaml. Used with --config (the dycon5 entry modules add v5_eb.yaml by default).
+v4:
+  enabled: true            # the v4 machinery (map, psi, consensus, L_job, job exploration) is reused by v5
+v5:
+  enabled: true            # build dycon5.agent.V5Agent
+  job_mode: entity         # user 2026-12-07: both modes implemented, selected here
+model:
+  n_roles: 8               # v5 EB: one job per map slot (8)
+  q_read_psi: false        # as v4: the Q-head reads no message; shared information reaches the action only through the plan
+  invader_psi: false       # as v4: the invader report is part of the shared map (psi)
+assumptions:
+  d_psi: 46                # as v4: explicit psi = [own position 2; held colour one-hot 4; map 8 landmarks x 5]
+loss:
+  use_balance: false       # as v4: no pressure to spread the jobs uniformly
+  lambda_div: 0.0          # as v4: plan losses off
+  lambda_cap: 0.0

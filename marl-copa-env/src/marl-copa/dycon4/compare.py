@@ -91,16 +91,17 @@ def mean_reward(seeds):
     return sum(r) / len(r) if r else None
 
 
-def table(tags, ref, set_='S5', order='reward', seeds=None):
+def table(tags, ref, set_='S5', order='reward', seeds=None, all_seeds=False):
     only = set(seeds) if seeds else None          # (not 'seeds' below: the loops reuse that name for per-tag rows)
     """Lines of the comparison table (one row per tag and method).
 
     ``order='reward'`` (default, user 2026-11-30): a tier list, rows sorted by mean reward (best first) with their
     rank; rows without an evaluation at the end. ``order='input'``: the order of ``tags``. ``seeds``: only these seeds.
+    ``all_seeds`` (2026-12-07): also the seeds listed in ``excluded_seeds.yaml`` (the untrimmed result).
     """
     rows = []
     for t in tags:
-        by_method = seed_means(t, set_)
+        by_method = seed_means(t, set_, include_excluded=all_seeds)
         if only:
             by_method = {m: {s: v for s, v in r.items() if s in only} for m, r in by_method.items()}
             by_method = {m: r for m, r in by_method.items() if r}
@@ -131,7 +132,7 @@ def table(tags, ref, set_='S5', order='reward', seeds=None):
         lines.append('%4s %-22s %5s  per seed: %s' % ('', '', '', '  '.join('%d: %.1f' % (s, m['reward'])
                                                                            for s, m in sorted(seeds.items()))))
         tag = name.split('/')[0]
-        for s, why in sorted(excluded(tag).items()):
+        for s, why in ([] if all_seeds else sorted(excluded(tag).items())):
             raw = seed_means(tag, set_, include_excluded=True)
             val = next((m[s]['reward'] for m in raw.values() if s in m and m[s].get('reward') is not None), None)
             lines.append('%4s %-22s %5s  EXCLUDED seed %d%s: %s' % ('', '', '', s, '' if val is None else ' (%.1f)' % val, why))
@@ -147,8 +148,11 @@ def main(argv=None):
     parser.add_argument('--order', choices=('reward', 'input'), default='reward',
                         help='reward (default): tier list, best mean reward first; input: the order of --tags')
     parser.add_argument('--seeds', nargs='+', type=int, help='only these seeds (e.g. 1001 1005 1007)')
+    parser.add_argument('--all-seeds', dest='all_seeds', action='store_true',
+                        help='include the seeds of excluded_seeds.yaml (untrimmed result)')
     args = parser.parse_args(argv)
-    print('\n'.join(table(args.tags, args.ref, args.set_, args.order, set(args.seeds) if args.seeds else None)))
+    print('\n'.join(table(args.tags, args.ref, args.set_, args.order, set(args.seeds) if args.seeds else None,
+                           args.all_seeds)))
     return 0
 
 

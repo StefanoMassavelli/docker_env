@@ -126,6 +126,8 @@ The Val worker (spawned) re-imports the `dycon4` entry module, and env workers a
 | Live training dashboard + TensorBoard (v4 launches, newest first) | `bash dycon4/scripts/dashboard_v4.sh [--run TAG]` |
 | Final-evaluation dashboard of v4 | `bash scripts/eval_dashboard.sh --logdir results_v4/` |
 | Report figures (methods, invaders, observation ablations, mode A vs B) in `r_evals/figures_<date>/` | `python3 -B -m dycon4.report_figures [--only 1 5 ...]` |
+| Ablation chain: 12-seed mode B, GRU reset 73 / 37 steps, consensus every 4 steps / on events | `docker exec -d -w /root/marl-copa copa_lab_rtx50 bash dycon4/scripts/chain_v4abl.sh` |
+| Tier list with every seed (no outlier removal) | `python3 -B -m dycon4.compare --tags T1 T2 ... --all-seeds` |
 | Outlier seeds of a run (2 farthest from the median; `--write` records them in `excluded_seeds.yaml`) | `python3 -B -m dycon4.outliers --tags T1 T2 ... [--k 2] [--write]` |
 | One saved comparison (box plots + table + training graph + tier list) in `r_evals/` | `python3 -B -m dycon4.eval_groups --name NAME --set S5 --tags T1 T2 ... [--order input]` |
 | Tests | `python3 -B -m unittest discover -s dycon4/tests -t .` |
@@ -250,7 +252,7 @@ The chain can be resumed after a stop:
   - `--q-read-psi`, `--invader-psi`, `--agent-id-embed`.
 
   The agent refuses all of these.
-- **No policy GIFs.** `dycon4.final_eval` skips them unless `--gif`; the renderer and the strategy matrix assume 3 latent roles. `name_roles` still runs (it works for any m), but its labels collect / defend / deliver only roughly match the 5 jobs.
+- **Strategy matrix and GIFs (fixed 2026-12-07):** v4 recordings name the 5 jobs R / G / B / I / S (cell = argmax letter with its probability, colour blended toward grey by 1 − p), and `dycon4.final_eval` draws the policy GIF again by default (`--no_gif` turns it off). `name_roles` still writes `role_names.json`, but the v4 readers ignore it.
 - **Map limits:**
   - Map entries rely on fixed TTLs.
   - In mode B a resource taken elsewhere is only forgotten by expiry (a missed detection p_d < 1 makes "not seen" unreliable).
