@@ -1,0 +1,5 @@
+Final evaluation of tr_A_v4/dycon/seed1005: checkpoint best (step 7200120), set S5_inv3, 1000 episodes, mode A, device cuda
+Assumptions: eval_bootstrap_resamples = 10000, eval_bootstrap_seed = 0, eval_hist_bins = 30
+/root/marl-copa/copa/multiagent-particle-envs/multiagent/core.py:260: RuntimeWarning: invalid value encountered in divide
+  force = self.contact_force * delta_pos / dist * penetration
+[final-eval] tr_A_v4/dycon/seed1005  set S5_inv3  ckpt best (step 7200120)  mode A  N 1000  reward 161.855 +/- 33.074  (median 161.780, min 72.700, max 254.617, 95% CI [159.855, 163.933])  2026-12-04T11:54:17+09:00

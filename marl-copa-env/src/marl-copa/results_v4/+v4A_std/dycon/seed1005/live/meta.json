@@ -1,0 +1,15 @@
+{
+  "step": 7499400,
+  "saved_at": 1795705463.406916,
+  "roles": {
+    "role_names": [
+      "collect",
+      "role 1",
+      "deliver",
+      "role 3",
+      "defend"
+    ],
+    "role_purity": 0.27452842838003494,
+    "source": "training"
+  }
+}
