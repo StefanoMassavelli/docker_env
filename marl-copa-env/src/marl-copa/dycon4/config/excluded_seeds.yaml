@@ -2,3 +2,21 @@
 # Their runs and evaluations stay on disk untouched; the tables list them as excluded. Format: TAG: {SEED: reason}.
 tr_AQF_mem:
   1003: "collapsed run: S5 reward 29.6 vs 168-185 for the other 4 seeds (user decision, 2026-11-30)"
+'+v4A_std':
+  1013: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 136.7, reward 114.7)"
+  1023: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 136.7, reward 111.5)"
+'+v4A_noCons':
+  1007: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 125.4, reward 151.3)"
+  1013: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 125.4, reward 146.7)"
+'+v4A_obs02':
+  1009: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 155.7, reward 149.2)"
+  1015: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 155.7, reward 151.4)"
+'+AQMIX_memComm':
+  1001: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 127.0, reward 113.1)"
+  1013: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 127.0, reward 115.7)"
+'+COPA_std':
+  1009: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 168.9, reward 150.5)"
+  1011: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 168.9, reward 134.5)"
+'+AQMIX_std':
+  1001: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 109.9, reward 129.4)"
+  1019: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 109.9, reward 143.2)"

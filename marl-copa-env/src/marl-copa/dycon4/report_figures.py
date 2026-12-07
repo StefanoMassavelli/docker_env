@@ -84,7 +84,7 @@ def _plt():
     return plt
 
 
-def boxes(ax, groups, positions=None, show_stats=True):
+def boxes(ax, groups, positions=None, show_stats=True, sep=' · '):
     """Draw one box per group ``dict(label, colour, data, alpha?)``; returns the positions."""
     pos = list(positions or range(1, len(groups) + 1))
     data = [g['data']['rewards'] or [float('nan')] for g in groups]
@@ -102,7 +102,7 @@ def boxes(ax, groups, positions=None, show_stats=True):
     for g in groups:
         m, s = mean_std(g['data']['means']['reward'])
         n = len(g['data']['seeds'])
-        stats = 'no data' if m is None else 'n = %d · %.1f ± %.1f' % (n, m, s)
+        stats = 'no data' if m is None else 'n = %d%s%.1f ± %.1f' % (n, sep, m, s)
         labels.append('%s\n%s' % (g['label'], stats) if show_stats else g['label'])
     ax.set_xticks(pos, labels)
     ax.grid(axis='y', color=GRID, lw=0.8)
@@ -142,7 +142,7 @@ def fig_methods_box(logdir, out, files, plt, readme):
         readme.append((files[-1], '4 methods on %s; seeds %s' % (s, seeds_text(data[s]))))
     fig, axes = plt.subplots(1, 3, figsize=(15, 4.8), sharey=True)
     for ax, s in zip(axes, sets):
-        boxes(ax, data[s])
+        boxes(ax, data[s], sep='\n')                     # narrow panels: n and mean on separate lines
         ax.set_title(SET_TITLE[s], loc='left', fontsize=10)
         ax.tick_params(axis='x', labelsize=7.5)
     axes[0].set_ylabel('episode reward (M1)')
