@@ -19,5 +19,10 @@ Report section 22 filled by scripts/chain_final.sh; results_v4 tables and the au
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" || { echo "COMMIT FAILED: git commit"; exit 1; }
   git log --oneline -1
-  if git push origin HEAD; then echo "PUSHED $(date)"; else echo "PUSH FAILED $(date)"; fi
+  for try in $(seq 1 24); do              # no credentials in a plain shell: retry hourly for a day (push from VS Code meanwhile)
+    if GIT_TERMINAL_PROMPT=0 git push origin HEAD; then echo "PUSHED $(date)"; break; fi
+    echo "PUSH FAILED $(date) (try $try of 24; push from VS Code, or set up a credential)"
+    [[ $(git rev-list --count @{u}..HEAD 2>/dev/null) == 0 ]] && { echo "PUSHED (by someone else) $(date)"; break; }
+    sleep 3600
+  done
 } >> "$LOG" 2>&1
