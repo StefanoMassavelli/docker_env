@@ -3,7 +3,7 @@
   "tag": "+v4B_std",
   "created_at": "2026-12-07T11:21:53",
   "created_epoch": 1796610113.938405,
-  "updated_at": "2026-12-07T12:27:03",
+  "updated_at": "2026-12-08T00:58:42",
   "jobs": [
     {
       "name": "dycon/seed1011",
@@ -30,12 +30,12 @@
       "out": "/root/marl-copa/results_v4/+v4B_std/dycon/seed1011",
       "log": "/root/marl-copa/results_v4/+v4B_std/logs/dycon-seed1011.log",
       "total_steps": 7500000,
-      "state": "running",
+      "state": "completed",
       "gpu": "0",
       "pid": 168895,
-      "exit_code": null,
+      "exit_code": 0,
       "started": "2026-12-07T11:21:53",
-      "finished": null
+      "finished": "2026-12-07T16:30:36"
     },
     {
       "name": "dycon/seed1013",
@@ -62,12 +62,12 @@
       "out": "/root/marl-copa/results_v4/+v4B_std/dycon/seed1013",
       "log": "/root/marl-copa/results_v4/+v4B_std/logs/dycon-seed1013.log",
       "total_steps": 7500000,
-      "state": "running",
+      "state": "completed",
       "gpu": "0",
       "pid": 168896,
-      "exit_code": null,
+      "exit_code": 0,
       "started": "2026-12-07T11:21:53",
-      "finished": null
+      "finished": "2026-12-07T16:25:23"
     },
     {
       "name": "dycon/seed1015",
@@ -94,12 +94,12 @@
       "out": "/root/marl-copa/results_v4/+v4B_std/dycon/seed1015",
       "log": "/root/marl-copa/results_v4/+v4B_std/logs/dycon-seed1015.log",
       "total_steps": 7500000,
-      "state": "running",
+      "state": "completed",
       "gpu": "0",
       "pid": 168897,
-      "exit_code": null,
+      "exit_code": 0,
       "started": "2026-12-07T11:21:53",
-      "finished": null
+      "finished": "2026-12-07T16:21:19"
     },
     {
       "name": "dycon/seed1017",
@@ -126,12 +126,12 @@
       "out": "/root/marl-copa/results_v4/+v4B_std/dycon/seed1017",
       "log": "/root/marl-copa/results_v4/+v4B_std/logs/dycon-seed1017.log",
       "total_steps": 7500000,
-      "state": "queued",
+      "state": "completed",
       "gpu": "0",
-      "pid": null,
-      "exit_code": null,
-      "started": null,
-      "finished": null
+      "pid": 187532,
+      "exit_code": 0,
+      "started": "2026-12-07T16:21:19",
+      "finished": "2026-12-07T21:05:57"
     },
     {
       "name": "dycon/seed1019",
@@ -158,12 +158,12 @@
       "out": "/root/marl-copa/results_v4/+v4B_std/dycon/seed1019",
       "log": "/root/marl-copa/results_v4/+v4B_std/logs/dycon-seed1019.log",
       "total_steps": 7500000,
-      "state": "queued",
+      "state": "completed",
       "gpu": "0",
-      "pid": null,
-      "exit_code": null,
-      "started": null,
-      "finished": null
+      "pid": 187682,
+      "exit_code": 0,
+      "started": "2026-12-07T16:25:23",
+      "finished": "2026-12-07T21:13:03"
     },
     {
       "name": "dycon/seed1021",
@@ -190,12 +190,12 @@
       "out": "/root/marl-copa/results_v4/+v4B_std/dycon/seed1021",
       "log": "/root/marl-copa/results_v4/+v4B_std/logs/dycon-seed1021.log",
       "total_steps": 7500000,
-      "state": "queued",
+      "state": "completed",
       "gpu": "0",
-      "pid": null,
-      "exit_code": null,
-      "started": null,
-      "finished": null
+      "pid": 187834,
+      "exit_code": 0,
+      "started": "2026-12-07T16:30:36",
+      "finished": "2026-12-07T21:17:35"
     },
     {
       "name": "dycon/seed1023",
@@ -222,12 +222,12 @@
       "out": "/root/marl-copa/results_v4/+v4B_std/dycon/seed1023",
       "log": "/root/marl-copa/results_v4/+v4B_std/logs/dycon-seed1023.log",
       "total_steps": 7500000,
-      "state": "queued",
+      "state": "completed",
       "gpu": "0",
-      "pid": null,
-      "exit_code": null,
-      "started": null,
-      "finished": null
+      "pid": 187985,
+      "exit_code": 0,
+      "started": "2026-12-07T21:05:57",
+      "finished": "2026-12-08T00:58:42"
     }
   ]
 }

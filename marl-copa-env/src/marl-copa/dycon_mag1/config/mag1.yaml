@@ -1,0 +1,22 @@
+# DyCon_Mag1 (MAGNET, user 2026-12-11): v5 entity-based claims (8 map slots) + importance consensus + personal potential
+# field + field readout. Everything else as dycon5/config/v5_eb.yaml. Used with --config (default of the entry modules).
+v4:
+  enabled: true            # the v4 machinery (map, psi, consensus rounds) is reused
+  lambda_job: 0.0          # MAGNET: the own claim row comes from the field, not from v4's value-guided job loss
+  job_explore: false       # the action is the field descent; the own row is not sampled
+v5:
+  enabled: true
+  job_mode: entity         # claim columns = the 8 map slots
+mag1:
+  enabled: true
+model:
+  n_roles: 8
+  q_read_psi: false        # Q reads no message: teammates reach the action only through the field
+  invader_psi: false
+assumptions:
+  d_psi: 54                # psi sent = v4's 46 (own position, held colour, map) + the importance copy u (8)
+  grad_frac_every: 0       # plan-head gradient-ratio diagnostic off (Mag1 has no Q-head on the plan)
+loss:
+  use_balance: false
+  lambda_div: 0.0
+  lambda_cap: 0.0

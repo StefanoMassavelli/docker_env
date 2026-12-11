@@ -12,6 +12,11 @@ v4:
   lambda_job: 0.1          # v4.2: weight of the value-guided job loss L_job = CE(softmax(V / beta), own plan row), with
                            # V(t) = max_a Q_i([h; z; tau_t]) for the target of job t (flagged: not calibrated). 0 = off.
   job_value_temp: 1.0      # v4.2: beta (reward units) of the critic's soft-best job target; small = argmax of V, large = uniform
+  plan_to_q: true          # (2026-12-10) false = noplanQ arm (dycon4/agent_noplan.py): the plan has no path to the action
+                           # (Q = MLP(h), GRU input [e; a_prev]); the own map enters the encoder as 8 tokens. Mode A only.
+  aux_q: false             # (2026-12-11) true with plan_to_q false = auxQ arm (dycon4/agent_auxq.py): + a plan-aware critic
+                           #   q_aux([h; z; tau]) trained by TD (own mixer) and L_job, never used for acting
+  lambda_aux_td: 1.0       # auxQ arm: weight of the auxiliary critic's TD loss
   baseline: none           # fair baselines (2026-11-27): none = DyCon v4; aq = A-QMIX network + carried GRU memory in the DyCon
                            # learner (dycon4/aqmix_comm.py; TD only, no plan / consensus); the switches below select what it gets
   aq_map: false            # aq: the own v4 map (remembered landmarks, predicted invader) as 8 extra observation tokens

@@ -5,6 +5,14 @@ Newest first. Frozen in every entry:
 - the approved scenario sets (val, val35, S3, S4, S5, D3to5, D5to3, Dvar) and their seeds;
 - the 145-step test protocol.
 
+## DyCon_Mag1, DyCon_Umbra1, auxQ arm, final comparison report (2026-12-11)
+**Requested by the user.**
+- **New packages:** `dycon_mag1/` (MAGNET, main arm) and `dycon_umbra1/` (UMBRA-lite V0). Both are patch layers over `dycon5`; no other package is edited. Results go to `results_mag1/` and `results_umbra1/` (git-ignored). See their READMEs and technical report §19–20.
+- **`dycon4` 4.7.0:** the auxQ arm (problem 1) and `dycon4.final_report`; see `dycon4/CHANGELOG.md`.
+- **`scripts/chain_arm.sh`:** a generic 6-seed chain with a shared training lock (at most 3 trainings at once).
+- **`docs/figures/make_workflows.py`:** workflow diagrams of v4, v5, Mag1 and Umbra1.
+- **Docs:** technical report §16–22, `ALGORITHMS.md` §7.3 / §11 / §12, `COMMANDS.md`; the MAGNET and UMBRA documents marked implemented.
+
 ## Strategy matrix for DyCon v4; `job_names`; v5 package (2026-12-07)
 **Requested by the user.**
 - **`dycon/strategy.py`:** `job_names(cfg)` (the 5 v4 job names, None for latent roles and for v5), letters R G B I S, `temperature_rgb` and `ink` helpers. Recordings of v4 runs name the jobs instead of the rough 3-label match.

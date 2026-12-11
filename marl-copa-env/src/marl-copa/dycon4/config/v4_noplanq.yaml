@@ -1,0 +1,18 @@
+# DyCon v4 without the plan -> action channel (user, 2026-12-10): tr_A_v4_noplanQ, dycon4/agent_noplan.py.
+# Same as dycon4/config/v4.yaml plus the v4 keys below. Used with --config (replaces v4.yaml). Mode A only.
+v4:
+  enabled: true            # build a v4 agent
+  plan_to_q: false         # V4NoPlanQAgent: Q = MLP(h), GRU input [e; a_prev], own map as 8 encoder tokens
+  c_in_encoder: true       # without the plan, characteristics reach the action only through the encoder
+  lambda_job: 0.0          # L_job needs a Q-head that reads the job target: off
+model:
+  n_roles: 5               # v4: 5 job types (the plan is still computed, averaged and trained by its own losses)
+  q_read_psi: false        # v4: the Q-head reads no message
+  invader_psi: false       # v4: the invader report is part of the shared map (psi)
+assumptions:
+  d_psi: 46                # v4: explicit psi = [own position 2; held colour one-hot 4; map 8 landmarks x 5]
+  grad_frac_every: 0       # diagnostic off: it measures the TD gradient on the plan head, which has no TD path in this arm
+loss:
+  use_balance: false       # v4: no pressure to spread the job types uniformly
+  lambda_div: 0.0          # v4: plan losses off (as in v2)
+  lambda_cap: 0.0

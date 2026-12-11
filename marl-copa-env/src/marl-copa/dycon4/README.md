@@ -136,6 +136,13 @@ Do not start a v4 GPU training while another campaign is running.
 - **At most 3 v4 trainings at once** on this 62 GB host: each holds about 10 GB of RAM, and 5 ran the host out of memory on 2026-11-27.
 - Pass `--max_parallel 3` to `train_v4.sh`; `chain_v4.sh` uses `CHAIN_MAX_PARALLEL` (default 3).
 
+## Plan without a path to the action (4.6.0, 2026-12-10)
+- `--config dycon4/config/v4_noplanq.yaml` (`v4.plan_to_q: false`): v4 whose Q-head reads only `h`; the own map enters the encoder as tokens; the plan is still computed and trained by its own losses. Mode A only.
+- Chain: `docker exec -d -w /root/marl-copa copa_lab_rtx50 bash dycon4/scripts/chain_noplanq.sh`, which waits for the v5 FL chain; tables go to `results_v4/noplanq_compare_S5.txt`.
+- `--config dycon4/config/v4_auxq.yaml` (`v4.aux_q: true`, `dycon4/agent_auxq.py`): acts like noplanQ, plus an auxiliary plan-aware critic `q_aux([h; z; tau])`. The critic has its own mixer and TD loss, is never used for acting, and carries `L_job`. This is problem 1 (seeing the targets vs `L_job`).
+  - Chain: `dycon4/scripts/chain_auxq.sh`, under the shared training lock; tables go to `results_v4/auxq_compare_S5.txt`.
+- `python3 -B -m dycon4.final_report`: the final comparison folder in `r_evals/` (see `docs/COMMANDS.md`).
+
 ## Memory ablations and several invaders (4.4.0, 2026-11-30)
 **What memory v4 has.**
 - **GRU:** h is carried for the whole episode; `v4.gru_reset_every: k` zeroes it every k steps.

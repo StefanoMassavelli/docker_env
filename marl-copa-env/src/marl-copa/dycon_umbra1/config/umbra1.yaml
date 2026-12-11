@@ -1,0 +1,25 @@
+# DyCon_Umbra1 (UMBRA-lite V0, user 2026-12-11): prices per entity + option-level best response + navigator + claim
+# round, teacher / student prices, the unchanged COPA mixer on u~ = Q - lambda. Used with --config (entry-module default).
+v4:
+  enabled: true            # the v4 map (observe, freshest-wins merge, invader prediction) is reused
+  lambda_job: 0.0          # no plan, no job loss
+  job_explore: false
+umbra1:
+  enabled: true
+model:
+  n_roles: 1               # no plan: the message carries no plan rows (a 1-column placeholder, never held)
+  q_read_psi: false
+  invader_psi: false
+assumptions:
+  d_psi: 54                # psi sent = v4's 46 (own position, held colour, map) + the price copy (8 slots)
+  grad_frac_every: 0       # plan-head diagnostic off (there is no plan)
+loss:
+  use_acc: false           # plan losses do not apply (UMBRA's loss is TD + L_dual + L_distill)
+  use_mi: false
+  use_coh: false
+  use_target: false
+  use_balance: false
+  lambda_div: 0.0
+  lambda_cap: 0.0
+reconnect:
+  mode: 'off'              # the reconnection rule steers primitive actions; UMBRA acts on targets (navigator)

@@ -12,6 +12,9 @@
 /results_v4/**/best_val/*opt.th
 # DyCon v5 runs (2026-12-07): ignored like /results/ until the user decides what to commit
 /results_v5/
+# DyCon_Mag1 / DyCon_Umbra1 runs (2026-12-11): ignored like /results_v5/
+/results_mag1/
+/results_umbra1/
 /logs/
 /src-2/
 /release/
@@ -35,3 +38,5 @@ venv/
 !.env.example
 .netrc
 
+/results_v4/.train.lock
+/results_v4/.final_ready

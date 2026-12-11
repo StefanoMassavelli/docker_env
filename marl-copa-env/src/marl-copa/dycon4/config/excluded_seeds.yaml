@@ -20,3 +20,23 @@ tr_AQF_mem:
 '+AQMIX_std':
   1001: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 109.9, reward 129.4)"
   1019: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 109.9, reward 143.2)"
+'+v4B_std':
+  1005: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 117.7, reward 109.3)"
+  1007: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 117.7, reward 114.1)"
+'tr_A_v4_gru73':
+  1001: "auto rule (user 2026-12-02): 1 farthest from the median of 6 seeds (median 129.9, reward 143.2)"
+'tr_A_v4_gru37':
+  1003: "auto rule (user 2026-12-02): 1 farthest from the median of 6 seeds (median 125.4, reward 146.5)"
+'tr_A_v4_c4':
+  1005: "auto rule (user 2026-12-02): 1 farthest from the median of 6 seeds (median 136.0, reward 114.3)"
+'tr_A_v4_cevent':
+  1003: "auto rule (user 2026-12-02): 1 farthest from the median of 6 seeds (median 130.9, reward 151.4)"
+'tr_A_v5_eb':
+  1011: "auto rule (user 2026-12-02): 1 farthest from the median of 6 seeds (median 136.0, reward 120.8)"
+'tr_A_v5_fl':
+  1011: "auto rule (user 2026-12-02): 1 farthest from the median of 6 seeds (median 139.2, reward 109.7)"
+'+v5A_fl':
+  1005: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 144.2, reward 121.7)"
+  1011: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 144.2, reward 109.7)"
+'tr_A_v4_noplanQ':
+  1011: "auto rule (user 2026-12-02): 1 farthest from the median of 6 seeds (median 119.2, reward 75.3)"

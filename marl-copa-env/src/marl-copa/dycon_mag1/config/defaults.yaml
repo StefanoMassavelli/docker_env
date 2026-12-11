@@ -1,0 +1,18 @@
+# DyCon_Mag1 section, added to the configuration at load time by dycon_mag1/install.py (no other package is edited).
+# Design: docs/MAGNET_IMPLEMENTATION.md section 4.1. Off by default, so every other run loads unchanged.
+mag1:
+  enabled: false           # true (dycon_mag1/config/mag1.yaml) = build dycon_mag1.agent.Mag1Agent
+  sigma1: 0.05             # kernel scales (sim units, mode A): narrow well ...
+  sigma2: 0.30             # ... and wide basin (keeps a gradient far from the entities)
+  eta_init: 0.001          # initial claim-repulsion weight eta = softplus(theta_eta)
+  claim_form: learned      # learned (gate rho_ij = sigmoid(MLP)) or congestion (rho = 1)
+  tau_f_init: 0.5          # temperature of the own claim row L_i[i, e] = -Phi_i(p_e) / tau_f (learned, softplus)
+  beta_init: 1.0           # readout weight beta = softplus(theta_beta)
+  residual: true           # gamma = 1: learned residual rho([h; dPhi; c; hold; t_breach]) (last layer starts at 0)
+  t_look: 0.1              # look-ahead of the readout in seconds (1 step: dt = 0.1)
+  amp_scale: 15.0          # learned amplitude correction s * tanh(.), s above the largest pick-up value
+  lambda_res: 0.01         # residual penalty E[|rho|^2]
+  lambda_int: 0.1          # intent grounding CE(softmax(own row), entity reached later)
+  int_delay: 8             # windows are pushed this many steps late (a multiple of window - 1 = 4); the intent label is
+                           # the entity within r_reach of the agent's position at window start + int_delay + 4 (= 12 steps)
+  r_reach: 0.1             # an entity counts as reached within this distance (sim units)

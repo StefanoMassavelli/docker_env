@@ -1,5 +1,38 @@
 # DyCon v4 changelog
 
+## 4.7.0: auxQ arm, final comparison report (2026-12-11)
+**Requested by the user** (problem 1, and the final comparison folder).
+- `agent_auxq.py: V4AuxQAgent` (`v4.aux_q: true` with `plan_to_q: false`; defaults `aux_q: false` and `lambda_aux_td: 1.0`, so v4 is unchanged). It acts exactly like noplanQ and adds:
+  - `q_aux = MLP([h; z; tau])` with its own COPA mixer (part of the agent, so its target copy, optimiser and checkpoint come with it), trained by TD and never used for acting;
+  - v4's `L_job` on `q_aux`.
+- `install.py`: factory branch; `loss_terms` adds `L_TD(q_aux)` and `L_job` for such an agent.
+- `agent_noplan.py`: `aux['tau']` is returned, and `lambda_job > 0` is allowed when `aux_q` is set.
+- `config/v4_auxq.yaml`; `scripts/chain_auxq.sh` (6 seeds) using the generic `scripts/chain_arm.sh` with the shared training lock.
+- `compare.py`: also searches `results_mag1/` and `results_umbra1/`.
+- `final_report.py` (new): the folder `r_evals/final_compare_<date>/` with box plots, tables, copies of the earlier figures, `FINDINGS.txt` sorted by p-value, and the workflow PNGs.
+- Tests: `tests/test_v4.py: TestAuxQ`; all 57 dycon4 tests pass.
+
+## 4.6.0: noplanQ arm, the plan without a path to the action (2026-12-10)
+**Requested by the user** ("Do it"). Question: is the plan useful to v4 as an input when it acts, or mainly as a training
+signal for the shared encoder / GRU? Test-time knockouts of tau and z cost a trained v4 only ~5 %
+(`r_evals/plan_knockout_20261210/`).
+
+- `agent_noplan.py: V4NoPlanQAgent`, selected by `v4.plan_to_q: false` (default true: v4 unchanged):
+  - `Q = MLP(h)` and GRU input `[e; a_prev]`;
+  - the own map as 8 encoder tokens (`MapTokenEncoder`, which reuses LocalEncoder's modules plus `map_encode`), before this step's radio merge;
+  - `c` in the encoder;
+  - `L_job` off;
+  - map, consensus, messages, plan and the other plan losses as v4.
+- `config/v4_noplanq.yaml`; `assumptions.grad_frac_every: 0` there, because the TD loss has no path to the plan head.
+- Mode A only; `check_config` refuses mode B and `lambda_job > 0`.
+- `scripts/chain_noplanq.sh`: `tr_A_v4_noplanQ`, 6 seeds, 1 outlier removed, tables in `results_v4/noplanq_compare_S5.txt`.
+- Tests: `tests/test_v4.py: TestNoPlanQ`. They check:
+  - Q does not change with the plan;
+  - the own map reaches only its owner's encoder;
+  - plan-loss gradients reach the shared encoder;
+  - refusals;
+  - a CPU smoke training.
+
 ## 4.5.0: consensus timing, deployment-memory configs, `chain_v4abl.sh`, strategy matrix for v4 (2026-12-07)
 **Requested by the user.**
 

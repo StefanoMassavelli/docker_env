@@ -653,6 +653,14 @@ $$
 - A **non-replanning** agent sends nothing (so M7 counts nothing), keeps its plan logits, still updates its own map from observation (no merge), recomputes $P_i$ and $z_i$ from the held logits under the current availability, and re-decodes its target.
 - The decision depends only on the carried state and the observations, so the learner replays it exactly.
 
+**Plan without a path to the action** (`v4.plan_to_q: false`, `dycon4/agent_noplan.py`, 2026-12-10): `Q = MLP(h)`, GRU input `[e; a_prev]`, the own map as 8 extra encoder tokens `[x, y, type, present, age]` (before this step's merge), `c` in the encoder, `L_job` off. The encoder is shared with the plan, so the remaining plan losses still shape it. This separates "the plan as an input" from "the plan as a training signal". Run: `tr_A_v4_noplanQ`.
+
+**Auxiliary plan-aware critic** (`v4.aux_q: true` with `plan_to_q: false`, `dycon4/agent_auxq.py`, 2026-12-11). The agent acts exactly like noplanQ and adds:
+- $q^{aux}=\mathrm{MLP}([h;z;\tau])$, trained by TD through its own COPA mixer, never used for acting;
+- v4's $\mathcal L_{job}$ on $q^{aux}$ (λ = 0.1).
+
+Together with noplanQ it separates the two training roles of the plan: as an *input* while learning, or as a *training signal*. Run: `tr_A_v4_auxQ`.
+
 ## 8. Side by side
 
 | | A-QMIX | A-QMIX-full | COPA | DyCon v2 (A) | DyCon v4 (A) |
@@ -746,4 +754,39 @@ Code: `dycon5/agent.py: V5Agent`, `dycon5/jobs.py`; configs `dycon5/config/v5_eb
 - **Target:** the pointed entry's position.
 
 **Both modes:** $\tau = [\text{target} - p_i;\ \lVert\cdot\rVert;\ \text{known};\ \text{age}/10]$ as in v4, and $\mathcal L_{job}$ uses the candidate $\tau$ of every job (slot positions for EB, the decoder's targets for FL).
+
+## 11. DyCon_Mag1 (MAGNET), mode A
+
+Code: `dycon_mag1/agent.py: Mag1Agent` (a subclass of v5 EB), `dycon_mag1/field.py`; config `dycon_mag1/config/mag1.yaml`; results in `results_mag1/`. Design: `docs/MAGNET_IMPLEMENTATION.md`. Full description: technical report §19.
+
+One step of agent $i$:
+1. Encode, then observe into the own map.
+2. **Importance** $u_i[e]$: warm-started proposal $1+\tanh f_u(\phi_{ie})$.
+3. **K rounds.** Each round:
+   - claim rows $j\neq i$ are averaged as in v5 EB;
+   - $u$ is averaged per entity over the senders holding it, with the round's attention;
+   - maps are merged;
+   - the field $\Phi_i(x)=\sum_e(\text{claim}_{ie}-a_{ie})\kappa(\lVert x-p_e\rVert)$ is rebuilt;
+   - the own row is reset to $-\Phi_i(p_e)/\tau_f$.
+4. **GRU** on $[e;a_{prev};\mathrm{softmax}(\text{own row})]$.
+5. **Readout:** $Q_i(a)=-\beta\,\Delta\Phi_i(a)+\rho(\cdot)_a$, with a ballistic look-ahead per force.
+
+Loss: $\mathcal L_{TD}+0.01\mathcal L_{acc}+0.01\mathcal L_{res}+0.1\mathcal L_{int}$ (intent: the slot reached 12 steps later).
+
+## 12. DyCon_Umbra1 (UMBRA-lite V0), mode A
+
+Code: `dycon_umbra1/agent.py: Umbra1Agent`, `candidates.py`, `claim.py`, `oracle.py`, `teacher.py`; config `dycon_umbra1/config/umbra1.yaml`; results in `results_umbra1/`. Design: `docs/UMBRA_IMPLEMENTATION.md`. Full description: technical report §20.
+
+One step of agent $i$:
+1. Encode, then observe into the own map.
+2. **Student prices** $\lambda_i(k)$ on the 7 priced slots.
+3. **K rounds:** the per-slot price is averaged over the heard holders (equal weights), and maps are merged.
+4. **GRU** on $[e;\text{previous target}]$.
+5. **Candidates and utility:** 12 candidates (home, resources, invader intercept point, 4 scout anchors); entity-pointer $Q_i(e)$; $\tilde u_i=Q_i-\lambda_i$.
+6. **Acting:** ε-greedy over valid targets, one claim round, then the navigator turns the target into a force.
+
+Training:
+- teacher prices fitted to hindsight LP duals ($\mathcal L_{dual}$) and distilled into the student ($\mathcal L_{distill}$);
+- the unchanged mixer on $\tilde u$;
+- a TD target on the post-claim greedy choice.
 

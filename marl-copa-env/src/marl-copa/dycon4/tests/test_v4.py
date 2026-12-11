@@ -576,6 +576,184 @@ class TestAQBaselines(unittest.TestCase):
 
 
 @unittest.skipUnless(HAS_TORCH, 'PyTorch not installed; run inside the container')
+class TestNoPlanQ(unittest.TestCase):
+    """noplanQ arm (2026-12-10): the plan has no path to the action; the own map enters the encoder as tokens."""
+
+    @staticmethod
+    def cfg(**over):
+        from dycon.config import load
+        return load(V4_CONFIG.parent / 'v4_noplanq.yaml', dict(dict(device='cpu'), **over))
+
+    def build(self, cfg=None):
+        from dycon4.agent_noplan import V4NoPlanQAgent
+        torch.manual_seed(0)
+        return V4NoPlanQAgent(cfg or self.cfg(), DIMS)
+
+    def test_factory_and_shapes(self):
+        from dycon import learner
+        from dycon4.agent import V4_STATE_KEYS
+        from dycon4.agent_noplan import V4NoPlanQAgent
+        cfg = self.cfg()
+        ag = learner.DyConAgent(cfg, DIMS)
+        self.assertIsInstance(ag, V4NoPlanQAgent)
+        self.assertEqual(learner.STATE_KEYS, V4_STATE_KEYS)
+        self.assertEqual(ag.q_head[0].in_features, 128)                     # Q reads only h
+        self.assertEqual(ag.rnn.input_size, 128 + 5)                        # GRU reads [e; a_prev]
+        self.assertTrue(ag.c_in_encoder)
+        self.assertNotIsInstance(learner.DyConAgent(v4_cfg(), DIMS), V4NoPlanQAgent)   # default v4 unchanged
+        obs = TestAgent.env_obs(cfg)
+        q, st, msgs, aux = ag.forward_step(obs, ag.init_state(obs['alive']), [], 0.7)
+        B = obs['alive'].shape[0]
+        self.assertEqual(tuple(q.shape), (B, N, 5))
+        self.assertEqual(len(msgs), cfg.consensus.K)
+        self.assertTrue(torch.isfinite(q).all())
+
+    def test_q_independent_of_the_plan(self):
+        """Other consensus weights (and a random carried z) change the plan but not Q (no plan -> action path)."""
+        cfg = self.cfg()
+        obs = TestAgent.env_obs(cfg)
+        ag = self.build(cfg)
+        st0 = ag.init_state(obs['alive'])
+        with torch.no_grad():
+            _, st1, _, _ = ag.forward_step(obs, st0, [], 0.7)
+            q_a, _, _, aux_a = ag.forward_step(obs, st1, [], 0.7)
+            for p in ag.consensus.parameters():                                 # a different plan
+                p.add_(0.5 * torch.randn_like(p))
+            q_b, _, _, aux_b = ag.forward_step(obs, dict(st1, z=torch.rand_like(st1['z'])), [], 0.7)
+        self.assertGreater(float((aux_a['L'] - aux_b['L']).abs().max()), 1e-3)      # plan logits differ
+        self.assertTrue(torch.equal(q_a, q_b))
+
+    def test_own_map_reaches_the_encoder_only_of_its_owner(self):
+        cfg = self.cfg()
+        obs = TestAgent.env_obs(cfg)
+        ag = self.build(cfg)
+        st = ag.init_state(obs['alive'])
+        with torch.no_grad():
+            _, _, _, aux_a = ag.forward_step(obs, st, [], 0.7)
+            M = st['map'].clone()
+            M[:, 0, 3, tasks.F_INFO] = 1
+            M[:, 0, 3, tasks.F_PRES] = 1
+            M[:, 0, 3, tasks.F_X:tasks.F_Y + 1] = torch.tensor([0.9, -0.9])
+            _, _, _, aux_b = ag.forward_step(obs, dict(st, map=M), [], 0.7)
+        d = (aux_a['e'] - aux_b['e']).abs().amax(-1)                        # [B, N]
+        self.assertGreater(float(d[:, 0].max()), 1e-6)
+        self.assertEqual(float(d[:, 1:].max()), 0.0)                        # other agents: not this step
+
+    def test_plan_gradient_reaches_the_shared_encoder(self):
+        """The plan losses can shape the encoder that the Q path uses (the point of the arm)."""
+        cfg = self.cfg()
+        obs = TestAgent.env_obs(cfg)
+        ag = self.build(cfg)
+        _, _, _, aux = ag.forward_step(obs, ag.init_state(obs['alive']), [], 0.7)
+        aux['own_logits'].pow(2).sum().backward()
+        self.assertGreater(float(ag.encoder.agent_encode.weight.grad.abs().sum()), 0.0)
+        self.assertGreater(float(ag.encoder.map_encode.weight.grad.abs().sum()), 0.0)
+        self.assertIsNone(ag.q_head[0].weight.grad)                         # the plan loss does not touch Q
+
+    def test_refusals(self):
+        from dycon4.agent_noplan import check_config
+        with self.assertRaises(ValueError):
+            check_config(self.cfg(v4={'lambda_job': 0.1}))
+        with self.assertRaises(ValueError):
+            check_config(self.cfg(obs={'mode': 'B', 'ego': True}))
+
+    def test_train_smoke(self):
+        import csv
+        import yaml
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            conf = yaml.safe_load((V4_CONFIG.parent / 'v4_noplanq.yaml').read_text())
+            conf['training'] = dict(batch_size=16, buffer_size=2000)
+            (tmp / 'small.yaml').write_text(yaml.safe_dump(conf))
+            out = tmp / 'run'
+            cmd = [sys.executable, '-B', '-m', 'dycon4.train', '--tag', 'noplanq_unittest', '--device', 'cpu',
+                   '--seed', '1001', '--total_steps', '1200', '--n_envs', '2', '--checkpoint-every', '1000',
+                   '--train-only', '--config', str(tmp / 'small.yaml'), '--output', str(out)]
+            res = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, timeout=900)
+            self.assertEqual(res.returncode, 0, res.stdout[-3000:] + res.stderr[-3000:])
+            with (out / 'metrics.csv').open() as f:
+                rows = [r for r in csv.DictReader(f) if r['tag'] in ('q_loss', 'acc_loss', 'mi_loss')]
+            self.assertEqual({r['tag'] for r in rows}, {'q_loss', 'acc_loss', 'mi_loss'})
+            self.assertTrue(all(math.isfinite(float(r['value'])) for r in rows))
+            ckpt = sorted((out / 'checkpoints').iterdir())[-1]
+            sd = torch.load(ckpt / 'agent.th', map_location='cpu')
+            self.assertIn('encoder.map_encode.weight', sd)
+
+
+@unittest.skipUnless(HAS_TORCH, 'PyTorch not installed; run inside the container')
+class TestAuxQ(unittest.TestCase):
+    """auxQ arm (2026-12-11): noplanQ acting path + a plan-aware critic q_aux trained by TD and L_job, never acting."""
+
+    @staticmethod
+    def cfg(**over):
+        from dycon.config import load
+        return load(V4_CONFIG.parent / 'v4_auxq.yaml', dict(dict(device='cpu'), **over))
+
+    def test_factory_and_acting_path(self):
+        from dycon import learner
+        from dycon4.agent_auxq import V4AuxQAgent
+        from dycon4.agent_noplan import V4NoPlanQAgent
+        cfg = self.cfg()
+        ag = learner.DyConAgent(cfg, DIMS)
+        self.assertIsInstance(ag, V4AuxQAgent)
+        self.assertEqual(ag.q_head[0].in_features, 128)                     # acting Q reads only h
+        self.assertEqual(ag.q_aux[0].in_features, 128 + 5 + tasks.TAU_DIM)   # critic reads [h; z; tau]
+        self.assertGreater(ag.lambda_job, 0.0)
+        self.assertTrue(any(k.startswith('aux_mixer.') for k in ag.state_dict()))
+        self.assertNotIsInstance(learner.DyConAgent(TestNoPlanQ.cfg(), DIMS), V4AuxQAgent)   # noplanQ unchanged
+        self.assertIsInstance(learner.DyConAgent(TestNoPlanQ.cfg(), DIMS), V4NoPlanQAgent)
+
+    def test_q_independent_of_the_plan_and_no_stash_when_acting(self):
+        cfg = self.cfg()
+        obs = TestAgent.env_obs(cfg)
+        torch.manual_seed(0)
+        from dycon4.agent_auxq import V4AuxQAgent
+        ag = V4AuxQAgent(cfg, DIMS)
+        st0 = ag.init_state(obs['alive'])
+        with torch.no_grad():
+            _, st1, _, _ = ag.forward_step(obs, st0, [], 0.7)
+            q_a, _, _, _ = ag.forward_step(obs, st1, [], 0.7)
+            for p in ag.consensus.parameters():
+                p.add_(0.5 * torch.randn_like(p))
+            q_b, _, _, _ = ag.forward_step(obs, dict(st1, z=torch.rand_like(st1['z'])), [], 0.7)
+        self.assertTrue(torch.equal(q_a, q_b))
+        self.assertEqual(len(ag._aux_q), 0)                                  # nothing collected while acting
+        ag.collect_aux = True
+        q, st, _, aux = ag.forward_step(obs, st0, [], 0.7)
+        self.assertEqual(len(ag._aux_q), 1)
+        self.assertEqual(len(ag._job_losses), 1)
+        self.assertTrue(torch.isfinite(ag._job_losses[0]))
+        if ag._job_losses[0].requires_grad:      # (no gradient when a single job is available, e.g. only scout)
+            ag._job_losses[0].backward()
+        self.assertIsNone(ag.q_head[0].weight.grad)                          # L_job never trains the acting head
+        self.assertIsNone(ag.q_aux[0].weight.grad)                           # ... nor the critic (detached)
+
+    def test_train_smoke(self):
+        import csv
+        import yaml
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            conf = yaml.safe_load((V4_CONFIG.parent / 'v4_auxq.yaml').read_text())
+            conf['training'] = dict(batch_size=16, buffer_size=2000)
+            (tmp / 'small.yaml').write_text(yaml.safe_dump(conf))
+            out = tmp / 'run'
+            cmd = [sys.executable, '-B', '-m', 'dycon4.train', '--tag', 'auxq_unittest', '--device', 'cpu',
+                   '--seed', '1001', '--total_steps', '1200', '--n_envs', '2', '--checkpoint-every', '1000',
+                   '--train-only', '--config', str(tmp / 'small.yaml'), '--output', str(out)]
+            res = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, timeout=900)
+            self.assertEqual(res.returncode, 0, res.stdout[-3000:] + res.stderr[-3000:])
+            want = {'q_loss', 'aux_q_loss', 'job_loss', 'acc_loss'}
+            with (out / 'metrics.csv').open() as f:
+                rows = [r for r in csv.DictReader(f) if r['tag'] in want]
+            self.assertEqual({r['tag'] for r in rows}, want)
+            self.assertTrue(all(math.isfinite(float(r['value'])) for r in rows))
+            ckpt = sorted((out / 'checkpoints').iterdir())[-1]
+            sd = torch.load(ckpt / 'agent.th', map_location='cpu')
+            self.assertIn('aux_mixer.hyper_w_1.0.weight', sd) if any(k.startswith('aux_mixer.hyper') for k in sd) \
+                else self.assertTrue(any(k.startswith('aux_mixer.') for k in sd))
+
+
+@unittest.skipUnless(HAS_TORCH, 'PyTorch not installed; run inside the container')
 class TestInstall(unittest.TestCase):
     """The patch layer: v2 stays v2, v4 builds V4Agent, results go to results_v4, children run dycon4."""
 

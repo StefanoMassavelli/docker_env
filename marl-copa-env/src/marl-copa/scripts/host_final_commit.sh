@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# HOST side of the campaign end (user 2026-12-11: "Commit 2, at the end, by chain_final.sh automatic"). Waits for
+# results_v4/.final_ready (written by scripts/chain_final.sh in the container), then commits code, docs and results_v4
+# on the current branch and pushes. Log: results_v4/final_commit.log ("PUSHED" / "PUSH FAILED" / "COMMIT FAILED").
+# Start (host): nohup setsid bash scripts/host_final_commit.sh > /dev/null 2>&1 &
+set -u
+cd "$(dirname -- "${BASH_SOURCE[0]}")/.." || exit 1
+LOG=results_v4/final_commit.log
+until [[ -f results_v4/.final_ready ]]; do sleep 300; done
+{
+  echo "=== final commit $(date)"
+  big=$(git ls-files -o -m --exclude-standard -- results_v4 docs dycon4 dycon_mag1 dycon_umbra1 scripts | while read -r f; do
+          [[ -f "$f" && $(stat -c %s "$f") -ge 99000000 ]] && echo "$f"; done)
+  if [[ -n "$big" ]]; then echo "COMMIT FAILED: files >= 99 MB: $big"; exit 1; fi
+  git add -- results_v4 docs dycon4 dycon_mag1 dycon_umbra1 scripts .gitignore || { echo "COMMIT FAILED: git add"; exit 1; }
+  git commit -q -m "Campaign 2026-12-11 results: auxQ, DyCon_Mag1, DyCon_Umbra1; final comparison report
+
+Report section 22 filled by scripts/chain_final.sh; results_v4 tables and the auxQ arm.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" || { echo "COMMIT FAILED: git commit"; exit 1; }
+  git log --oneline -1
+  if git push origin HEAD; then echo "PUSHED $(date)"; else echo "PUSH FAILED $(date)"; fi
+} >> "$LOG" 2>&1

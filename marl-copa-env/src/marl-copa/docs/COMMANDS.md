@@ -293,6 +293,24 @@ bash scripts/eval_dashboard.sh --run ladder_a ladder_a_ego ladder_b ladder_b_ego
 - The six trainings can also run at the same time: start each in its own terminal. Each launch uses all the GPU it gets, so they slow each other down.
 - Mode-B checkpoints remember their cone. Each rung is evaluated with its own `--fov-deg` / `--fov-range-m` / `--ego` automatically, and loading a checkpoint with different settings is refused.
 
+## Campaign 2026-12-11: auxQ, DyCon_Mag1, DyCon_Umbra1, final comparison folder
+Each chain trains one 6-seed arm under the shared training lock `results_v4/.train.lock`: one launch trains at a time, 3 seeds in parallel. It then evaluates on S5, removes 1 outlier and writes tier lists. `CHAIN_DRY=1` prints the commands. Generic runner: `scripts/chain_arm.sh`.
+```bash
+docker exec -d -w /root/marl-copa copa_lab_rtx50 bash dycon4/scripts/chain_auxq.sh          # results_v4/auxq_compare_S5.txt
+docker exec -d -w /root/marl-copa copa_lab_rtx50 bash dycon_mag1/scripts/chain_mag1.sh       # results_mag1/mag1_compare_S5.txt
+docker exec -d -w /root/marl-copa copa_lab_rtx50 bash dycon_umbra1/scripts/chain_umbra1.sh   # results_umbra1/umbra1_compare_S5.txt
+docker exec -d -w /root/marl-copa copa_lab_rtx50 bash scripts/chain_final.sh                 # waits for the three, then the folder below
+```
+- **One Mag1 / Umbra1 seed by hand:**
+  - `python3 -B -m dycon_mag1.train --tag T --seed 1001`
+  - `python3 -B -m dycon_umbra1.train --tag T --seed 1001`
+  - `final_eval`, `evaluate` and `periodic_eval` work as for `dycon5`.
+- **Final comparison folder:** `python3 -B -m dycon4.final_report [--out r_evals/NAME] [--no-new]` writes `r_evals/final_compare_<date>/`: box plots, tables, `FINDINGS.txt` (sorted by p-value) and the workflow PNGs.
+- **Workflow diagrams (host):** `python3 docs/figures/make_workflows.py` writes `docs/figures/workflow_{dycon4,dycon5,mag1,umbra1}.png` (headless Chrome).
+- **Tests:**
+  - `python3 -B -m unittest discover -s dycon_mag1/tests -t .`
+  - `python3 -B -m unittest discover -s dycon_umbra1/tests -t .`
+
 ## Other commands
 - **Mode B / ego heading flips:** `heading_flip_rate` in the training dashboard's metric selector and in `eval.json`.
 - **Re-record the strategy matrix of an existing run, with the animation** (needed for recordings made before 2026-11-18):

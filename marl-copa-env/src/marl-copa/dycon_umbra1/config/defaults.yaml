@@ -1,0 +1,17 @@
+# DyCon_Umbra1 section, added to the configuration at load time by dycon_umbra1/install.py (no other package is edited).
+# Design: docs/UMBRA_IMPLEMENTATION.md (UMBRA-lite, variant V0). Off by default, so every other run loads unchanged.
+umbra1:
+  enabled: false           # true (dycon_umbra1/config/umbra1.yaml) = build dycon_umbra1.agent.Umbra1Agent
+  pointer_dim: 64          # d of the entity-pointer Q  <W_q [h; c], W_k f(phi)> / sqrt(d) + b(phi)
+  r_slow: 0.1              # navigator: slow-down radius around the goal (sim units)
+  catch_radius: 0.05       # intercept: the agent may be this far from the invader path point (sim units)
+  intercept_horizon: 30    # intercept: earliest reachable point on the invader's path within this many steps
+  scout_radius: 0.7        # 4 scout anchors on this ring around home (v4's scout ring)
+  claim: true              # one-round claim protocol (V5 = off)
+  alpha_anneal_frac: 0.5   # price source in the learner: teacher with probability 1 - alpha, student with alpha;
+                           # alpha goes 0 -> 1 over this fraction of total_steps
+  beta_dual: 1.0           # weight of L_dual = sum (lambda_teacher - p*)^2 over priced items (hindsight LP duals)
+  gamma_distill: 1.0       # weight of L_distill = sum c_i(e) (lambda_student - sg(lambda_teacher))^2
+  distill_fresh_age: 20    # c_i(e) = 1 for entities known with age < this, else 0.1
+  r_def: 8.0               # LP utility of intercepting the invader (catch +4, breach avoided +4)
+  horizon_steps: 145       # LP: a resource is dropped for agent i if it cannot be picked and delivered in time

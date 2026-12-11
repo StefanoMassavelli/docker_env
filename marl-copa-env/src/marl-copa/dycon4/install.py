@@ -102,6 +102,16 @@ def install():
             from dycon4.aqmix_comm import AQ_STATE_KEYS, AQAgent
             learner.STATE_KEYS = rollout.STATE_KEYS = AQ_STATE_KEYS
             return AQAgent(cfg, dims)
+        if v4.get('enabled') and not v4.get('plan_to_q', True) and v4.get('aux_q', False):   # auxQ arm (2026-12-11)
+            from dycon4.agent import V4_STATE_KEYS
+            from dycon4.agent_auxq import V4AuxQAgent
+            learner.STATE_KEYS = rollout.STATE_KEYS = V4_STATE_KEYS
+            return V4AuxQAgent(cfg, dims)
+        if v4.get('enabled') and not v4.get('plan_to_q', True):         # noplanQ arm (2026-12-10)
+            from dycon4.agent import V4_STATE_KEYS
+            from dycon4.agent_noplan import V4NoPlanQAgent
+            learner.STATE_KEYS = rollout.STATE_KEYS = V4_STATE_KEYS
+            return V4NoPlanQAgent(cfg, dims)
         if v4.get('enabled'):
             from dycon4.agent import V4_STATE_KEYS, V4Agent
             learner.STATE_KEYS = rollout.STATE_KEYS = V4_STATE_KEYS
@@ -151,6 +161,8 @@ def install():
 
     def loss_terms(self, b, T_r, step):
         """:meth:`DyConLearner.loss_terms` + ``lambda_job * mean(L_job)`` for a v4 agent with ``lambda_job > 0``."""
+        if getattr(self.agent, 'aux_q', False):                          # auxQ arm: + the aux critic's TD loss
+            return aux_terms(self, b, T_r, step)
         buf = getattr(self.agent, '_job_losses', None)
         if buf is None or not getattr(self.agent, 'lambda_job', 0.0):
             return base_terms(self, b, T_r, step)
@@ -161,6 +173,32 @@ def install():
             loss = loss + self.agent.lambda_job * l_job
             named = dict(named, job_loss=l_job)
         buf.clear()
+        return loss, named, extra
+    def aux_terms(self, b, T_r, step):
+        """auxQ arm (dycon4/agent_auxq.py): base terms + ``lambda_job * L_job(q_aux)`` + ``lambda_aux * L_TD(q_aux)``."""
+        from dycon4.agent_auxq import aux_td_loss
+        agents = (self.agent, self.target_agent)
+        for ag in agents:
+            ag._aux_q.clear()
+            ag.collect_aux = True
+        self.agent._job_losses.clear()
+        try:
+            loss, named, extra = base_terms(self, b, T_r, step)
+            l_aux = aux_td_loss(self, b)
+        finally:
+            for ag in agents:
+                ag.collect_aux = False
+        loss = loss + self.agent.lambda_aux * l_aux
+        named = dict(named, aux_q_loss=l_aux)
+        buf = self.agent._job_losses
+        if buf and self.agent.lambda_job > 0:
+            l_job = torch.stack(buf).mean()
+            loss = loss + self.agent.lambda_job * l_job
+            named['job_loss'] = l_job
+        for ag in agents:
+            ag._aux_q.clear()
+        buf.clear()
+        named['total_loss'] = loss
         return loss, named, extra
     learner.DyConLearner.loss_terms = loss_terms
 

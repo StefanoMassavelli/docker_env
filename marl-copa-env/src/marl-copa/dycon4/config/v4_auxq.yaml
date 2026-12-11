@@ -1,0 +1,21 @@
+# DyCon v4 with an auxiliary plan-aware critic (user, 2026-12-11, problem 1): tr_A_v4_auxQ, dycon4/agent_auxq.py.
+# Acts like noplanQ (Q = MLP(h), GRU [e; a_prev], own map as encoder tokens, c in the encoder); adds q_aux([h; z; tau])
+# trained by TD through its own mixer (never used for acting) and v4's L_job on q_aux. Used with --config. Mode A only.
+v4:
+  enabled: true            # build a v4 agent
+  plan_to_q: false         # the acting Q-head reads only h (as noplanQ)
+  aux_q: true              # + the auxiliary critic q_aux([h; z; tau]) with its own mixer, never used for acting
+  lambda_aux_td: 1.0       # weight of the auxiliary TD loss
+  c_in_encoder: true       # without the plan, characteristics reach the action only through the encoder (as noplanQ)
+  lambda_job: 0.1          # v4's value-guided job loss, on q_aux (v4 value)
+model:
+  n_roles: 5               # v4: 5 job types
+  q_read_psi: false
+  invader_psi: false
+assumptions:
+  d_psi: 46
+  grad_frac_every: 0       # diagnostic off (it measures the TD gradient on the plan head of the acting Q)
+loss:
+  use_balance: false
+  lambda_div: 0.0
+  lambda_cap: 0.0

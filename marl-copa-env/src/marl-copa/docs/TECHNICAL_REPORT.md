@@ -1,6 +1,6 @@
 # DyCon vs COPA vs A-QMIX: technical report
 
-*State of the project on 2026-11-24. Every formula is taken from the code (file and function given). Every number
+*State of the project on 2026-11-24; sections 15–22 updated up to 2026-12-11. Every formula is taken from the code (file and function given). Every number
 is recomputed from `results/` at the time of writing. Paths are relative to `src/marl-copa/`.*
 
 ---
@@ -1066,18 +1066,155 @@ consensus, whatever its reward.
 - consensus timing: K = 3 rounds every 4 steps, or only when someone observes something new;
 - 6 seeds each for the ablations, 1 outlier removed. Tables: `results_v4/v4abl_compare_S5.txt`.
 
-## 16. DyCon v5: no task-specific job rules (implemented 2026-12-07, not trained yet)
+## 16. DyCon v5: no task-specific job rules (implemented 2026-12-07, trained 2026-12-10)
 
-v4's job layer is hand-coded for this task: 5 named jobs, per-job availability, 12 hand features, per-job decoding. v5 (`dycon5/`) replaces exactly that and keeps everything else from v4 (encoder, rule-based map and ψ, consensus, GRU, Q-head on `[h; z; τ]`, `L_job`, job exploration, the timing and memory switches). Two modes, `v5.job_mode`:
+### 16.1 How v5 differs from v4
 
-| | Entity-based (EB) | Fully latent (FL) |
+v4's job layer is hand-coded for this task. v5 (`dycon5/`) replaces **exactly** that layer and keeps everything else:
+- the encoder;
+- the rule-based map and ψ (46);
+- the consensus (warm start α = 0.7, K = 3 rounds of attention averaging);
+- the GRU, and the Q-head on `[h; z; τ]`;
+- `L_job`, job exploration, and the timing and memory switches.
+
+| Piece | v4 | v5 entity-based (EB) | v5 fully latent (FL) |
+|---|---|---|---|
+| Job set (plan columns) | 5 named jobs: harvest R / G / B, intercept, scout | m = 8: "serve map slot k" (home included) | m = 5 unnamed jobs |
+| Availability $a_{ijt}$ | per-job rules (a present resource of colour t, invader known, ...) | slot k known and present in i's map | always 1 |
+| Proposal features $f_{ijt}$ | 12 hand-built per job | 15 generic: $\lVert p_j-x_k\rVert$, age, present, slot one-hot (8), j's held item (4) | job one-hot (m), j's held item (4), j's position (2) |
+| Decoding job → target | `decode_targets`: **greedy nearest-pair matching** among the agents agreed on the same harvest colour; intercept = invader 1 step ahead; scout = evenly spaced ring points | target = the chosen slot's position $x_k$ in i's map | pointer $s_{itk} = W_q[e_i; \mathrm{emb}_t]\cdot W_k[\text{entry}_k]/\sqrt d$, hard argmax (straight-through in training) |
+| Coupling of the agents' targets | yes (matching on the agreed plan copy) | none | none |
+
+Unchanged in all three:
+- the plan $P_i[j]=\mathrm{softmax}\big((L_i[j]-\infty(1-a_{ij}))/T_r\big)$ with $z_i=P_i[i]$;
+- the target features $\tau_i=[x^\star-p_i,\ \lVert x^\star-p_i\rVert,\ \text{known},\ \text{age}/10]$;
+- $Q_i(a)=\mathrm{MLP}([h_i;z_i;\tau_i])$;
+- the loss $L=L_{TD}+0.01L_{acc}+0.001L_{MI}+0.01L_{coh}+0.1L_{job}$ ($+0.01L_{target}$, diagnostic), with
+  $L_{job}=\mathrm{CE}\big(P_i[i],\ \mathrm{softmax}_t\max_a Q_i([h;z;\tau_t])\big)$.
+
+### 16.2 Results (S5, best_val; Welch against `+v4A_std`)
+
+| Run | Seeds | All seeds | Outliers removed | vs v4 (all seeds) |
+|---|---|---|---|---|
+| `+v5A_fl` (FL) | 12 | 140.2 ± 15.4 | 145.1 ± 11.1 | +6.1 (p = 0.33) |
+| `tr_A_v5_eb` (EB) | 6 | 135.1 ± 10.3 | 137.9 | +1.0 (p = 0.87) |
+| `+v4A_std` (v4) | 12 | 134.1 ± 14.7 | 138.3 ± 12.0 | — |
+
+v5 matches v4 without the task-specific job layer. No difference is significant; with 6 against 12 seeds only gaps of about 17 points are detectable at 80 % power.
+
+### 16.3 Plan knockouts at test time (`r_evals/plan_knockout_20261210/`; paired over the same 6 checkpoints)
+
+| Knockout | v5 FL | v4 |
 |---|---|---|
-| Jobs | the 8 map slots ("serve slot k", home included) | 5 unnamed jobs |
-| Availability | the slot is known and present in the agent's map | always |
-| Scorer features of (row j, job) | distance from j to the slot, its age and presence, slot one-hot, j's held item | job one-hot, j's held item and position |
-| Target | the slot's position | a learned pointer over the 8 map entries (straight-through in training) |
+| τ = 0 | −3.6 (p = 0.03) | −4.9 (p = 0.03) |
+| z uniform | −2.5 (p = 0.02) | −0.1 (p = 0.70) |
+| both | −6.5 (p = 0.004) | −5.2 (p = 0.04) |
 
-Details: `docs/ALGORITHMS.md` §10 and `dycon5/README.md`.
+The trained policies keep about 95 % of their reward without the plan channel, so most of the reward sits in the encoder + GRU core.
+
+### 16.4 Homogeneous targets (open problem 3; `r_evals/plan_homogeneity_20261210/`)
+
+Greedy replays, first 10 S5 scenarios, every seed. Pairs of **non-carrying** agents heading to the same target:
+- v4 0.18 and `obs02` 0.17;
+- **v5 FL 0.62 and v5 EB 0.53** (Welch on per-seed fractions: p < 1e-4).
+
+Job labels are shared about equally often in all four runs (0.47–0.53 of pairs). v4's complementarity therefore comes from the hand-coded matching in `decode_targets`, not from the consensus.
+
+**The problem is kept open on purpose (user, 2026-12-11):** it shows that an explicit job allocation (as in v4) is needed. A learned assignment decoder was proposed and rejected as too close to UMBRA.
+
+## 17. Is the plan needed as an input? `tr_A_v4_noplanQ` (2026-12-10)
+
+**The arm** (`dycon4/agent_noplan.py`, `v4.plan_to_q: false`):
+- $Q=\mathrm{MLP}(h)$ and GRU input $[e;a_{prev}]$;
+- the own map enters the encoder as 8 tokens;
+- $c$ is in the encoder and $L_{job}$ is off;
+- the plan is still computed and trained by $L_{acc}, L_{MI}, L_{coh}$.
+
+The plan collapsed to "scout" within 0.4M steps (entropy 0.007).
+
+| Run | Seeds | All seeds | Outliers removed | Delivered |
+|---|---|---|---|---|
+| `+v4A_std` | 12 | 134.1 | 138.3 | 18.6 |
+| `+AQMIX_memComm` | 12 | 125.3 | 127.5 | 15.4 |
+| `tr_A_v4_noplanQ` | 6 | 114.7 ± 21.4 | 122.5 | 14.1 |
+| `+AQMIX_std` | 12 | 113.0 | 108.3 | 14.5 |
+
+- **Against v4:** −19.4 (p = 0.08) on all seeds, −15.7 (p = 0.03) with outliers removed, −28.6 (p = 0.02) on the same 6 seeds.
+- **Reading:** without a working plan v4 falls to the level of the A-QMIX memory baselines; the loss is in deliveries. Knocking the plan out of a *trained* v4 costs only about 5 %, so the plan matters mainly **during training**.
+- **Open (problem 1):** this arm cannot tell whether the gain comes from the agents *seeing* the targets while they learn, or from the training signal (`L_job`). Its plan collapsed.
+
+## 18. Problem 1 arm: auxiliary plan-aware critic `tr_A_v4_auxQ` (2026-12-11, training)
+
+`dycon4/agent_auxq.py`, `v4.aux_q: true`. The agent **acts exactly like noplanQ**, and adds two things:
+- $q^{aux}_i=\mathrm{MLP}([h_i;z_i;\tau_i])$ (v4's Q-head), trained by TD through its **own** COPA mixer $\big(\mathrm{Mix}^{aux}(q^{aux}_{1..n}[a])$ against $r+\gamma\,\mathrm{Mix}^{aux\prime}(\max_a q^{aux\prime})\big)$, and never used for acting;
+- v4's $L_{job}$ computed on $q^{aux}$ (λ = 0.1).
+
+$L = L_{TD}+L^{aux}_{TD}+0.1L_{job}+$ v4's plan losses. The auxiliary gradient reaches the shared encoder and GRU.
+
+**Reading the result:**
+- auxQ ≈ v4: the training signal alone restores the gain;
+- auxQ ≈ noplanQ (114.7): the agents must see the targets as input while they learn.
+
+6 seeds, `dycon4/scripts/chain_auxq.sh` → `results_v4/auxq_compare_S5.txt`.
+
+## 19. DyCon_Mag1: MAGNET implemented (`dycon_mag1/`, 2026-12-11)
+
+**Design:** `docs/MAGNET_IMPLEMENTATION.md`. This is the main arm only; the M0 scripted gate and the ablation arms are deferred. The package is a patch layer over `dycon5` (v5 EB claim matrix); no other package is edited. Per step and agent $i$:
+
+1. **Importance copies:** $u_i[e]$ is carried. The proposal is $f_u(\phi_{ie})=1+\tanh(\mathrm{MLP})$, the warm start $0.7u_{prev}+0.3f_u$, and per round
+   $u\leftarrow(1-\varepsilon)u+\varepsilon\sum_l w_{il,e}u_l[e]+\varepsilon_{loc}[e\in\text{view}](f_u-u)$,
+   over the senders that hold $e$, with the round's attention weights. $u$ travels in ψ ($d_\psi$ = 46 + 8 = 54).
+2. **Field:** $\Phi_i(x)=\sum_e(\text{claim}_{ie}-a_{ie})\,\kappa(\lVert x-p_e\rVert)$, with:
+   - $\kappa(d)=\tfrac12[(1+(d/0.05)^2)^{-1/2}+(1+(d/0.3)^2)^{-1/2}]$;
+   - $a_{ie}=(\text{prior}_{ie}+15\tanh f_A)\,u_{ie}$, where the prior is $10\,\text{skill}+1$ for a resource with free hands, 1 for home when carrying, and 4 for the invader;
+   - $\text{claim}_{ie}=\eta\sum_{j\neq i}\varrho_{ij}P_i[j,e]$ and $\varrho_{ij}=\sigma(f_\varrho(c_i,c_j,p_j-p_i,\text{age}))$.
+3. **Own claim row from the field**, after every round: $L_i[i,e]=-\Phi_i(p_e)/\tau_f$.
+4. **Readout:** $Q_i(a)=-\beta[\Phi_i(\tilde p(a))-\Phi_i(\tilde p(0))]+\rho([h;\Delta\Phi;c;\text{hold};t_{breach}])_a$, with the look-ahead $\tilde p=p+vt+\tfrac12a_{max}t^2u_a$ ($t$ = 1 step, $a_{max}=5\cdot$speed). Q reads no message.
+5. **Losses:** $L=L_{TD}+0.01L_{acc}+0.01L_{res}+0.1L_{int}$. $L_{int}$ is the CE of the own row against the slot reached 12 steps later; replay windows are pushed 8 steps late to label them.
+
+**Deviations from the design:**
+- the intent horizon is 12 steps (the delay must be a multiple of the window);
+- `L_job` is off and job exploration is off;
+- the consensus-timing switches are refused.
+
+**Tests:** 11 tests pass (`dycon_mag1/tests`): the kernel and an isolated well, the descent direction, gradcheck, the skip prior, the factory and flags-off identity (v5 unchanged), the own row, importance with ε = 0, Q depending on teammates only through Φ, gradients reaching every part, message bytes, speed, delayed-window labels, and a CPU smoke training.
+
+## 20. DyCon_Umbra1: UMBRA-lite V0 implemented (`dycon_umbra1/`, 2026-12-11)
+
+**Design:** `docs/UMBRA_IMPLEMENTATION.md`. This is variant V0 only; the U0 gate and V1–V5 are deferred. Agents agree on a **price per contested entity** (6 resources + invader) instead of an assignment.
+
+- **Candidates** (12): home (if carrying), the 6 resources (known, present, free hands), the invader's earliest reachable **intercept point** before the breach, and 4 scout anchors on the ring r = 0.7.
+- **Prices:**
+  - the Price-Student gives $\lambda_i^{(0)}(k)=\mathrm{softplus}(S([\phi_{ik};e_i]))$;
+  - K = 3 radio rounds average each slot's price over $i$ and the heard senders holding it, with **equal weights** (the senders' degrees are not in the message, so the design's Metropolis–Hastings weights are replaced);
+  - prices travel in ψ ($d_\psi$ = 54); the message carries no plan rows.
+- **Utility:** $\tilde u_i(e)=Q_i(e)-\lambda_i(e)$, where $Q_i(e)=\langle W_q[h;c],W_kf(\phi_{ie})\rangle/\sqrt{d}+b(\phi_{ie})$ is an entity pointer over 16 features per candidate.
+- **Acting:**
+  1. ε-greedy over valid targets;
+  2. a **one-round claim protocol** on the last round's links (the higher $\tilde u$ keeps a contested target; the loser takes its best target that no heard claimant holds);
+  3. a scripted **navigator** (velocity matching at $v_\infty$ = speed) turns the target into one of the 5 forces.
+- **Training:**
+  - a hindsight **assignment LP** on the true state of every window start (scipy HiGHS) gives item prices $p^\star$ (duals);
+  - the **Price-Teacher** (attention over the global state) is fitted with $L_{dual}=\lVert\lambda_s-p^\star\rVert^2$ and distilled into the student, $L_{distill}=\sum c_i(e)(\lambda_i-\mathrm{sg}\,\lambda_s)^2$;
+  - the online unroll uses teacher prices with probability $1-\alpha$, with α going 0 → 1 over the first half of training;
+  - the **unchanged COPA mixer** mixes $\tilde u$;
+  - the TD target is the target network's $\tilde u$ of the **post-claim** greedy choice (the claim protocol is replayed).
+- **Other deviations:** the reconnection rule is off (it steers primitive actions), and the claim round reuses the last consensus round's links instead of an extra (K+1)-th round.
+- **Theorem 2, numerical check:** with ε = 0.3 price noise, 7 of 60 synthetic instances end below $W^\star-2\varepsilon\min(N,J)$ with the one-round protocol. This is recorded in `dycon_umbra1/NOTES.md`; the protocol was not changed.
+- **Tests:** 10 tests pass: LP against brute force plus complementary slackness, Theorem 2, the claim protocol, the navigator (including the MPE physics), intercept, the factory and flags-off identity, price-consensus contraction, the teacher never called when acting, the monotone mixer (IGM), message bytes, and smoke training plus evaluation.
+
+## 21. Open problems (2026-12-11)
+
+| # | Problem | Status |
+|---|---|---|
+| 1 | Does the plan help training through *seeing the targets* or through *`L_job`*? | arm `tr_A_v4_auxQ` training |
+| 3 | v5 targets are homogeneous (53–62 % same-target pairs, against 18 % in v4) | **kept open on purpose**: evidence that explicit job allocation is needed |
+| — | K sweep of the consensus schedule | open |
+| — | Multi-invader map, mode B with several invaders | postponed |
+
+## 22. Campaign 2026-12-11: auxQ, Mag1, Umbra1 (results)
+
+*Filled in by `scripts/chain_final.sh` when the three chains end, from `results_v4/auxq_compare_S5.txt`, `results_mag1/mag1_compare_S5.txt`, `results_umbra1/umbra1_compare_S5.txt` and `r_evals/final_compare_<date>/FINDINGS.txt`.*
 
 ## Appendix A. Default hyperparameters
 
