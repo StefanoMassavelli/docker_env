@@ -1,0 +1,29 @@
+# DyCon v6 (user 2026-12-11/12, docs/DYCON6_FEASIBILITY.md): v5 FL with the plan replaced by per-agent claim rows
+# (latent job + softmax certainty per agent), max fusion per agent, dynamic consensus rounds, public decoder.
+# Used with --config (default of the dycon6 entry modules).
+v4:
+  enabled: true            # the v4 machinery (map, psi, merge, GRU, job exploration) is reused
+  lambda_job: 0.0          # v6 computes its own job loss (v6.lambda_job)
+  job_explore: true        # the own job is sampled with probability eps (claimed with p = 1, so it is executed)
+v5:
+  enabled: true
+  job_mode: latent         # fully latent jobs
+v6:
+  enabled: true
+model:
+  n_roles: 5               # 5 latent jobs (as v5 FL)
+  q_read_psi: false
+  invader_psi: false
+consensus:
+  K: 6                     # cap of the dynamic rounds (= radio rounds the channel draws per step)
+assumptions:
+  d_psi: 47                # psi sent = v4's 46 (own position, held colour, map) + the per-step priority
+  grad_frac_every: 0       # plan-head gradient-ratio diagnostic off (v6 has no v4 plan head)
+loss:
+  use_acc: false           # v4/v2 plan terms off: v6 has its own losses
+  use_mi: false
+  use_coh: false
+  use_balance: false
+  lambda_div: 0.0
+  lambda_cap: 0.0
+strategy_matrix: true      # record the claim tables at every checkpoint (dashboard /strategy, v6 matrix)

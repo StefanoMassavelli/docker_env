@@ -31,7 +31,8 @@ from dycon import paths
 from dycon4.compare import excluded, tag_dir
 
 GREY = '#9e9e9e'
-COL = dict(v2=GREY, v4A='#257de0', v4B='#6a4ce2', v5='#ee7fac', mag1='#008a17', umbra1='#ec4647', aq='#00b894')
+COL = dict(v2=GREY, v4A='#257de0', v4B='#6a4ce2', v5='#ee7fac', mag1='#008a17', umbra1='#ec4647', aq='#00b894',
+           copa='#f47230')
 ROOTS = ('results', 'results_v4', 'results_v5', 'results_mag1', 'results_umbra1')
 BASELINE_WORDS = ('AQ', 'COPA')
 SKIP_WORDS = ('_fail', '_oom', 'unittest', 'valchk')
@@ -223,6 +224,51 @@ def fig_versions(out, readme, allow_missing):
             '-' if lo is None else '[%+.1f, %+.1f]' % (lo, hi), '-' if p is None else '%.3f' % p))
     (out / 'v4_v5_mag1_umbra1_table_S5.txt').write_text('\n'.join(lines) + '\n')
     readme.append(('v4_v5_mag1_umbra1_box_S5.png / _table_S5.txt', ', '.join('%s n=%d' % (g['label'], g['n']) for g in gs)))
+
+
+def fig_sets(out, arms, sets, name, title):
+    """One box figure per evaluation set (all seeds, no trimming) + a table; ``arms`` = [(tag, family, label)]."""
+    lines = []
+    for set_ in sets:
+        gs = []
+        for tag, fam, lbl in arms:
+            r = seed_rewards(tag, set_, trimmed=False)
+            if not r:
+                continue
+            v = list(r.values())
+            gs.append(dict(tag=tag, label=lbl, colour=COL[fam], data=pooled(tag, set_, trimmed=False), n=len(v),
+                           mean=float(np.mean(v)), std=float(np.std(v, ddof=1)) if len(v) > 1 else 0.0, seeds=r))
+        if not gs:
+            continue
+        box_figure(gs, '%s - %s (all seeds)' % (title, set_), out / ('%s_box_%s.png' % (name, set_)), width=9)
+        ref = next((g for g in gs if g['tag'] == '+v4A_std'), None)
+        lines += ['', '=== %s (all seeds; Welch vs +v4A_std; "same seeds" = paired over the seeds both have)' % set_,
+                  '%-4s %-24s %5s %16s %10s %20s %8s %14s' % ('rank', 'run', 'seeds', 'reward', 'vs v4', '95 % CI', 'p',
+                                                              'same seeds p')]
+        for k, g in enumerate(sorted(gs, key=lambda g: -g['mean']), 1):
+            d = lo = hi = p = pp = None
+            if ref is not None and g is not ref:
+                d, lo, hi, p = welch(list(g['seeds'].values()), list(ref['seeds'].values()))
+                pp = paired(g['seeds'], ref['seeds'])[3]
+            lines.append('%-4d %-24s %5d %9.1f +/- %4.1f %10s %20s %8s %14s' % (
+                k, g['label'], g['n'], g['mean'], g['std'], '-' if d is None else '%+.1f' % d,
+                '-' if lo is None else '[%+.1f, %+.1f]' % (lo, hi), '-' if p is None else '%.3f' % p,
+                '-' if pp is None else '%.3f' % pp))
+    (out / ('%s_table.txt' % name)).write_text('%s\n' % title + '\n'.join(lines) + '\n')
+    return lines
+
+
+def generalisation(argv=None):
+    """``python3 -B -c 'from dycon4.final_report import generalisation; generalisation()' OUT``: v5 FL vs v4 (and
+    the 2026-12-04 baselines) on S3, S4, S5_inv2, S5_inv3 (+ S5 for reference)."""
+    import sys
+    out = Path((argv or sys.argv[1:])[0])
+    out.mkdir(parents=True, exist_ok=True)
+    arms = [('+v4A_std', 'v4A', 'DyCon v4 (+v4A_std)'), ('+v5A_fl', 'v5', 'DyCon v5 FL (+v5A_fl)'),
+            ('tr_AQMIX1', 'aq', 'A-QMIX (tr_AQMIX1)'), ('tr_COPA2', 'copa', 'COPA (tr_COPA2)')]
+    lines = fig_sets(out, arms, ('S3', 'S4', 'S5', 'S5_inv2', 'S5_inv3'), 'v5fl_vs_v4',
+                     'Generalisation: DyCon v5 fully latent vs DyCon v4 (team size, several invaders)')
+    print('\n'.join(lines))
 
 
 def copy_existing(out, readme):

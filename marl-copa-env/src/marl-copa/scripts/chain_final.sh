@@ -11,7 +11,7 @@ cd /root/marl-copa 2>/dev/null || cd "$(dirname -- "${BASH_SOURCE[0]}")/.." || e
 exec >> results_v4/chain_final.log 2>&1
 echo "=== start final $(date)"
 sleep 120
-while pgrep -f "[c]hain_(auxq|mag1|umbra1|arm).sh" > /dev/null; do sleep 300; done
+while pgrep -f "[c]hain_(auxq|mag1|umbra1|arm|v5gen).sh" > /dev/null; do sleep 300; done
 for f in results_v4/chain_auxq.log results_mag1/chain_mag1.log results_umbra1/chain_umbra1.log; do
   grep -q "=== all done" "$f" 2>/dev/null || echo "CHAIN NOT COMPLETE: $f (the report is built with what exists)"
 done

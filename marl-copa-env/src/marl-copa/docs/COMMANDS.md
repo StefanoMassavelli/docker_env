@@ -311,6 +311,30 @@ docker exec -d -w /root/marl-copa copa_lab_rtx50 bash scripts/chain_final.sh    
   - `python3 -B -m unittest discover -s dycon_mag1/tests -t .`
   - `python3 -B -m unittest discover -s dycon_umbra1/tests -t .`
 
+## DyCon v6 (2026-12-12): tests, chain with the 3-seed gate, strategy matrix
+
+Inside the container, from `/root/marl-copa`:
+
+```bash
+python3 -B -m unittest discover -s dycon6/tests -t .                       # 16 tests (fusion, rounds, matrix, smoke)
+CHAIN_DRY=1 bash dycon6/scripts/chain_v6.sh                                # print the chain's commands
+python3 -B -m dycon6.homogeneity --root results_v6 --tag tr_A_v6 --seeds 1001 1003 1005 --gate 0.25   # the gate alone
+python3 -B -m dycon6.homogeneity --root results_v6 --tag tr_A_v6 --compare --out results_v6/v6_homogeneity.txt
+```
+
+- **Chain:** started on the host with `docker exec -d -w /root/marl-copa copa_lab_rtx50 bash dycon6/scripts/chain_v6.sh`.
+  - It waits for the end of the 2026-12-11 campaign (`results_v4/.final_ready`), then trains `tr_A_v6`: 12 seeds, 3 at a time.
+  - When seeds 1001, 1003 and 1005 have finished it measures problem 3. If their mean same-target pairs are above 0.25 it
+    kills the training ("GATE FAILED", "TRAINING KILLED"); otherwise it goes on ("GATE PASSED").
+  - Log: `results_v6/chain_v6.log`. Tables: `results_v6/v6_compare_S5.txt`, `results_v6/v6_homogeneity.txt`,
+    `results_v6/gate_3seeds.txt`. It fills section 8 of `docs/DYCON6_FEASIBILITY.md`.
+- **Commit 3:** on the host, `scripts/host_v6_commit.sh` waits for `results_v6/.v6_ready`, then commits and pushes.
+  Log: `results_v6/v6_commit.log`.
+- **Strategy matrix:** recorded at every checkpoint. Use the dashboard page `/strategy`, then "Matrix (DyCon v6)":
+  after the rounds / round 0 / both. GIF: "Export GIF", or `dycon.strategy.export_gif` on a `strategy/step_*.npz`.
+- **Fixed rounds instead of dynamic:** `--config` a copy of `dycon6/config/v6.yaml` with `v6: {fixed_rounds: true}` and
+  `consensus: {K: 3}`.
+
 ## Other commands
 - **Mode B / ego heading flips:** `heading_flip_rate` in the training dashboard's metric selector and in `eval.json`.
 - **Re-record the strategy matrix of an existing run, with the animation** (needed for recordings made before 2026-11-18):

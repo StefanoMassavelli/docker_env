@@ -9,10 +9,12 @@ LOG=results_v4/final_commit.log
 until [[ -f results_v4/.final_ready ]]; do sleep 300; done
 {
   echo "=== final commit $(date)"
-  big=$(git ls-files -o -m --exclude-standard -- results_v4 docs dycon4 dycon_mag1 dycon_umbra1 scripts | while read -r f; do
+  paths=()   # 2026-12-12: + dycon5 (chain_v5gen.sh) and dycon6 (DyCon v6 code), only the paths that exist
+  for p in results_v4 docs dycon dycon4 dycon5 dycon6 dycon_mag1 dycon_umbra1 scripts .gitignore; do [[ -e $p ]] && paths+=("$p"); done
+  big=$(git ls-files -o -m --exclude-standard -- "${paths[@]}" | while read -r f; do
           [[ -f "$f" && $(stat -c %s "$f") -ge 99000000 ]] && echo "$f"; done)
   if [[ -n "$big" ]]; then echo "COMMIT FAILED: files >= 99 MB: $big"; exit 1; fi
-  git add -- results_v4 docs dycon4 dycon_mag1 dycon_umbra1 scripts .gitignore || { echo "COMMIT FAILED: git add"; exit 1; }
+  git add -- "${paths[@]}" || { echo "COMMIT FAILED: git add"; exit 1; }
   git commit -q -m "Campaign 2026-12-11 results: auxQ, DyCon_Mag1, DyCon_Umbra1; final comparison report
 
 Report section 22 filled by scripts/chain_final.sh; results_v4 tables and the auxQ arm.

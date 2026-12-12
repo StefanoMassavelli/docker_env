@@ -790,3 +790,36 @@ Training:
 - the unchanged mixer on $\tilde u$;
 - a TD target on the post-claim greedy choice.
 
+
+## 13. DyCon v6 (belief-row consensus), mode A
+
+Code: `dycon6/agent.py: V6Agent`, `belief.py`; config `dycon6/config/v6.yaml`; results in `results_v6/`. Design and
+implementation notes: `docs/DYCON6_FEASIBILITY.md` (sections 2–3 and 7).
+
+Each agent $i$ holds a **claim row**: for every agent $j$ it knows, a latent job $a_{ij}$, its certainty
+$p_{ij}$ (the claimant's softmax probability of $a_{ij}$ at $T=1$), the claimant and the claim's age.
+
+One step of agent $i$:
+1. Encode, observe into the own map, $\psi_i$ (v4's 46 numbers + a per-step priority).
+2. **Round 0, local data only:** own proposal $\ell_{ii}=\pi_{self}(e_i,h_i^{t-1},z_i^{t-1})$; predictions of the
+   teammates $\ell_{ij}=\pi_{pred}(e_i,p_j-p_i,\mathrm{hold}_j,c_j,\text{previous claim},\text{age})$. These are fused
+   with the claims held from the previous step.
+3. **Dynamic rounds (standard):** claims are sent and **fused per agent by the maximum** of $p\,\gamma^{age}$
+   ($\gamma=0.9$; per claimant only its freshest claim; ties to the higher priority). The agent's own entry is fused too,
+   so a more certain teammate can decide its job.
+   - In rounds $1..K-2$ the agent responds: $\ell_{ii}=\pi_{self}+\Delta_{self}(e_i,h_i^{t-1},t,\tau_t,\mathrm{ctx}_i(t),\text{held own claim})$.
+   - An agent sends only when its row changed; the step's consensus ends when nobody sends (cap `consensus.K` = 6).
+   - `v6.fixed_rounds: true` makes every agent send in every one of the K rounds.
+4. **Act:** own job $a_i$ = the diagonal claim (job exploration: a sampled job claimed with $p=1$); the target comes
+   from the **public decoder** $D(a_i,\psi_i,M_i)$, which any agent can run for any teammate;
+   $Q_i=\mathrm{MLP}([h_i;\mathrm{onehot}(a_i);\tau_i;\mathrm{ctx}_i(a_i)])$. $\mathrm{ctx}_i(t)$ is attention from
+   $(t,\text{its map entry},e_i)$ over the teammates' claims (job, $p$, decoded target, entry, priority bit, held item).
+5. **GRU** on $[e_i;a_{prev};\mathrm{onehot}(a_i^{t-1})]$.
+
+Loss: $\mathcal L_{TD}+0.1\,\mathcal L_{job}+0.1\,\mathcal L_{pred}+0.1\,\mathcal L_{int}$, with
+$\pi^*_i=\mathrm{softmax}(V_i(t\mid\mathrm{ctx}_i(t))/\beta)$:
+- $\mathcal L_{job}=\mathrm{CE}(\ell_{ii},\pi^*_i)$, at round 0 and after the responses;
+- $\mathcal L_{pred}=\mathrm{CE}(\ell^{(0)}_{ij},\pi^*_j)$, on the pairs where $i$ heard $j$ in the step;
+- $\mathcal L_{int}$: the own job's decoded entry vs the entry reached 12 steps later.
+
+Messages carry no gradient.

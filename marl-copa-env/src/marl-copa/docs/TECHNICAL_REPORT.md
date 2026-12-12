@@ -1203,14 +1203,15 @@ $L = L_{TD}+L^{aux}_{TD}+0.1L_{job}+$ v4's plan losses. The auxiliary gradient r
 - **Theorem 2, numerical check:** with ε = 0.3 price noise, 7 of 60 synthetic instances end below $W^\star-2\varepsilon\min(N,J)$ with the one-round protocol. This is recorded in `dycon_umbra1/NOTES.md`; the protocol was not changed.
 - **Tests:** 10 tests pass: LP against brute force plus complementary slackness, Theorem 2, the claim protocol, the navigator (including the MPE physics), intercept, the factory and flags-off identity, price-consensus contraction, the teacher never called when acting, the monotone mixer (IGM), message bytes, and smoke training plus evaluation.
 
-## 21. Open problems (2026-12-11)
+## 21. Open problems (2026-12-11, updated 2026-12-12)
 
 | # | Problem | Status |
 |---|---|---|
-| 1 | Does the plan help training through *seeing the targets* or through *`L_job`*? | arm `tr_A_v4_auxQ` training |
-| 3 | v5 targets are homogeneous (53–62 % same-target pairs, against 18 % in v4) | **kept open on purpose**: evidence that explicit job allocation is needed |
+| 1 | Does the plan help training through *seeing the targets* or through *`L_job`*? | **answered (2026-12-12): through seeing the targets.** `tr_A_v4_auxQ` (plan seen only by an auxiliary critic trained with `L_job`) scores 117.4 ± 3.7 (6 seeds), the same as `tr_A_v4_noplanQ` (114.7, p = 0.77) and 16.6 below v4 (p = 0.003): `L_job` alone does not recover v4 |
+| 3 | v5 targets are homogeneous (53–62 % same-target pairs, against 18 % in v4) | **kept open on purpose**: evidence that explicit job allocation is needed. A direct test, DyCon v6 (per-agent belief rows with certainty, latent jobs), is designed in `docs/DYCON6_FEASIBILITY.md` and implemented as `dycon6/` (2026-12-12); a 12-seed chain runs after the campaign and stops after 3 seeds unless their same-target pairs are at most 0.25 |
 | — | K sweep of the consensus schedule | open |
 | — | Multi-invader map, mode B with several invaders | postponed |
+| — | **Agents are penetrable in training** (user, 2026-12-12: make them non-penetrable). The MPE contact is soft (`copa/multiagent-particle-envs/multiagent/core.py: get_collision_force`, `contact_force` 1e2, `contact_margin` 1e-3): a penalty force, so agents can overlap | open |
 
 ## 22. Campaign 2026-12-11: auxQ, Mag1, Umbra1 (results)
 

@@ -1824,6 +1824,9 @@ STRATEGY_PAGE = r"""<!DOCTYPE html>
           <select id="tmode"><option value="auto" selected>Auto (matrix follows the animation)</option>
             <option value="manual">Manual (slider)</option></select></label>
         <label>Step t: <span id="t-label"></span><input type="range" id="t" min="0" max="144" value="0"></label>
+        <label id="v6round-lab" hidden>Matrix (DyCon v6)
+          <select id="v6round"><option value="1" selected>After the rounds</option>
+            <option value="0">Round 0 (own proposals)</option><option value="both">Both, side by side</option></select></label>
         <label>Animation
           <span style="display:flex; gap:8px"><button class="btn" id="play">&#9654; Play</button>
           <select id="speed"><option value="250">4 steps/s</option><option value="100" selected>10 steps/s</option><option value="40">25 steps/s</option></select>
@@ -1863,8 +1866,8 @@ const LETTER_COL = { c: '#38bdf8', D: '#ec4899', r: '#84cc16',   // collect / de
   R: '#dc2626', G: '#16a34a', B: '#2563eb', I: '#000000', S: '#ffffff' };   // v4 jobs (user 2026-12-07)
 function jobPlan() { const L = DATA.role_letters || []; return L.length === 5 && 'RGBIS'.split('').every(x => L.includes(x)); }
 function hexRgb(h) { return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); }
-function temperature(k, p) {   // v4: role colour blended toward neutral grey by 1 - p ("role temperature")
-  const c = hexRgb(colOf(k)), q = Math.max(0, Math.min(1, p));
+function temperature(k, p, base) {   // v4: role colour blended toward neutral grey by 1 - p ("role temperature")
+  const c = hexRgb(base || colOf(k)), q = Math.max(0, Math.min(1, p));
   return c.map(v => Math.round(v * q + 128 * (1 - q)));
 }
 function inkOf(rgb) { return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] > 140 ? '#000000' : '#ffffff'; }
@@ -1910,12 +1913,72 @@ async function loadCheckpoint() {
     : DATA.role_names.map((n, k) => `<span style="color:${colOf(k)}">■ <b>${letterOf(k)}</b></span> ${n}`).join(' &nbsp; ');
   $('role-legend').innerHTML = legend;
   $('letter-legend').innerHTML = legend + ' &nbsp; <span>· blank = row not held / agent absent</span>';
+  $('v6round-lab').hidden = !DATA.B_job;
+  if (DATA.B_job) $('letter-legend').innerHTML = Array.from({ length: DATA.P_own[0][0][0].length }, (_, k) =>
+      `<span style="color:${v6Col(k)}">■ <b>${k}</b></span>`).join(' ') + ' &nbsp; <span>· latent job (number), certainty underneath, ' +
+    'colour fades to grey as p falls; small square = map entry the job points to; diagonal = the job the agent will do (100 %), ' +
+    '"←l" = decided by agent l\'s claim; grey = no claim held</span>';
   drawChart(); drawStrip(); drawStep();
   if ($('tmode').value === 'auto' && !timer) startPlay();     // Auto (default): play and follow
 }
 const LM = { left: 80, top: 40, pad: 10 };
 function letterGeom(N) { const cv = $('letters'); const c = Math.min((cv.width - LM.left - LM.pad) / N, (cv.height - LM.top - LM.pad) / N); return c; }
+// DyCon v6 (dycon6/viz.py): one claim per cell = latent job, certainty (softmax p), claimant, decoded map entry.
+// Diagonal always 100 % (the agent knows what it will do); after the rounds a "<-l" badge when teammate l decided it.
+const V6_COL = ['#38bdf8', '#ec4899', '#84cc16', '#facc15', '#a78bfa', '#fb923c', '#2dd4bf', '#f472b6'];
+const SLOT_TXT = ['home', 'red', 'green', 'blue', 'red', 'green', 'blue', 'invader'];
+const SLOT_COL = ['#111111', '#ef4444', '#22c55e', '#3b82f6', '#ef4444', '#22c55e', '#3b82f6', '#000000'];
+function v6Col(k) { return V6_COL[k % V6_COL.length]; }
+function v6Panels() { const v = $('v6round').value; return v === 'both' ? [0, 1] : [+v]; }
+function v6Geom(N, nP) { const cv = $('letters'); return Math.min((cv.width - LM.left - LM.pad - (nP - 1) * 30) / (N * nP), (cv.height - LM.top - LM.pad) / N); }
+function drawLettersV6() {
+  const cv = $('letters'), ctx = cv.getContext('2d'), t = +$('t').value, N = DATA.alive[t].length, alive = DATA.alive[t];
+  const P = v6Panels(), c = v6Geom(N, P.length);
+  ctx.clearRect(0, 0, cv.width, cv.height); ctx.textBaseline = 'middle';
+  P.forEach((r, q) => {
+    const x0 = LM.left + q * (c * N + 30);
+    ctx.textAlign = 'center'; ctx.font = '12px sans-serif'; ctx.fillStyle = '#d6b89a';
+    ctx.fillText(r === 0 ? 'round 0 (own proposals)' : `after the rounds (${DATA.rounds[t]} used)`, x0 + c * N / 2, 10);
+    for (let j = 0; j < N; j++) { ctx.fillStyle = alive[j] ? '#fff7ed' : '#6b5a4a'; ctx.fillText(String(j), x0 + c * (j + 0.5), LM.top - 12); }
+    for (let i = 0; i < N; i++) {
+      if (q === 0) { ctx.textAlign = 'right'; ctx.fillStyle = alive[i] ? '#fff7ed' : '#6b5a4a'; ctx.fillText('row of ' + i, LM.left - 8, LM.top + c * (i + 0.5)); ctx.textAlign = 'center'; }
+      for (let j = 0; j < N; j++) {
+        const x = x0 + c * j, y = LM.top + c * i, k = DATA.B_job[t][r][i][j];
+        ctx.fillStyle = '#3c322a'; ctx.fillRect(x + 1, y + 1, c - 2, c - 2);
+        if (k < 0 || !alive[i] || !alive[j]) continue;
+        const p = i === j ? 1 : DATA.B_cert[t][r][i][j], rgb = temperature(0, p, v6Col(k)), ink = inkOf(rgb);
+        ctx.fillStyle = `rgb(${rgb.join(',')})`; ctx.fillRect(x + 1, y + 1, c - 2, c - 2);
+        ctx.fillStyle = ink; ctx.font = `bold ${Math.round(c * 0.4)}px sans-serif`; ctx.fillText(String(k), x + c / 2, y + c * 0.42);
+        ctx.font = `${Math.max(9, Math.round(c * 0.19))}px sans-serif`;
+        ctx.fillText(i === j ? '100%' : p.toFixed(2), x + c / 2, y + c * 0.78);
+        const sl = DATA.B_slot[t][r][i][j];
+        if (sl >= 0) { ctx.fillStyle = SLOT_COL[sl]; ctx.fillRect(x + c - 11, y + 4, 7, 7); ctx.strokeStyle = '#9ca3af'; ctx.lineWidth = 1; ctx.strokeRect(x + c - 11, y + 4, 7, 7); }
+        if (i === j) {
+          ctx.strokeStyle = '#f97316'; ctx.lineWidth = 2; ctx.strokeRect(x + 2, y + 2, c - 4, c - 4);
+          const src = DATA.B_src[t][r][i][j];
+          if (r === 1 && src >= 0 && src !== i) { ctx.fillStyle = ink; ctx.font = `bold ${Math.max(9, Math.round(c * 0.2))}px sans-serif`; ctx.fillText('←' + src, x + c * 0.25, y + c * 0.2); }
+        }
+        ctx.font = '12px sans-serif';
+      }
+    }
+  });
+}
+function cellInfoV6(e) {
+  const cv = $('letters'), r0 = cv.getBoundingClientRect(), sx = cv.width / r0.width, sy = cv.height / r0.height;
+  const t = +$('t').value, N = DATA.alive[t].length, P = v6Panels(), c = v6Geom(N, P.length);
+  const px = (e.clientX - r0.left) * sx - LM.left, q = Math.floor(px / (c * N + 30)), j = Math.floor((px - q * (c * N + 30)) / c);
+  const i = Math.floor(((e.clientY - r0.top) * sy - LM.top) / c), r = P[q];
+  if (r === undefined || i < 0 || j < 0 || i >= N || j >= N) { $('cell-info').textContent = ''; return; }
+  const k = DATA.B_job[t][r][i][j];
+  if (k < 0 || !DATA.alive[t][i] || !DATA.alive[t][j]) { $('cell-info').textContent = `agent ${i} holds no claim about agent ${j} (not heard, or absent)`; return; }
+  const sl = DATA.B_slot[t][r][i][j], src = DATA.B_src[t][r][i][j], ent = sl >= 0 ? ` (→ ${SLOT_TXT[sl]}, entry ${sl})` : '';
+  const who = src === i ? 'its own claim' : `agent ${src}'s claim`;
+  $('cell-info').innerHTML = i === j
+    ? `agent ${i} will do job <b style="color:${v6Col(k)}">${k}</b>${ent} — decided by ${who}; weight of that claim p = ${DATA.own_soft[t][r][i].toFixed(2)} (shown as 100 %: the agent knows what it will do)`
+    : `agent ${i}: agent ${j} does job <b style="color:${v6Col(k)}">${k}</b>${ent} with p = ${DATA.B_cert[t][r][i][j].toFixed(2)}, from ${who}`;
+}
 function drawLetters() {
+  if (DATA.B_job) { drawLettersV6(); return; }
   const cv = $('letters'), ctx = cv.getContext('2d'), t = +$('t').value, P = DATA.P_own[t], N = P.length, alive = DATA.alive[t];
   const c = letterGeom(N);
   ctx.clearRect(0, 0, cv.width, cv.height);
@@ -1948,6 +2011,7 @@ function drawLetters() {
 }
 function cellInfo(e) {
   if (!DATA) return;
+  if (DATA.B_job) { cellInfoV6(e); return; }
   const cv = $('letters'), r = cv.getBoundingClientRect(), sx = cv.width / r.width, sy = cv.height / r.height;
   const t = +$('t').value, P = DATA.P_own[t], N = P.length, c = letterGeom(N), alive = DATA.alive[t];
   const j = Math.floor(((e.clientX - r.left) * sx - LM.left) / c), i = Math.floor(((e.clientY - r.top) * sy - LM.top) / c);
@@ -1958,7 +2022,8 @@ function cellInfo(e) {
     : `agent ${i}'s copy has no row for agent ${j} (not heard, or absent)`;
 }
 const LM_COL = { 0: '#111111', 1: '#ef4444', 2: '#22c55e', 3: '#3b82f6', 4: '#000000' };
-function ownRole(t, j) { const row = DATA.P_own[t][j] ? DATA.P_own[t][j][j] : null;
+function ownRole(t, j) { if (DATA.B_job) { const k = DATA.B_job[t][1][j][j]; return DATA.alive[t][j] && k >= 0 ? k : -1; }
+  const row = DATA.P_own[t][j] ? DATA.P_own[t][j][j] : null;
   return DATA.alive[t][j] && row && row[0] !== null ? argmax(row) : -1; }
 function drawAnim() {
   const cv = $('anim'), ctx = cv.getContext('2d'), A = DATA.anim, W = cv.width, bar = 26, S = W;
@@ -2082,6 +2147,7 @@ $('export').onclick = () => {
     $('export-info').textContent = 'saved ' + name.replace(/"/g, '') + ' (also in results/<TAG>/dashboard/)'; });
 };
 $('letters').onmousemove = cellInfo;
+$('v6round').onchange = () => drawStep();
 $('letters').onmouseleave = () => { $('cell-info').textContent = ''; };
 $('play').onclick = togglePlay;
 $('speed').onchange = () => { if (timer) { togglePlay(); togglePlay(); } };

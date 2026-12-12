@@ -1,0 +1,14 @@
+# DyCon v6 section, added to the configuration at load time by dycon6/install.py (no other package is edited).
+# Design: docs/DYCON6_FEASIBILITY.md. Off by default, so every other run loads unchanged.
+v6:
+  enabled: false           # true (dycon6/config/v6.yaml) = build dycon6.agent.V6Agent
+  fixed_rounds: false      # false (standard, user 2026-12-12) = dynamic rounds: an agent sends only when its claim row
+                           # changed; the step's consensus ends when nobody sends (cap consensus.K).
+                           # true = every agent sends in every one of the consensus.K rounds (fuse / respond / announce)
+  gamma_age: 0.9           # age discount of a claim's certainty in the max fusion: p * gamma**age
+  beta: 1.0                # temperature of the value target pi* = softmax(V / beta) (own row and teammates' predictions)
+  lambda_job: 0.1          # L_job = CE(own row, pi*_i) at round 0 and after the responses
+  lambda_pred: 0.1         # L_pred = CE(prediction of j at round 0, pi*_j) on pairs where i heard j directly in the step
+  lambda_int: 0.1          # L_int = intent grounding: the own job's decoded entry vs the entry reached 12 steps later
+  int_delay: 8             # windows pushed this many steps late (a multiple of 4); label at window start + 8 + 4
+  r_reach: 0.1             # an entity counts as reached within this distance (sim units)

@@ -5,6 +5,19 @@ Newest first. Frozen in every entry:
 - the approved scenario sets (val, val35, S3, S4, S5, D3to5, D5to3, Dvar) and their seeds;
 - the 145-step test protocol.
 
+## DyCon v6, problem-list updates (2026-12-12)
+**Requested by the user.**
+- **New package `dycon6/`** (DyCon v6): belief-row consensus with softmax certainty, max fusion per agent, dynamic
+  rounds by default (`v6.fixed_rounds` for a fixed count), public decoder, `L_job` / `L_pred` / `L_int`. It is a patch
+  layer over `dycon5`; results go to `results_v6/` (git-ignored). Design and notes: `docs/DYCON6_FEASIBILITY.md`.
+- **`dycon/strategy.py`, `dycon/dashboard.py`:** v6 recordings (claim tables `B_job` / `B_cert` / `B_src` / `B_slot`)
+  are shown as the agents x agents matrix. The diagonal is at 100 % with a "←l" badge when a teammate decided the job;
+  round 0 / after the rounds; the GIF shows the scene next to the matrix. Older recordings are unchanged.
+- **`dycon4/compare.py`:** also finds runs in `results_v6/`.
+- **Chain `dycon6/scripts/chain_v6.sh`:** 12 seeds after the campaign, with a gate after 3 seeds (problem 3). Commit 3
+  by `scripts/host_v6_commit.sh`. `scripts/host_final_commit.sh` now also commits `dycon`, `dycon5` and `dycon6`.
+- **Technical report §21:** problem 1 answered (auxQ); new open problem "agents are penetrable in training".
+
 ## DyCon_Mag1, DyCon_Umbra1, auxQ arm, final comparison report (2026-12-11)
 **Requested by the user.**
 - **New packages:** `dycon_mag1/` (MAGNET, main arm) and `dycon_umbra1/` (UMBRA-lite V0). Both are patch layers over `dycon5`; no other package is edited. Results go to `results_mag1/` and `results_umbra1/` (git-ignored). See their READMEs and technical report §19–20.

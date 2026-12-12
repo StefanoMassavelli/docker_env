@@ -25,8 +25,8 @@ COLUMNS = (('reward', 'reward'), ('defenses_succeeded', 'caught'), ('defenses_fa
 
 def tag_dir(tag):
     """``results_v4/<tag>``, else ``results_v5/<tag>`` (DyCon v5, 2026-12-09), ``results_mag1/<tag>``,
-    ``results_umbra1/<tag>`` (2026-12-11), else ``results/<tag>`` (None if none)."""
-    for root in ('results_v4', 'results_v5', 'results_mag1', 'results_umbra1', 'results'):
+    ``results_umbra1/<tag>`` (2026-12-11), ``results_v6/<tag>`` (2026-12-12), else ``results/<tag>`` (None if none)."""
+    for root in ('results_v4', 'results_v5', 'results_mag1', 'results_umbra1', 'results_v6', 'results'):
         p = paths.ROOT / root / tag
         if p.is_dir():
             return p

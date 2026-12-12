@@ -1,14 +1,14 @@
 {
-  "step": 919880,
+  "step": 7499400,
   "total_steps": 7499400,
-  "reward": 7.54,
-  "epsilon": 0.6928133999805283,
-  "T_r": 0.9141445333333333,
-  "updates": 8836,
-  "phase": "training",
-  "last_val": 22.1,
-  "best_val": 22.1,
-  "best_val_step": 900160,
-  "elapsed": 2700.918863296509,
-  "updated_at": 1796964334.9182327
+  "reward": 85.72,
+  "epsilon": 0.050023174218542014,
+  "T_r": 0.300056,
+  "updates": 72100,
+  "phase": "done",
+  "last_val": 99.01,
+  "best_val": 101.27,
+  "best_val_step": 6801080,
+  "elapsed": 20580.74253177643,
+  "updated_at": 1796982214.7419012
 }
