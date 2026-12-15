@@ -214,7 +214,7 @@ def load_json(run_dir, step):
                 anim.update(heading=np.round(z['heading'].astype(float), 4).tolist(), fov_rad=float(z['fov_rad']),
                             fov_range=float(z['fov_range']))
             out['anim'] = anim
-        if 'B_job' in z.files:                   # DyCon v6 claim tables (dycon6/viz.py): one claim per cell
+        if 'B_job' in z.files:                   # DyCon v4.2 claim tables (dycon42/viz.py): one claim per cell
             for k in ('B_job', 'B_src', 'B_slot'):
                 out[k] = z[k].astype(int).tolist()
             for k in ('B_cert', 'own_soft', 'rounds'):
@@ -324,13 +324,13 @@ def state_frames(path, size=520):
 def export_gif(path, out, fps=10):
     """Write the recording at ``path`` (an npz) as a GIF at ``out``; returns ``out``.
 
-    DyCon v6 recordings (claim tables) get the scene next to the agents x agents matrix (:mod:`dycon6.viz`).
+    DyCon v4.2 recordings (claim tables) get the scene next to the agents x agents matrix (:mod:`dycon42.viz`).
     """
     with np.load(path) as z:
-        v6 = 'B_job' in z.files
-    if v6:
-        from dycon6.viz import state_frames as v6_frames
-        frames = v6_frames(path)
+        v42 = 'B_job' in z.files
+    if v42:
+        from dycon42.viz import state_frames as v42_frames
+        frames = v42_frames(path)
     else:
         frames = state_frames(path)
     out = Path(out)

@@ -1,0 +1,19 @@
+# Magnet2 section, added to the configuration at load time by dycon_mag2/install.py (no other package is edited).
+# Design: dycon_mag2/README.md (user 2026-12-14). Off by default, so every other run loads unchanged.
+mag2:
+  enabled: false           # true (dycon_mag2/config/mag2.yaml) = build dycon_mag2.agent.Mag2Agent
+  gamma_field: 0.99        # discount of the field values (the environment's gamma)
+  tau_f_init: 0.5          # field soft-max temperature tau (learned, softplus), reward units
+  W_init: 5.0              # initial continuation value W (value after a delivery; learned, softplus)
+  look_ks: [1, 3, 6]       # Q-head look-ahead horizons (steps of a held force, exact physics)
+  fd_delta: 0.02           # finite-difference step of the field gradient (sim units)
+  travel_a: 0.999          # travel time T = a max(0, d - reach) / (0.1 speed) + b (fit on the MPE physics,
+  travel_b: 1.37           #   r_evals/field_reality_20261214)
+  sector_r: 0.675          # search sectors: centres on the resource ring (radius 0.4-0.95) ...
+  sector_reach: 0.15       # ... reached / seen within this distance (+ the observation radius)
+  cov_max: 60              # coverage ages are capped here (steps)
+  lambda_field: 0.1        # per-agent field TD: V(p_t) <- r_i,t + gamma V(p_t+1)
+  lambda_int: 0.1          # intent grounding CE(softmax(own row), slot reached 12 steps later) (Mag1's)
+  int_delay: 8             # windows pushed this many steps late (multiple of 4) for the intent label
+  q_detach_field: false   # diagnostic (2026-12-14): true = the Q-loss does not train the field
+  r_reach: 0.1             # a slot counts as reached within this distance

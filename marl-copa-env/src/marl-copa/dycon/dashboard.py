@@ -1824,8 +1824,8 @@ STRATEGY_PAGE = r"""<!DOCTYPE html>
           <select id="tmode"><option value="auto" selected>Auto (matrix follows the animation)</option>
             <option value="manual">Manual (slider)</option></select></label>
         <label>Step t: <span id="t-label"></span><input type="range" id="t" min="0" max="144" value="0"></label>
-        <label id="v6round-lab" hidden>Matrix (DyCon v6)
-          <select id="v6round"><option value="1" selected>After the rounds</option>
+        <label id="v42round-lab" hidden>Matrix (DyCon v4.2)
+          <select id="v42round"><option value="1" selected>After the rounds</option>
             <option value="0">Round 0 (own proposals)</option><option value="both">Both, side by side</option></select></label>
         <label>Animation
           <span style="display:flex; gap:8px"><button class="btn" id="play">&#9654; Play</button>
@@ -1913,9 +1913,9 @@ async function loadCheckpoint() {
     : DATA.role_names.map((n, k) => `<span style="color:${colOf(k)}">■ <b>${letterOf(k)}</b></span> ${n}`).join(' &nbsp; ');
   $('role-legend').innerHTML = legend;
   $('letter-legend').innerHTML = legend + ' &nbsp; <span>· blank = row not held / agent absent</span>';
-  $('v6round-lab').hidden = !DATA.B_job;
+  $('v42round-lab').hidden = !DATA.B_job;
   if (DATA.B_job) $('letter-legend').innerHTML = Array.from({ length: DATA.P_own[0][0][0].length }, (_, k) =>
-      `<span style="color:${v6Col(k)}">■ <b>${k}</b></span>`).join(' ') + ' &nbsp; <span>· latent job (number), certainty underneath, ' +
+      `<span style="color:${v42Col(k)}">■ <b>${k}</b></span>`).join(' ') + ' &nbsp; <span>· latent job (number), certainty underneath, ' +
     'colour fades to grey as p falls; small square = map entry the job points to; diagonal = the job the agent will do (100 %), ' +
     '"←l" = decided by agent l\'s claim; grey = no claim held</span>';
   drawChart(); drawStrip(); drawStep();
@@ -1923,17 +1923,17 @@ async function loadCheckpoint() {
 }
 const LM = { left: 80, top: 40, pad: 10 };
 function letterGeom(N) { const cv = $('letters'); const c = Math.min((cv.width - LM.left - LM.pad) / N, (cv.height - LM.top - LM.pad) / N); return c; }
-// DyCon v6 (dycon6/viz.py): one claim per cell = latent job, certainty (softmax p), claimant, decoded map entry.
+// DyCon v4.2 (dycon42/viz.py): one claim per cell = latent job, certainty (softmax p), claimant, decoded map entry.
 // Diagonal always 100 % (the agent knows what it will do); after the rounds a "<-l" badge when teammate l decided it.
-const V6_COL = ['#38bdf8', '#ec4899', '#84cc16', '#facc15', '#a78bfa', '#fb923c', '#2dd4bf', '#f472b6'];
+const V42_COL = ['#38bdf8', '#ec4899', '#84cc16', '#facc15', '#a78bfa', '#fb923c', '#2dd4bf', '#f472b6'];
 const SLOT_TXT = ['home', 'red', 'green', 'blue', 'red', 'green', 'blue', 'invader'];
 const SLOT_COL = ['#111111', '#ef4444', '#22c55e', '#3b82f6', '#ef4444', '#22c55e', '#3b82f6', '#000000'];
-function v6Col(k) { return V6_COL[k % V6_COL.length]; }
-function v6Panels() { const v = $('v6round').value; return v === 'both' ? [0, 1] : [+v]; }
-function v6Geom(N, nP) { const cv = $('letters'); return Math.min((cv.width - LM.left - LM.pad - (nP - 1) * 30) / (N * nP), (cv.height - LM.top - LM.pad) / N); }
-function drawLettersV6() {
+function v42Col(k) { return V42_COL[k % V42_COL.length]; }
+function v42Panels() { const v = $('v42round').value; return v === 'both' ? [0, 1] : [+v]; }
+function v42Geom(N, nP) { const cv = $('letters'); return Math.min((cv.width - LM.left - LM.pad - (nP - 1) * 30) / (N * nP), (cv.height - LM.top - LM.pad) / N); }
+function drawLettersV42() {
   const cv = $('letters'), ctx = cv.getContext('2d'), t = +$('t').value, N = DATA.alive[t].length, alive = DATA.alive[t];
-  const P = v6Panels(), c = v6Geom(N, P.length);
+  const P = v42Panels(), c = v42Geom(N, P.length);
   ctx.clearRect(0, 0, cv.width, cv.height); ctx.textBaseline = 'middle';
   P.forEach((r, q) => {
     const x0 = LM.left + q * (c * N + 30);
@@ -1946,7 +1946,7 @@ function drawLettersV6() {
         const x = x0 + c * j, y = LM.top + c * i, k = DATA.B_job[t][r][i][j];
         ctx.fillStyle = '#3c322a'; ctx.fillRect(x + 1, y + 1, c - 2, c - 2);
         if (k < 0 || !alive[i] || !alive[j]) continue;
-        const p = i === j ? 1 : DATA.B_cert[t][r][i][j], rgb = temperature(0, p, v6Col(k)), ink = inkOf(rgb);
+        const p = i === j ? 1 : DATA.B_cert[t][r][i][j], rgb = temperature(0, p, v42Col(k)), ink = inkOf(rgb);
         ctx.fillStyle = `rgb(${rgb.join(',')})`; ctx.fillRect(x + 1, y + 1, c - 2, c - 2);
         ctx.fillStyle = ink; ctx.font = `bold ${Math.round(c * 0.4)}px sans-serif`; ctx.fillText(String(k), x + c / 2, y + c * 0.42);
         ctx.font = `${Math.max(9, Math.round(c * 0.19))}px sans-serif`;
@@ -1963,9 +1963,9 @@ function drawLettersV6() {
     }
   });
 }
-function cellInfoV6(e) {
+function cellInfoV42(e) {
   const cv = $('letters'), r0 = cv.getBoundingClientRect(), sx = cv.width / r0.width, sy = cv.height / r0.height;
-  const t = +$('t').value, N = DATA.alive[t].length, P = v6Panels(), c = v6Geom(N, P.length);
+  const t = +$('t').value, N = DATA.alive[t].length, P = v42Panels(), c = v42Geom(N, P.length);
   const px = (e.clientX - r0.left) * sx - LM.left, q = Math.floor(px / (c * N + 30)), j = Math.floor((px - q * (c * N + 30)) / c);
   const i = Math.floor(((e.clientY - r0.top) * sy - LM.top) / c), r = P[q];
   if (r === undefined || i < 0 || j < 0 || i >= N || j >= N) { $('cell-info').textContent = ''; return; }
@@ -1974,11 +1974,11 @@ function cellInfoV6(e) {
   const sl = DATA.B_slot[t][r][i][j], src = DATA.B_src[t][r][i][j], ent = sl >= 0 ? ` (→ ${SLOT_TXT[sl]}, entry ${sl})` : '';
   const who = src === i ? 'its own claim' : `agent ${src}'s claim`;
   $('cell-info').innerHTML = i === j
-    ? `agent ${i} will do job <b style="color:${v6Col(k)}">${k}</b>${ent} — decided by ${who}; weight of that claim p = ${DATA.own_soft[t][r][i].toFixed(2)} (shown as 100 %: the agent knows what it will do)`
-    : `agent ${i}: agent ${j} does job <b style="color:${v6Col(k)}">${k}</b>${ent} with p = ${DATA.B_cert[t][r][i][j].toFixed(2)}, from ${who}`;
+    ? `agent ${i} will do job <b style="color:${v42Col(k)}">${k}</b>${ent} — decided by ${who}; weight of that claim p = ${DATA.own_soft[t][r][i].toFixed(2)} (shown as 100 %: the agent knows what it will do)`
+    : `agent ${i}: agent ${j} does job <b style="color:${v42Col(k)}">${k}</b>${ent} with p = ${DATA.B_cert[t][r][i][j].toFixed(2)}, from ${who}`;
 }
 function drawLetters() {
-  if (DATA.B_job) { drawLettersV6(); return; }
+  if (DATA.B_job) { drawLettersV42(); return; }
   const cv = $('letters'), ctx = cv.getContext('2d'), t = +$('t').value, P = DATA.P_own[t], N = P.length, alive = DATA.alive[t];
   const c = letterGeom(N);
   ctx.clearRect(0, 0, cv.width, cv.height);
@@ -2011,7 +2011,7 @@ function drawLetters() {
 }
 function cellInfo(e) {
   if (!DATA) return;
-  if (DATA.B_job) { cellInfoV6(e); return; }
+  if (DATA.B_job) { cellInfoV42(e); return; }
   const cv = $('letters'), r = cv.getBoundingClientRect(), sx = cv.width / r.width, sy = cv.height / r.height;
   const t = +$('t').value, P = DATA.P_own[t], N = P.length, c = letterGeom(N), alive = DATA.alive[t];
   const j = Math.floor(((e.clientX - r.left) * sx - LM.left) / c), i = Math.floor(((e.clientY - r.top) * sy - LM.top) / c);
@@ -2147,7 +2147,7 @@ $('export').onclick = () => {
     $('export-info').textContent = 'saved ' + name.replace(/"/g, '') + ' (also in results/<TAG>/dashboard/)'; });
 };
 $('letters').onmousemove = cellInfo;
-$('v6round').onchange = () => drawStep();
+$('v42round').onchange = () => drawStep();
 $('letters').onmouseleave = () => { $('cell-info').textContent = ''; };
 $('play').onclick = togglePlay;
 $('speed').onchange = () => { if (timer) { togglePlay(); togglePlay(); } };

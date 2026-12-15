@@ -5,17 +5,42 @@ Newest first. Frozen in every entry:
 - the approved scenario sets (val, val35, S3, S4, S5, D3to5, D5to3, Dvar) and their seeds;
 - the 145-step test protocol.
 
-## DyCon v6, problem-list updates (2026-12-12)
+## DyCon v4.2: rename of v6 (2026-12-15)
+- Paired S5 test, 3-round explicit-job run vs v4 on seeds 1001-1011: 150.7 vs 143.2 (+7.5, p = 0.23), NOT_WORSE →
+  renamed as the user asked. DyCon v6 → **v4.2 latent** (latent jobs; tag `tr_A_v42_latent`), v6x → **v4.2** (v4's explicit jobs, 3 fixed rounds; tag `tr_A_v42`), package `dycon6` → `dycon42`, `results_v6` → `results_v42`, config section `v6:` → `v42:` (old configs with `v6:` still load). Names in older text, quotes included, were updated by `scripts/oneoff/rename_v6_to_v42.py`.
+- Magnet2 (`tr_A_mag2`, 2 seeds): failed (S5 15.2; the field collapses flat in the first 100k steps, agents idle);
+  diagnosis and two probes in `r_evals/mag2_field_20261214/diag/`.
+## Magnet2, v4.2 latent memory fix, RAM guard (2026-12-14, afternoon)
+- **Incident:** three v4.2 trainings filled the 62 GB host at 10:59 and the host froze (hard reboot at 12:30).
+- **RAM guard** `scripts/host_ram_guard.sh` (host): above 50 GiB it kills every chain and training in the container,
+  logs `RAM GUARD TRIGGERED` and exits. The user reboots by hand. Probe `scripts/ram_probe.sh`.
+- **v4.2 latent / v4.2:** exactly 3 rounds (as v4) and float16 replay windows (19.5 KB per window against 56 KB); `dycon42/paired.py`.
+- **Magnet2** (`dycon_mag2/`): learned field grounded in the rule rewards, no residual, field-only A-QMIX head.
+  Report script `r_evals/mag2_field_20261214/compare.py` (learned vs reality field).
+- `scripts/chain_arm.sh`: `CHAIN_SEEDS`, `CHAIN_K_OUT`. `dycon4/compare.py`: `results_mag2`.
+- Sequence `scripts/chain_20261214.sh`: Magnet2 (3 seeds) → report; v4.2 with 3 rounds (6 seeds) → paired decision.
+
+## DyCon v4.2, Mag1 12 seeds, plan analyses (2026-12-14)
+**Requested by the user** (2026-12-13).
+- **DyCon v4.2** (`dycon42/explicit.py`, `dycon42/config/v42.yaml`): v4.2 latent's belief-row consensus with dynamic rounds on v4's
+  explicit jobs and v4's decoding. Chain `dycon42/scripts/chain_v42_K6.sh`, 6 seeds (`results_v42/tr_A_v42_K6`). Fix in
+  `dycon42.agent.v42_losses` (masked jobs); v4.2 latent unchanged.
+- **Mag1, 12 seeds:** `dycon_mag1/scripts/chain_mag1_12.sh` -> `+mag1A` (tr_A_mag1's 6 seeds + 1013-1023), 2 outliers
+  removed, `results_mag1/mag1_12_compare_S5.txt`.
+- **Analyses:** `r_evals/v5fl_plan_vs_behaviour_20261214/` (does the agent go where the plan points; same-target pairs by
+  kind of target), `r_evals/mag1_plan_20261214/` (Mag1's plan diversification), `r_evals/v42_latent_decoder_20261213/`.
+
+## DyCon v4.2 latent, problem-list updates (2026-12-12)
 **Requested by the user.**
-- **New package `dycon6/`** (DyCon v6): belief-row consensus with softmax certainty, max fusion per agent, dynamic
-  rounds by default (`v6.fixed_rounds` for a fixed count), public decoder, `L_job` / `L_pred` / `L_int`. It is a patch
-  layer over `dycon5`; results go to `results_v6/` (git-ignored). Design and notes: `docs/DYCON6_FEASIBILITY.md`.
-- **`dycon/strategy.py`, `dycon/dashboard.py`:** v6 recordings (claim tables `B_job` / `B_cert` / `B_src` / `B_slot`)
+- **New package `dycon42/`** (DyCon v4.2 latent): belief-row consensus with softmax certainty, max fusion per agent, dynamic
+  rounds by default (`v42.fixed_rounds` for a fixed count), public decoder, `L_job` / `L_pred` / `L_int`. It is a patch
+  layer over `dycon5`; results go to `results_v42/` (git-ignored). Design and notes: `docs/DYCON42_FEASIBILITY.md`.
+- **`dycon/strategy.py`, `dycon/dashboard.py`:** v4.2 latent recordings (claim tables `B_job` / `B_cert` / `B_src` / `B_slot`)
   are shown as the agents x agents matrix. The diagonal is at 100 % with a "←l" badge when a teammate decided the job;
   round 0 / after the rounds; the GIF shows the scene next to the matrix. Older recordings are unchanged.
-- **`dycon4/compare.py`:** also finds runs in `results_v6/`.
-- **Chain `dycon6/scripts/chain_v6.sh`:** 12 seeds after the campaign, with a gate after 3 seeds (problem 3). Commit 3
-  by `scripts/host_v6_commit.sh`. `scripts/host_final_commit.sh` now also commits `dycon`, `dycon5` and `dycon6`.
+- **`dycon4/compare.py`:** also finds runs in `results_v42/`.
+- **Chain `dycon42/scripts/chain_v42_latent.sh`:** 12 seeds after the campaign, with a gate after 3 seeds (problem 3). Commit 3
+  by `scripts/host_v42_latent_commit.sh`. `scripts/host_final_commit.sh` now also commits `dycon`, `dycon5` and `dycon42`.
 - **Technical report §21:** problem 1 answered (auxQ); new open problem "agents are penetrable in training".
 
 ## DyCon_Mag1, DyCon_Umbra1, auxQ arm, final comparison report (2026-12-11)

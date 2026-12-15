@@ -9,8 +9,8 @@ LOG=results_v4/final_commit.log
 until [[ -f results_v4/.final_ready ]]; do sleep 300; done
 {
   echo "=== final commit $(date)"
-  paths=()   # 2026-12-12: + dycon5 (chain_v5gen.sh) and dycon6 (DyCon v6 code), only the paths that exist
-  for p in results_v4 docs dycon dycon4 dycon5 dycon6 dycon_mag1 dycon_umbra1 scripts .gitignore; do [[ -e $p ]] && paths+=("$p"); done
+  paths=()   # 2026-12-12: + dycon5 (chain_v5gen.sh) and dycon42 (DyCon v4.2 code), only the paths that exist
+  for p in results_v4 docs dycon dycon4 dycon5 dycon42 dycon_mag1 dycon_umbra1 scripts .gitignore; do [[ -e $p ]] && paths+=("$p"); done
   big=$(git ls-files -o -m --exclude-standard -- "${paths[@]}" | while read -r f; do
           [[ -f "$f" && $(stat -c %s "$f") -ge 99000000 ]] && echo "$f"; done)
   if [[ -n "$big" ]]; then echo "COMMIT FAILED: files >= 99 MB: $big"; exit 1; fi

@@ -18,7 +18,8 @@ PKG=$1 TAG=$2 CFG=$3 RR=$4 NAME=$5 CMP=$6 EXTRA=${7:-}
 DRY=${CHAIN_DRY:-0}
 MAXPAR=${CHAIN_MAX_PARALLEL:-3}
 EVAL_PAR=${EVAL_PAR:-3}
-SEEDS6="1001 1003 1005 1007 1009 1011"
+SEEDS6=${CHAIN_SEEDS:-"1001 1003 1005 1007 1009 1011"}   # CHAIN_SEEDS: another seed list (2026-12-14)
+KOUT=${CHAIN_K_OUT:-1}                                   # CHAIN_K_OUT: seeds removed as outliers (0 = none)
 LOCK=results_v4/.train.lock
 mkdir -p "$RR"
 if [[ $DRY != 1 ]]; then
@@ -70,9 +71,10 @@ if [[ $DRY != 1 ]]; then
   fail=0; for s in $SEEDS6; do has_eval $s || { echo "FINAL EVAL FAILED: $TAG seed$s"; fail=1; }; done
   (( fail )) || echo "EVALUATIONS DONE $TAG $(date)"
 fi
-if [[ $DRY == 1 ]]; then echo "DRY: python3 -B -m dycon4.outliers --tags $TAG --k 1 --write"
+if (( KOUT == 0 )); then echo "no outlier removal for $TAG (CHAIN_K_OUT=0)"
+elif [[ $DRY == 1 ]]; then echo "DRY: python3 -B -m dycon4.outliers --tags $TAG --k $KOUT --write"
 elif grep -q "^'$TAG':" dycon4/config/excluded_seeds.yaml; then echo "skip outliers $TAG: recorded"
-else python3 -B -m dycon4.outliers --tags $TAG --k 1 --write | tee -a "$RR/${NAME}_outliers.txt"
+else python3 -B -m dycon4.outliers --tags $TAG --k $KOUT --write | tee -a "$RR/${NAME}_outliers.txt"
 fi
 
 # --- 4. tables
@@ -84,7 +86,7 @@ else
     python3 -B -m dycon4.compare --tags $TAG $CMP --ref +v4A_std
     echo; echo "### All seeds (no removal)"
     python3 -B -m dycon4.compare --tags $TAG $CMP --ref +v4A_std --all-seeds
-    echo; echo "### Same 6 seeds ($SEEDS6), all seeds kept"
+    echo; echo "### Same seeds ($SEEDS6), all seeds kept"
     python3 -B -m dycon4.compare --tags $TAG $CMP --ref +v4A_std --all-seeds --seeds $SEEDS6
     for ref in $EXTRA; do
       echo; echo "### All seeds, Welch vs $ref"

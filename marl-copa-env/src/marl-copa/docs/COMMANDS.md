@@ -311,29 +311,57 @@ docker exec -d -w /root/marl-copa copa_lab_rtx50 bash scripts/chain_final.sh    
   - `python3 -B -m unittest discover -s dycon_mag1/tests -t .`
   - `python3 -B -m unittest discover -s dycon_umbra1/tests -t .`
 
-## DyCon v6 (2026-12-12): tests, chain with the 3-seed gate, strategy matrix
+## DyCon v4.2 latent (2026-12-12): tests, chain with the 3-seed gate, strategy matrix
 
 Inside the container, from `/root/marl-copa`:
 
 ```bash
-python3 -B -m unittest discover -s dycon6/tests -t .                       # 16 tests (fusion, rounds, matrix, smoke)
-CHAIN_DRY=1 bash dycon6/scripts/chain_v6.sh                                # print the chain's commands
-python3 -B -m dycon6.homogeneity --root results_v6 --tag tr_A_v6 --seeds 1001 1003 1005 --gate 0.25   # the gate alone
-python3 -B -m dycon6.homogeneity --root results_v6 --tag tr_A_v6 --compare --out results_v6/v6_homogeneity.txt
+python3 -B -m unittest discover -s dycon42/tests -t .                       # 16 tests (fusion, rounds, matrix, smoke)
+CHAIN_DRY=1 bash dycon42/scripts/chain_v42_latent.sh                                # print the chain's commands
+python3 -B -m dycon42.homogeneity --root results_v42 --tag tr_A_v42_latent --seeds 1001 1003 1005 --gate 0.25   # the gate alone
+python3 -B -m dycon42.homogeneity --root results_v42 --tag tr_A_v42_latent --compare --out results_v42/v42_latent_homogeneity.txt
 ```
 
-- **Chain:** started on the host with `docker exec -d -w /root/marl-copa copa_lab_rtx50 bash dycon6/scripts/chain_v6.sh`.
-  - It waits for the end of the 2026-12-11 campaign (`results_v4/.final_ready`), then trains `tr_A_v6`: 12 seeds, 3 at a time.
+- **Chain:** started on the host with `docker exec -d -w /root/marl-copa copa_lab_rtx50 bash dycon42/scripts/chain_v42_latent.sh`.
+  - It waits for the end of the 2026-12-11 campaign (`results_v4/.final_ready`), then trains `tr_A_v42_latent`: 12 seeds, 3 at a time.
   - When seeds 1001, 1003 and 1005 have finished it measures problem 3. If their mean same-target pairs are above 0.25 it
     kills the training ("GATE FAILED", "TRAINING KILLED"); otherwise it goes on ("GATE PASSED").
-  - Log: `results_v6/chain_v6.log`. Tables: `results_v6/v6_compare_S5.txt`, `results_v6/v6_homogeneity.txt`,
-    `results_v6/gate_3seeds.txt`. It fills section 8 of `docs/DYCON6_FEASIBILITY.md`.
-- **Commit 3:** on the host, `scripts/host_v6_commit.sh` waits for `results_v6/.v6_ready`, then commits and pushes.
-  Log: `results_v6/v6_commit.log`.
-- **Strategy matrix:** recorded at every checkpoint. Use the dashboard page `/strategy`, then "Matrix (DyCon v6)":
+  - Log: `results_v42/chain_v42_latent.log`. Tables: `results_v42/v42_latent_compare_S5.txt`, `results_v42/v42_latent_homogeneity.txt`,
+    `results_v42/gate_3seeds.txt`. It fills section 8 of `docs/DYCON42_FEASIBILITY.md`.
+- **Commit 3:** on the host, `scripts/host_v42_latent_commit.sh` waits for `results_v42/.v42_latent_ready`, then commits and pushes.
+  Log: `results_v42/v42_latent_commit.log`.
+- **Strategy matrix:** recorded at every checkpoint. Use the dashboard page `/strategy`, then "Matrix (DyCon v4.2 latent)":
   after the rounds / round 0 / both. GIF: "Export GIF", or `dycon.strategy.export_gif` on a `strategy/step_*.npz`.
-- **Fixed rounds instead of dynamic:** `--config` a copy of `dycon6/config/v6.yaml` with `v6: {fixed_rounds: true}` and
+- **Fixed rounds instead of dynamic:** `--config` a copy of `dycon42/config/v42_latent.yaml` with `v42: {fixed_rounds: true}` and
   `consensus: {K: 3}`.
+
+## DyCon v4.2 and Mag1 12 seeds (2026-12-14)
+Inside the container, from `/root/marl-copa`. Both chains train under the shared lock `results_v4/.train.lock` (one
+launch at a time, 3 seeds in parallel); start them from the host with `docker exec -d -w /root/marl-copa copa_lab_rtx50 bash ...`.
+
+| Command | What it does |
+|---|---|
+| `bash dycon_mag1/scripts/chain_mag1_12.sh` | Mag1 seeds 1013-1023 -> `+mag1A` (12 seeds), evals, 2 outliers, `results_mag1/mag1_12_compare_S5.txt` |
+| `bash dycon42/scripts/chain_v42_K6.sh` | v4.2 (explicit jobs), 6 seeds -> `results_v42/tr_A_v42_K6`, `v42_compare_S5.txt`, `v42_homogeneity.txt` |
+| `python3 -B -m unittest dycon42.tests.test_v42` | v4.2 tests |
+| `python3 -B r_evals/v5fl_plan_vs_behaviour_20261214/plan_follow.py` | does the agent go where its plan points (v4 vs v5 FL) |
+| `python3 -B r_evals/v5fl_plan_vs_behaviour_20261214/pairs.py PKG LABEL RUN_DIR` | same-target pairs split by target kind |
+| `python3 -B r_evals/mag1_plan_20261214/mag1_plan.py` | Mag1's plan diversification |
+
+## Magnet2, v4.2 latent memory fix, RAM guard (2026-12-14)
+```
+# host: RAM guard (kills everything above 50 GiB; stop with: touch r_evals/ram_20261214/guard.stop)
+nohup setsid bash scripts/host_ram_guard.sh > /dev/null 2>&1 &
+# host: RAM / speed probe of one training (10 min)
+bash scripts/ram_probe.sh dycon_mag2 dycon_mag2/config/mag2.yaml 600 mag2
+# container: tests
+python3 -B -m unittest discover -s dycon_mag2/tests -t .
+python3 -B -m unittest discover -s dycon42/tests -t .
+# container: the sequence (Magnet2 -> report; v42 3 rounds -> paired decision)
+PAR_MAG2=3 PAR_V42=3 nohup bash scripts/chain_20261214.sh > /dev/null 2>&1 &
+# container: paired decision by hand
+python3 -B -m dycon42.paired --tag tr_A_v42
+```
 
 ## Other commands
 - **Mode B / ego heading flips:** `heading_flip_rate` in the training dashboard's metric selector and in `eval.json`.

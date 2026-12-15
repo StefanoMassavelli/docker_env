@@ -35,7 +35,7 @@ The v5 entity-based (EB) plan already agrees on an assignment over the 8 map slo
 |---|---|---|
 | New vectorised grid environment, 6–7 invaders, `N ∈ {2..6}` curriculum | **Dropped.** The current environment is used unchanged (MPE, 1 invader, N = 5, evaluation sets S3–S5, D3→5, D5→3, Dvar). | To-do 6.3 asks for "your environment"; comparisons with DyCon need the same environment. |
 | Belief map `B_i` (L × L grid) with diff fusion, at most 3 hops | **v4 map** `M[B,N,8,5]`; freshest-wins merge every round; ψ relays the whole map | Already implemented and tested. Relay through ψ is unlimited store-and-forward, a superset of 3 hops. |
-| 5-channel spatial price field `{R, G, B, explore, defend}` | **Scalar price per entity** (the brief's variant V6) as the main form; the field is an optional Stage 2 (Section 12) | 8 fixed slots make per-entity prices exact. The field mainly serves undiscovered items and exploration in a big grid. |
+| 5-channel spatial price field `{R, G, B, explore, defend}` | **Scalar price per entity** (the brief's variant v4.2 latent) as the main form; the field is an optional Stage 2 (Section 12) | 8 fixed slots make per-entity prices exact. The field mainly serves undiscovered items and exploration in a big grid. |
 | Frontier clusters as exploration targets | **4 scout anchors** on v4's scout ring (radius 0.7 around home), with no price | v4 already uses these points for its scout job. |
 | Entity id = hash of position + type | **Map slot index** (global and stable: slot k is the same resource for every agent) | Stable slots exist here; see `dycon4/tasks.py`. |
 | Hindsight LP duals | **Kept**, on snapshots of the current state (Section 6) | — |

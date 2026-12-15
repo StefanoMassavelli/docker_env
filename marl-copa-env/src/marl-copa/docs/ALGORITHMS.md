@@ -791,10 +791,10 @@ Training:
 - a TD target on the post-claim greedy choice.
 
 
-## 13. DyCon v6 (belief-row consensus), mode A
+## 13. DyCon v4.2 latent (belief-row consensus), mode A
 
-Code: `dycon6/agent.py: V6Agent`, `belief.py`; config `dycon6/config/v6.yaml`; results in `results_v6/`. Design and
-implementation notes: `docs/DYCON6_FEASIBILITY.md` (sections 2–3 and 7).
+Code: `dycon42/agent.py: V42LatentAgent`, `belief.py`; config `dycon42/config/v42_latent.yaml`; results in `results_v42/`. Design and
+implementation notes: `docs/DYCON42_FEASIBILITY.md` (sections 2–3 and 7).
 
 Each agent $i$ holds a **claim row**: for every agent $j$ it knows, a latent job $a_{ij}$, its certainty
 $p_{ij}$ (the claimant's softmax probability of $a_{ij}$ at $T=1$), the claimant and the claim's age.
@@ -809,7 +809,7 @@ One step of agent $i$:
    so a more certain teammate can decide its job.
    - In rounds $1..K-2$ the agent responds: $\ell_{ii}=\pi_{self}+\Delta_{self}(e_i,h_i^{t-1},t,\tau_t,\mathrm{ctx}_i(t),\text{held own claim})$.
    - An agent sends only when its row changed; the step's consensus ends when nobody sends (cap `consensus.K` = 6).
-   - `v6.fixed_rounds: true` makes every agent send in every one of the K rounds.
+   - `v42.fixed_rounds: true` makes every agent send in every one of the K rounds.
 4. **Act:** own job $a_i$ = the diagonal claim (job exploration: a sampled job claimed with $p=1$); the target comes
    from the **public decoder** $D(a_i,\psi_i,M_i)$, which any agent can run for any teammate;
    $Q_i=\mathrm{MLP}([h_i;\mathrm{onehot}(a_i);\tau_i;\mathrm{ctx}_i(a_i)])$. $\mathrm{ctx}_i(t)$ is attention from

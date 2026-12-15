@@ -15,7 +15,9 @@
 # DyCon_Mag1 / DyCon_Umbra1 runs (2026-12-11): ignored like /results_v5/
 /results_mag1/
 /results_umbra1/
-/results_v6/
+/results_v42/
+# DyCon_Mag2 runs (2026-12-15): ignored like /results_mag1/ (2.7 GB, files > 100 MB GitHub limit)
+/results_mag2/
 /logs/
 /src-2/
 /release/
