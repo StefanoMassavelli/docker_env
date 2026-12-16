@@ -1,0 +1,8 @@
+# Magnet3 section, added to the configuration at load time by dycon_mag3/install.py (no other package is edited).
+# Design: dycon_mag3/README.md (user 2026-12-16). Off by default, so every other run loads unchanged.
+mag3:
+  enabled: false           # true (dycon_mag3/config/mag3.yaml) = build dycon_mag3.agent.Mag3Agent
+  gate_floor: 0.25         # A = R (floor + (2 - floor) sigmoid(f_A)): a rewarded option keeps >= floor * R
+  lambda_fmax: 0.1         # max-backup field TD: V(p_t) <- max(r_t + g V_t+1(p_t+1), g max_a V_t(x_a^1))
+  lambda_cal: 0.1          # calibration labels: presence BCE + arrival-time Huber + who-first BCE (on D)
+  lambda_map: 0.1          # learned map merge vs the true map (dycon42/lmerge.py)

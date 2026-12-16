@@ -1,4 +1,4 @@
-"""Workflow diagrams of DyCon v4, DyCon v5, DyCon_Mag1 and DyCon_Umbra1 (user, 2026-12-11).
+"""Workflow diagrams of DyCon v4, DyCon v5, DyCon_Mag1, DyCon_Umbra1 (user, 2026-12-11) and DyCon v4.2 (2026-12-16).
 
 Same style as the earlier method figures (g_copa / f_magnet_pipeline): SVG boxes, orange = the agent's own modules,
 violet = knowledge (map), green = radio / agreement, blue = training-only (centralised), grey = environment.
@@ -18,9 +18,10 @@ W, H = 980, 640
 
 
 class Fig:
-    def __init__(self, title, colour=O):
+    def __init__(self, title, colour=O, w=W, h=H):
         self.parts = []
         self.title, self.colour = title, colour
+        self.w, self.h = w, h
 
     def box(self, x, y, w, h, title, lines=(), c=O, solid=False, dashed=False, fs=10.5):
         fill = c if solid else FILL[c]
@@ -66,7 +67,8 @@ class Fig:
                 % (self.colour, html.escape(self.title)))
         return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" '
                 'font-family="Inter, Helvetica, Arial, sans-serif"><defs>%s</defs>'
-                '<rect width="100%%" height="100%%" fill="#fff"/>%s%s</svg>') % (W, H, W, defs, head, ''.join(self.parts))
+                '<rect width="100%%" height="100%%" fill="#fff"/>%s%s</svg>') % (self.w, self.h, self.w, defs, head,
+                                                                                ''.join(self.parts))
 
 
 def enc_to_gru(f, y_gru):
@@ -270,6 +272,107 @@ def umbra1():
     return f
 
 
+def v42():
+    """DyCon v4.2 (user, 2026-12-16): one step of agent i, with a side table: learned vs hard-coded, where consensus acts."""
+    f = Fig('DyCon v4.2 - one decision step of agent i (v4 jobs and map; claims fused by maximum certainty, 3 fixed rounds)',
+            O, w=1480, h=660)
+    common_front(f, ('MHA over own view, teammates,', 'landmarks (v4 encoder)'))
+    f.frame(195, 40, 765, 330, 'radio: 3 FIXED consensus rounds per step (links, drops, delay 0-2); map merged after every round', G)
+    f.box(215, 64, 175, 72, 'round 0: proposals', ['own claim: pi_self(e_i, h_i^(t-1))', 'teammates: pi_pred(.) predictions',
+                                                  'allowed jobs only (mask)', 'claim = (job, p, claimant, age)'], O)
+    f.box(410, 64, 165, 72, 'message of agent i', ['(id, c_i, psi_i = v4 psi + priority,', 'claim per known agent (3 each),',
+                                                   'alive) = 67 numbers', '+ pi*_i (5) in the last round'], G)
+    f.box(595, 64, 170, 72, 'round 1: MAX FUSION', ['per agent j keep the claim with', 'the largest p * 0.9^age', 'ties -> higher priority',
+                                                    'own entry too (no averaging)'], G, solid=True)
+    f.box(785, 64, 160, 72, 'map merge', ['freshest entry wins per slot', '(after every round;', 'relay = store-and-forward)'], V)
+    f.box(215, 168, 260, 72, 'round 2: RESPOND, then fuse', ['l_ii <- pi_self + Delta_self(e_i, h, t, tau_t,',
+                                                             'ctx_i(t), held own claim)', 'attends over the teammates\' claims;',
+                                                             're-issued only if it says something new'], G)
+    f.box(495, 168, 270, 72, 'round 3: ANNOUNCE', ['own job frozen and sent;', 'every neighbour ends the step knowing',
+                                                    'what each agent will do'], G)
+    f.box(785, 168, 160, 72, 'claim table', ['one row per agent:', 'job, certainty p,', 'claimant, age'], G)
+    f.arrow([(390, 100), (408, 100)], G)
+    f.arrow([(575, 100), (593, 100)], G)
+    f.arrow([(680, 136), (680, 152), (345, 152), (345, 166)], G)
+    f.arrow([(475, 204), (493, 204)], G)
+    f.arrow([(765, 204), (783, 204)], G)
+    f.arrow([(170, 158), (213, 100)])
+    f.arrow([(170, 247), (200, 247), (200, 300), (213, 300)], V)
+    f.box(215, 262, 730, 92, 'decode_targets (v4, hand-coded, deterministic) on the CLAIM TABLE, for every candidate own job t',
+          ['harvest t: agents claimed on t matched to the present resources of colour t by greedy NEAREST PAIRS; carrying -> home',
+           'intercept: invader 1 step ahead;   scout: evenly spaced points on the guard ring',
+           'tau_t = [target - p_i, |.|, known, age];  a teammate\'s target is decoded by i from its own map',
+           'ctx_i(t) = attention over the teammates\' claims (job, p, decoded target, map entry, priority, held item)'],
+          O, solid=True)
+    f.arrow([(865, 240), (865, 260)], G)
+    f.box(20, 400, 150, 60, 'GRU memory', ['h_i = GRU([e_i; a_prev; ..])', 'carried all episode'], O)
+    f.box(215, 400, 330, 60, 'Q-head', ['Q_i(a) = MLP([h_i; onehot(a_i); tau_i; ctx_i(a_i)])',
+                                        'a_i = own claim after the rounds; 5 forces'], O, solid=True)
+    f.box(575, 400, 370, 60, 'action', ['force in {none, -x, +x, -y, +y}, epsilon-greedy',
+                                        'exploration: a sampled ALLOWED job, claimed with p = 1'], K)
+    enc_to_gru(f, 400)
+    f.arrow([(170, 430), (213, 430)])
+    f.arrow([(580, 354), (580, 380), (380, 380), (380, 398)], O, 'tau_i, ctx_i, a_i', 390, 392)
+    f.arrow([(545, 430), (573, 430)])
+    f.frame(20, 488, 940, 162, 'TRAINING ONLY (centralised, in the simulator)', B)
+    f.box(40, 516, 200, 64, 'replay windows', ['float16, 19.5 KB per window', '(v4: 36 KB); carried state', 're-run with gradients'],
+          B, dashed=True)
+    f.box(265, 516, 200, 64, 'COPA A-QMIX mixer', ['Q_tot = f_state(Q_1 .. Q_n)', 'monotone; TD target network'], B, dashed=True)
+    f.box(490, 516, 450, 64, 'losses', ['L = L_TD + 0.1 L_job + 0.1 L_pred + 0.1 L_int',
+                                        'L_job: CE(own claim, pi* = softmax_t(max_a Q([h; t; tau_t; ctx]) / beta))',
+                                        'L_pred: predictions of teammates vs their claims;  v4 plan losses off'], B, dashed=True)
+    f.arrow([(240, 548), (263, 548)], B)
+    f.arrow([(465, 548), (488, 548)], B)
+    f.note(40, 606, ['S5 (radius 0.1 L, 12 seeds): 144.6 vs v4 134.1, paired +10.6 (p = 0.023); trimmed 147.9 vs 138.3 (p = 0.049).',
+                     'Radius 0.2 L (6 seeds): 155.8 vs v4 155.3 (p = 0.85): the gain needs the messages (small view).',
+                     'Green = where consensus acts (rounds 1-3 and the claim table); solid boxes = the core of the step.'], B)
+    # ---- side table: learned vs hard-coded, consensus
+    x0, y0 = 985, 44
+    rows = [('encoder (MHA)', 'learned', ''),
+            ('map: observe, invader 1 step ahead', 'hard-coded', ''),
+            ('map merge (freshest wins)', 'hard-coded', 'info sharing'),
+            ('job availability mask', 'hard-coded', ''),
+            ('own proposal pi_self', 'learned', 'input'),
+            ('teammate predictions pi_pred', 'learned', 'input'),
+            ('certainty p = softmax prob (T = 1)', 'fixed rule', 'input'),
+            ('round 1: max fusion p * 0.9^age', 'hard-coded', 'YES'),
+            ('round 2: response Delta_self', 'learned', 'YES'),
+            ('round 3: announce (job frozen)', 'hard-coded', 'YES'),
+            ('3 fixed rounds, message format', 'hard-coded', 'YES'),
+            ('decode_targets (matching, ring)', 'hard-coded', 'uses result'),
+            ('ctx_i: attention over claims', 'learned', 'uses result'),
+            ('GRU memory', 'learned', ''),
+            ('Q-head', 'learned', ''),
+            ('job exploration', 'hard-coded', ''),
+            ('A-QMIX mixer (training)', 'learned', ''),
+            ('pi* target (softmax V / beta)', 'from learned Q', '')]
+    f.parts.append('<rect x="%g" y="%g" width="480" height="%g" rx="8" fill="#fafafa" stroke="#bdbdbd"/>'
+                   % (x0 - 10, y0 - 4, 44 + 26 * len(rows)))
+    f.note(x0, y0 + 14, ['Part', ], '#1f1f1f', 10, True)
+    f.note(x0 + 245, y0 + 14, ['Learned?'], '#1f1f1f', 10, True)
+    f.note(x0 + 350, y0 + 14, ['Consensus?'], '#1f1f1f', 10, True)
+    for k, (part, kind, cons) in enumerate(rows):
+        y = y0 + 40 + 26 * k
+        if k % 2 == 0:
+            f.parts.append('<rect x="%g" y="%g" width="470" height="26" fill="#f0f0f0"/>' % (x0 - 6, y - 16))
+        col = {'learned': O, 'from learned Q': O}.get(kind, '#555555')
+        f.note(x0, y, [part], '#1f1f1f', 9.5)
+        f.parts.append('<rect x="%g" y="%g" width="96" height="18" rx="4" fill="%s"/>'
+                       % (x0 + 240, y - 12, FILL[O] if col == O else '#e6e6e6'))
+        f.note(x0 + 246, y, [kind], col, 9.2, True)
+        if cons:
+            strong = cons == 'YES'
+            f.parts.append('<rect x="%g" y="%g" width="96" height="18" rx="4" fill="%s" stroke="%s"/>'
+                           % (x0 + 345, y - 12, G if strong else FILL[G], G))
+            f.note(x0 + 351, y, [cons], '#fff' if strong else G, 9.2, True)
+    f.note(x0, y0 + 60 + 26 * len(rows), ['Consensus: YES = where agents agree on who does which job',
+                                          '(exact per agent within 3 hops: the most certain claim wins).',
+                                          'input = what enters the rounds; uses result = reads the agreed table.',
+                                          'v4 differs: averaged N x 5 logit copies (approximate agreement),',
+                                          'no response round, critic sees no teammate intentions.'], '#4a4a4a', 9)
+    return f
+
+
 def render(name, fig, out):
     svg = fig.svg()
     (out / ('workflow_%s.svg' % name)).write_text(svg)
@@ -281,7 +384,7 @@ def render(name, fig, out):
         return
     png = out / ('workflow_%s.png' % name)
     subprocess.run([chrome, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=2',
-                    '--window-size=%d,%d' % (W, H), '--screenshot=%s' % png, page.resolve().as_uri()],
+                    '--window-size=%d,%d' % (fig.w, fig.h), '--screenshot=%s' % png, page.resolve().as_uri()],
                    check=True, capture_output=True)
     print(png)
 
@@ -289,10 +392,12 @@ def render(name, fig, out):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', type=Path, default=Path(__file__).resolve().parent)
+    ap.add_argument('--only', nargs='+', help='only these figures (dycon4 dycon5 mag1 umbra1 dycon42)')
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
-    for name, fn in (('dycon4', v4), ('dycon5', v5), ('mag1', mag1), ('umbra1', umbra1)):
-        render(name, fn(), a.out)
+    for name, fn in (('dycon4', v4), ('dycon5', v5), ('mag1', mag1), ('umbra1', umbra1), ('dycon42', v42)):
+        if not a.only or name in a.only:
+            render(name, fn(), a.out)
 
 
 if __name__ == '__main__':

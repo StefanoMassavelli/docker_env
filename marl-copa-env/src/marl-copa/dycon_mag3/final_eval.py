@@ -1,11 +1,11 @@
-"""DyCon_Umbra1 final evaluation of a launch: ``python3 -B -m dycon_umbra1.final_eval --run TAG [--set S5] [--no_gif]``.
+"""Magnet3 final evaluation of a launch: ``python3 -B -m dycon_mag3.final_eval --run TAG [--set S5] [--no_gif]``.
 
-Exactly :mod:`dycon.final_eval` on ``results_umbra1/`` with the Umbra1 patches (option-level
-policy, navigator, claim round).
+Exactly :mod:`dycon.final_eval` on ``results_mag3/`` with the Mag3 patches (claim columns = map slots,
+labelled by index).
 """
 import sys
 
-from dycon_umbra1.install import install
+from dycon_mag3.install import install
 
 install()
 

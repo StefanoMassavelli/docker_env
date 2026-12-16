@@ -1,5 +1,10 @@
 # DyCon v4.2 latent: consensus on a per-agent belief row (feasibility study)
 
+> **Where things stand (2026-12-15):** the latent design below (v4.2 latent) failed its gate (§8). The same consensus on
+> v4's explicit jobs with 3 fixed rounds, **DyCon v4.2**, is now the best DyCon on the same seeds: S5 150.7 ± 6.0
+> against v4's 143.2 (§9). Its results, cost and ablation plan are in `docs/TECHNICAL_REPORT.md` §23, and its
+> algorithm card is in `docs/ALGORITHMS.md` §14.
+
 **Renamed 2026-12-15 (user):** DyCon v6 → **v4.2 latent** (latent jobs; tag `tr_A_v42_latent`), v6x → **v4.2** (v4's explicit jobs, 3 fixed rounds; tag `tr_A_v42`), package `dycon6` → `dycon42`, `results_v6` → `results_v42`, config section `v6:` → `v42:` (old configs with `v6:` still load). Names in older text, quotes included, were updated by `scripts/oneoff/rename_v6_to_v42.py`.
 *Written 2026-12-11, revised the same day (revision 1). A study only: nothing here is implemented or trained. It answers
 the user's specification "DyCon v4.2 latent: consensus on a per-agent belief row (fully latent roles)". Every number is taken
@@ -635,3 +640,47 @@ v5_FL        12   5   0.51 [0.42-0.60]   0.19 [0.10-0.32]   2.22 [1.94-2.48]   0
 v5_EB         6   8   0.53 [0.44-0.60]   0.24 [0.12-0.34]   2.14 [1.96-2.41]   0.53 [0.43-0.58]
 v42            3   5   0.33 [0.31-0.36]   0.03 [0.01-0.06]   2.78 [2.72-2.86]   0.48 [0.45-0.53]
 ```
+
+## 9. DyCon v4.2: the same consensus on v4's explicit jobs (2026-12-14/15)
+
+**What changes against the design above** (`dycon42/explicit.py`, `config/v42.yaml`):
+- **jobs:** v4's five named jobs with v4's availability mask, instead of latent jobs;
+- **decoding:** v4's deterministic decoding on the claim table, instead of the public decoder;
+- **rounds:** 3 fixed rounds (fuse / respond and fuse / announce; user, 2026-12-14), instead of dynamic rounds;
+- **replay:** float16 windows.
+
+Fusion, responses, context and losses are as in §3. The first run with dynamic rounds (cap 6) was aborted by the RAM
+incident of 2026-12-14 (`results_v42/_aborted_tr_A_v42_K6_20261214`).
+
+**S5, 6 seeds, paired against v4 on the same seeds** (`results_v42/v42_vs_v4_paired.txt`):
+
+| Seed | 1001 | 1003 | 1005 | 1007 | 1009 | 1011 | Mean |
+|---|---|---|---|---|---|---|---|
+| v4.2 | 141.9 | 154.5 | 149.8 | 146.6 | 158.6 | 153.1 | **150.7 ± 6.0** |
+| v4 | 143.4 | 123.1 | 151.3 | 150.4 | 144.4 | 146.6 | 143.2 ± 10.3 |
+
+- The paired difference is +7.5 (p = 0.23): DECISION NOT_WORSE, so v6x was renamed v4.2.
+- Defence success 80.4 % against 77.3 %; collected 22.9 against 21.7; delivered 20.9 against 19.8.
+
+**Against the latent version** (seeds 1001 / 1003 / 1005):
+
+| Version | Reward | Defence success |
+|---|---|---|
+| v4.2 | 148.7 | 84.4 % |
+| v4 | 139.3 | 75.4 % |
+| v4.2 latent | 132.9 | 68.0 % |
+
+The explicit jobs are what makes the claim consensus work.
+
+**Homogeneity** (`results_v42/v42_homogeneity.txt`):
+- same-job pairs 0.46 and distinct jobs 2.33, the same as v4;
+- **same-target pairs 0.32 [0.27–0.38]**, 0.29 of them on resources, against v4's 0.18 / 0.17.
+
+This is above the old 0.25 gate, so v4.2's gain does not come from more complementary targets.
+The cause is an open question (`docs/TECHNICAL_REPORT.md` §23.4).
+
+**Radius 0.2 L** (6 seeds, final 2026-12-16): 155.8 ± 3.4 against v4's 155.3 ± 3.9 at the same radius and seeds,
+paired +0.5 (p = 0.85): equal. The gain of v4.2 shows at radius 0.1 L only (`results_v42/v42_obs02_paired.txt`).
+
+**Running:** `+v42A` (12 seeds). **Planned:** the v4 ablations repeated on v4.2 (`docs/TECHNICAL_REPORT.md` §23.7).
+

@@ -18,6 +18,8 @@
 /results_v42/
 # DyCon_Mag2 runs (2026-12-15): ignored like /results_mag1/ (2.7 GB, files > 100 MB GitHub limit)
 /results_mag2/
+# Magnet3 runs (2026-12-16): ignored like /results_mag2/
+/results_mag3/
 /logs/
 /src-2/
 /release/

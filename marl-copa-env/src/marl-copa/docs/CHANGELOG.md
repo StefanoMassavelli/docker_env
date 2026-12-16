@@ -5,6 +5,47 @@ Newest first. Frozen in every entry:
 - the approved scenario sets (val, val35, S3, S4, S5, D3to5, D5to3, Dvar) and their seeds;
 - the 145-step test protocol.
 
+## Campaign 2026-12-17 prepared (2026-12-16)
+**Requested by the user** (plan grilled and approved on 2026-12-16): more consensus in v4.2, a coefficient ablation, and
+Magnet3 (the action only from a learned, correct field; continue only if it beats v4).
+- `dycon42/lmerge.py`: learned map merge (attention over the own and received entries, age prior; `L_map` against the
+  simulator's truth, training only). Flags `v42.map_merge` (default `freshest`), `v42.lambda_map`, `v42.exchange_claims`
+  (default true); the recorder stores `lm_alive`. Defaults keep every earlier run unchanged.
+- Arm configs `dycon42/config/v42_{noCons,K5,lmerge}.yaml` and `dycon42/config/arms/v42_{job,pred,int}{0,2,3}.yaml`.
+- `dycon_mag3/`: Magnet3 (Mag2 stays frozen): learned ingredients with calibration labels (presence, arrival time,
+  who-first on the depletion), gate floor 0.25, max-backup field TD, learned map merge, stock Q-head on the field
+  features only; no intent loss and no v4 plan losses on the field. Results in `results_mag3/` (git-ignored).
+- `scripts/chain_20261217.sh`: Mag3 stage 1 -> decision -> stage 2 -> noCons, lmerge, K5 -> 9 coefficient arms.
+- `dycon4/compare.py` finds `results_mag3/`. Tests: `dycon42/tests/test_v42_arms.py` (7), `dycon_mag3/tests` (7).
+- `+v42A` (12 seeds) done: 144.6 vs v4 134.1 (paired +10.6, p = 0.023); report §0, §23 and the README updated.
+
+## Umbra removed (2026-12-16)
+**Requested by the user:** delete everything related to Umbra, but keep the theory and the execution record in the docs, noting that it failed badly.
+- **Deleted:**
+  - `dycon_umbra1/`, the code (still in git history, commit `87f2a4b`);
+  - `results_umbra1/`, 5.9 GB, git-ignored, gone for good;
+  - `r_evals/final_compare_20261213/workflow_umbra1.png`, a copy of the docs figure;
+  - the `tr_A_umbra1` entry in `dycon4/config/excluded_seeds.yaml`.
+- **Kept:**
+  - the theory and the full execution record: `docs/UMBRA_IMPLEMENTATION.md`, with the new §17 (what was built, tests, result S5 23.5 against v4's 134.1, training collapse after 0.5 M steps, decision);
+  - `docs/TECHNICAL_REPORT.md` §20 and §22, `docs/ALGORITHMS.md` §12, and `docs/figures/workflow_umbra1.*`, all marked failed;
+  - the shared comparison reports in `r_evals/final_compare_20261213/`, because they also hold the v4, v5 and Mag1 results.
+- **Commands:** the Umbra entries were removed from `docs/COMMANDS.md`.
+
+## Documentation: DyCon v4.2 (2026-12-15, afternoon)
+**Requested by the user:** "update all the documentation with v4.2 data and functioning", and add the v4 ablations,
+repeated on v4.2, to the to-do list.
+- `docs/TECHNICAL_REPORT.md`:
+  - new §23 (how v4.2 works, results at radius 0.1 and 0.2, homogeneity, cost, reading, and the 15 v4 tests to repeat);
+  - a summary note;
+  - §21 open problems: v4.2 ablations, v4.2's shared resource targets, Magnet2 standby, Umbra1 aborted;
+  - the file map.
+- `docs/ALGORITHMS.md`: §14 v4.2 card; contents list; Umbra1 marked aborted.
+- `docs/COMMANDS.md`: section "DyCon v4.2 (2026-12-15)"; RAM guard at 55 GiB; `chain_v42_K6.sh` marked historical.
+- `docs/DYCON42_FEASIBILITY.md` §9; `dycon42/README.md`, `dycon42/CHANGELOG.md`.
+- **Status (user):** Magnet2 on standby / work in progress, with no changes (`dycon_mag2/README.md`); Umbra1 aborted (`dycon_umbra1/README.md`).
+- **New measurement:** v4.2 same-target pairs 0.32, of which 0.29 on resources (v4 0.17): v4.2's gain does not come from more complementary targets.
+
 ## DyCon v4.2: rename of v6 (2026-12-15)
 - Paired S5 test, 3-round explicit-job run vs v4 on seeds 1001-1011: 150.7 vs 143.2 (+7.5, p = 0.23), NOT_WORSE →
   renamed as the user asked. DyCon v6 → **v4.2 latent** (latent jobs; tag `tr_A_v42_latent`), v6x → **v4.2** (v4's explicit jobs, 3 fixed rounds; tag `tr_A_v42`), package `dycon6` → `dycon42`, `results_v6` → `results_v42`, config section `v6:` → `v42:` (old configs with `v6:` still load). Names in older text, quotes included, were updated by `scripts/oneoff/rename_v6_to_v42.py`.

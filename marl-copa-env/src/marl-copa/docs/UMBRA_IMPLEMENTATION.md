@@ -1,6 +1,6 @@
 # UMBRA: implementation proposal on the current DyCon code
 
-**Status:** implemented on 2026-12-11 as DyCon_Umbra1 (`dycon_umbra1/`), **main arm only** (the scripted gate and the ablation arms are deferred); deviations are listed in the package README and in `docs/TECHNICAL_REPORT.md` §19–20. Original proposal (2026-12-09) below.
+**Status: FAILED BADLY, ABORTED** (user, 2026-12-15). Implemented on 2026-12-11 as DyCon_Umbra1, main arm (V0) only. The 6-seed run scored **S5 23.5 against v4's 134.1**: the policy collapsed after 0.5 M training steps and never recovered. The code (`dycon_umbra1/`) and the results (`results_umbra1/`) were **deleted on 2026-12-16** (user). This document keeps the theory (sections 1–16, the original proposal of 2026-12-09) and the execution record (**section 17**).
 
 **Sources:**
 - the user's brief `UMBRA_brief.md` (27 Nov 2026);
@@ -336,3 +336,60 @@ assignment only (Section 13).
   `tr_A_v5_eb` as the assignment reference.
 - **Whether the full brief (new grid environment, spatial field, N curriculum) is wanted later.** That would be a
   separate project.
+
+## 17. Execution record and result: a brutal failure (2026-12-11 to 2026-12-16)
+
+### 17.1 What was built (DyCon_Umbra1, variant V0)
+The implementation was a patch layer over `dycon5`, with results in `results_umbra1/`. It followed sections 3–11 of this document.
+
+| Part | What it did |
+|---|---|
+| Candidates | 12 targets: home (when carrying), the 6 resources, the invader's earliest reachable intercept point, 4 scout anchors on the ring r = 0.7; 16 features each |
+| Navigator | Scripted velocity matching at $v_\infty$ = speed; turns the chosen target into one of the 5 forces (no parameters) |
+| Agent | Encoder, v4 map, GRU on [e; previous target], entity-pointer $Q_i(e)$ |
+| Student prices | $\lambda_i^{(0)}(k)=\mathrm{softplus}(S([\phi_{ik};e_i]))$ on 7 priced slots; K = 3 radio rounds average each slot's price over the heard holders; prices travel in ψ ($d_\psi$ = 54), no plan rows |
+| Acting | $\tilde u_i(e)=Q_i(e)-\lambda_i(e)$; ε-greedy over valid targets, then a one-round claim protocol (the higher $\tilde u$ keeps a contested target), then the navigator |
+| Oracle | Hindsight assignment LP on the true state of every window start (scipy HiGHS); its duals are the item prices $p^\star$ |
+| Teacher | Attention over the global state (training only), fitted with $L_{dual}=\lVert\lambda_s-p^\star\rVert^2$ and distilled into the student with $L_{distill}$; teacher prices used online with probability $1-\alpha$, α annealed 0 → 1 over the first half of training |
+| Mixer and TD | The unchanged COPA mixer on $\tilde u$; TD target = the target network's $\tilde u$ of the post-claim greedy choice |
+
+**Deviations from this design:**
+- prices averaged with equal weights instead of Metropolis–Hastings (the senders' degrees are not in the message);
+- the claim round reused the last consensus round's links instead of an extra (K+1)-th round;
+- the reconnection rule was off (it steers primitive actions);
+- the LP time cost β_t was a running mean of the reward per step per agent;
+- the U0 gate and the variants V1–V5 were never built.
+
+**Tests:** 10 passed. They covered:
+- the LP against brute force, plus complementary slackness;
+- the claim protocol;
+- the navigator against the real physics;
+- the intercept point;
+- the factory, and that the run is unchanged when the flags are off;
+- that price consensus contracts;
+- that the teacher is never called when acting;
+- that the mixer is monotone;
+- message bytes;
+- a smoke run of training plus evaluation.
+
+**Theorem 2, numerical check (not a proof):** with ε = 0.3 price noise, 7 of 60 synthetic instances (3 agents, 4 items) ended below $W^\star-2\varepsilon\min(N,J)$ with the one-round claim protocol. One claim round does not give an ε-complementary-slackness assignment: a clash on the second choice stays a duplicate. The protocol was deliberately not changed to make the check pass.
+
+### 17.2 Result
+The run `tr_A_umbra1` used 6 seeds (1001–1011) and 7.5 M steps each, in mode A at radius 0.1 L. It was evaluated on S5 (1000 scenarios per seed).
+
+| | Umbra1 | v4 (`+v4A_std`) |
+|---|---|---|
+| S5 reward, all seeds | **23.5 ± 10.3** (6 seeds) | 134.1 ± 14.7 (12) |
+| S5 reward, 1 outlier removed (seed 1007) | 20.4 ± 7.7 | 138.3 ± 12.0 (10) |
+| Invaders caught / breaches per episode | 2.2 / 3.3 | 4.6 / 1.5 |
+| Resources collected / delivered | 4.4 / 3.7 | 20.5 / 18.6 |
+
+- **Gap:** −110.5 against v4 (95 % CI −123 to −98, p < 0.0001, Welch) and −111.5 against v5 EB (an agreed assignment).
+- **Per seed (S5):** 20.7, 31.1, 11.4, 39.1, 15.1, 23.9.
+- **Training curves (validation reward):** every seed peaked early, at 7.9–28.2 between 0.2 M and 0.6 M steps. Then they fell, to between −9.5 and −0.1 at 7.5 M steps. v4 reaches about 100 on the same validation set. The policy did not merely learn slowly: it **unlearned**, and the agents ended up collecting almost nothing. The cause was never diagnosed before the abort. The decline starts at about 0.5 M steps, while α is still small, so the hand-over of prices from the teacher to the student alone does not explain it.
+
+### 17.3 Decision
+- The user aborted Umbra on 2026-12-15, with no further work planned.
+- The user deleted the code and the results on 2026-12-16.
+- The code remains in git history: commit `87f2a4b` contains `marl-copa-env/src/marl-copa/dycon_umbra1/`. The results folder was git-ignored, so it is gone; the numbers above are all that is kept.
+- Also kept: the workflow diagram `docs/figures/workflow_umbra1.{png,svg,html}`, `docs/TECHNICAL_REPORT.md` §20 and §22, and `docs/ALGORITHMS.md` §12.

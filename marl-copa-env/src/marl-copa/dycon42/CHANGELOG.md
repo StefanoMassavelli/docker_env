@@ -1,5 +1,11 @@
 # dycon42 changelog
 
+## 6.3.1 (2026-12-15, documentation)
+- v4.2 documented as the current DyCon: `docs/TECHNICAL_REPORT.md` §23 (results, homogeneity, cost, the v4
+  ablations to repeat), `docs/ALGORITHMS.md` §14, `docs/COMMANDS.md`, `docs/DYCON42_FEASIBILITY.md` §9, this README.
+- New measurements: `results_v42/v42_homogeneity.txt` (same-target pairs 0.32; 0.29 on resources against v4's 0.17),
+  `r_evals/v5fl_plan_vs_behaviour_20261214/pairs_v42_jobs.log`; early S5 of `tr_A_v42_obs02` seeds 1001 / 1003 (159.7 / 160.1).
+
 ## 6.3.0 = v4.2 (2026-12-15)
 - **Renamed** after the paired S5 test of the 3-round explicit-job run against v4 on the same 6 seeds
   (`results_v42/v42_vs_v4_paired.txt`: 150.7 vs 143.2, +7.5, p = 0.23, DECISION NOT_WORSE; user rule: rename unless

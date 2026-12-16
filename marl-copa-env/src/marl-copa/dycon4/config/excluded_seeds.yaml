@@ -44,10 +44,13 @@ tr_AQF_mem:
   1003: "auto rule (user 2026-12-02): 1 farthest from the median of 6 seeds (median 117.3, reward 111.5)"
 'tr_A_mag1':
   1003: "auto rule (user 2026-12-02): 1 farthest from the median of 6 seeds (median 140.1, reward 163.1)"
-'tr_A_umbra1':
-  1007: "auto rule (user 2026-12-02): 1 farthest from the median of 6 seeds (median 22.3, reward 39.1)"
 '+mag1A':
   1001: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 157.3, reward 136.0)"
   1005: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 157.3, reward 136.0)"
 'tr_A_v42':
   1001: "auto rule (user 2026-12-02): 1 farthest from the median of 6 seeds (median 151.5, reward 141.9)"
+'tr_A_v42_obs02':
+  1003: "auto rule (user 2026-12-02): 1 farthest from the median of 6 seeds (median 154.6, reward 160.1)"
+'+v42A':
+  1013: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 145.4, reward 129.8)"
+  1021: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 145.4, reward 127.2)"

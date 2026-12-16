@@ -35,6 +35,7 @@ from dycon4.agent import V4_STATE_KEYS
 from dycon5 import jobs
 from dycon5.agent import V5Agent
 from dycon42 import belief
+from dycon42.lmerge import LearnedMerge
 
 V42_STATE_KEYS = V4_STATE_KEYS
 D_PSI_V42 = tasks.D_PSI + 1                 # 47: v4 psi + the per-step priority
@@ -127,6 +128,9 @@ class V42LatentAgent(V5Agent):
         nn.init.zeros_(self.delta[2].weight)                                      # Delta_self = 0 at initialisation
         nn.init.zeros_(self.delta[2].bias)
         self.q_head = nn.Sequential(nn.Linear(h + m + tasks.TAU_DIM + D_CTX, h), nn.ReLU(), nn.Linear(h, self.na))
+        self.exchange_claims = bool(g.get('exchange_claims', True))   # false: arm noCons (own proposals only)
+        self.lambda_map = float(g.get('lambda_map', 0.0))
+        self.lmerge = LearnedMerge() if str(g.get('map_merge', 'freshest')) == 'learned' else None
         self.collect = False                       # set by the learner patch around the online unroll
         self._stash = []
 
@@ -298,6 +302,8 @@ class V42LatentAgent(V5Agent):
             ha, hp, hs, hv, hval = belief.decode(C, m)                                         # [B,i,j]
             ra, rp, rs, rv, rval = belief.decode(inbox['L'], m)                               # [B,l,j]
             rval = rval.unsqueeze(1) & (direct.unsqueeze(-1) > 0)                              # [B,i,l,j]
+            if not self.exchange_claims:
+                rval = torch.zeros_like(rval)
             rage = inbox['age'].unsqueeze(1) + delay.unsqueeze(-1)
             tie_r = inbox['psi'][..., tasks.D_PSI].view(B, 1, N, 1).expand(B, N, N, N)
             cat = lambda h_, r_: torch.cat([h_.unsqueeze(-1), r_.transpose(2, 3)], -1)   # noqa: E731
@@ -315,7 +321,7 @@ class V42LatentAgent(V5Agent):
             st['hc'] = torch.clamp(st['hc'] + direct, 0, 1)
             st['known'] = torch.clamp(st['known'] + direct + fval.float(), 0, 1)
             if self.share_map:
-                M = tasks.merge(M, inbox['psi'][..., :tasks.D_PSI], direct, obs['delay'], prm, alive)
+                M = (self.lmerge or tasks.merge)(M, inbox['psi'][..., :tasks.D_PSI], direct, obs['delay'], prm, alive)
                 psi = torch.cat([tasks.psi_from_map(own, hold, M, prm), prio.unsqueeze(-1)], -1)
             # response (rounds 1..K-2): own claim from l_self + Delta_self, competing with a teammate's directive
             if 1 <= k <= self.K - 2:
@@ -370,7 +376,8 @@ class V42LatentAgent(V5Agent):
             pred_mask = (prop_valid & (eye == 0)).float() * heard * alive.unsqueeze(1) * alive.unsqueeze(-1)
             self._stash.append(dict(l_self=l_self, l_final=l_final, l_pred=l_pred, pred_mask=pred_mask,
                                     pi_star=pi_star, w_soft=w_soft, alive=alive,
-                                    rounds_mean=rounds_used.mean().detach()))
+                                    rounds_mean=rounds_used.mean().detach(),
+                                    map_soft=self.lmerge.soft if self.lmerge is not None and self.share_map else None))
         # ---- aux (learner compatibility + v42 recording)
         P = F.one_hot(fa, m).float() * (fp * fval).unsqueeze(-1)
         aux = dict(P=P, z=z, own_logits=l_final, known=st['known'], e=e, h=h, target_logits=self.target_head(h, z, c),

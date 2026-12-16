@@ -1,4 +1,4 @@
-# How the algorithms work: COPA, A-QMIX, A-QMIX-full, DyCon v2 and DyCon v4 (mode A)
+# How the algorithms work: COPA, A-QMIX, A-QMIX-full, DyCon v2, v4 and v4.2 (mode A)
 
 *Written 2026-11-26 from the code in this repository. Every network is given as a **component card**: inputs, layers with dimensions, equations, output, parameter count (counted on the built models) and the code location. Paths are relative to `src/marl-copa/`.*
 
@@ -13,6 +13,11 @@
 7. [DyCon v4, mode A](#7-dycon-v4-mode-a)
 8. [Side by side](#8-side-by-side)
 9. [Fair baselines: A-QMIX with memory and v4's communication](#9-fair-baselines-a-qmix-with-memory-and-v4s-communication)
+10. [DyCon v5](#10-dycon-v5-no-task-specific-job-rules)
+11. [DyCon_Mag1 (MAGNET)](#11-dycon_mag1-magnet-mode-a)
+12. [DyCon_Umbra1 (UMBRA-lite V0), failed and deleted](#12-dycon_umbra1-umbra-lite-v0-mode-a)
+13. [DyCon v4.2 latent (belief-row consensus)](#13-dycon-v42-latent-belief-row-consensus-mode-a)
+14. [DyCon v4.2: v4's jobs with belief-row consensus](#14-dycon-v42-v4s-jobs-with-belief-row-consensus-mode-a)
 
 ---
 
@@ -775,7 +780,7 @@ Loss: $\mathcal L_{TD}+0.01\mathcal L_{acc}+0.01\mathcal L_{res}+0.1\mathcal L_{
 
 ## 12. DyCon_Umbra1 (UMBRA-lite V0), mode A
 
-Code: `dycon_umbra1/agent.py: Umbra1Agent`, `candidates.py`, `claim.py`, `oracle.py`, `teacher.py`; config `dycon_umbra1/config/umbra1.yaml`; results in `results_umbra1/`. Design: `docs/UMBRA_IMPLEMENTATION.md`. Full description: technical report §20.
+**Status: failed badly, aborted** (user, 2026-12-15): S5 23.5 against v4's 134.1; the policy collapsed after 0.5 M steps. The code (`dycon_umbra1/`) and the results (`results_umbra1/`) were deleted on 2026-12-16 (still in git history, commit `87f2a4b`). Design and execution record: `docs/UMBRA_IMPLEMENTATION.md` (§17). Full description: technical report §20.
 
 One step of agent $i$:
 1. Encode, then observe into the own map.
@@ -823,3 +828,58 @@ $\pi^*_i=\mathrm{softmax}(V_i(t\mid\mathrm{ctx}_i(t))/\beta)$:
 - $\mathcal L_{int}$: the own job's decoded entry vs the entry reached 12 steps later.
 
 Messages carry no gradient.
+
+## 14. DyCon v4.2: v4's jobs with belief-row consensus, mode A
+
+Code: `dycon42/explicit.py: V42Agent` (a subclass of `V42LatentAgent`, §13); config `dycon42/config/v42.yaml`
+(`v42.jobs: explicit`, `v42.fixed_rounds: true`, `consensus.K: 3`); results `results_v42/tr_A_v42`. Results and the
+ablation plan: `docs/TECHNICAL_REPORT.md` §23. Called "v6x" before 2026-12-15.
+
+**Everything below the plan is v4 (§7):** the encoder, the map and its merge after every round, the GRU, the mixer
+and job exploration among the available jobs. ψ = v4's 46 numbers + the per-step priority. **The plan is §13's claim
+row, on v4's jobs:**
+
+1. **Jobs:** v4's five named jobs $t\in\{$harvest R, G, B, intercept, scout$\}$ with v4's availability
+   (`dycon4/tasks.py: availability`):
+   - a harvest job needs a known present resource of that colour (or the agent carries it);
+   - intercept needs a known invader;
+   - scout is always allowed.
+
+   Proposals, responses, exploration and $\pi^*$ use only allowed jobs.
+2. **Round 0:** own proposal $\ell_{ii}=\pi_{self}(e_i,h_i^{t-1},\cdot)$, predictions $\ell_{ij}=\pi_{pred}(\cdot)$ of the
+   teammates. Each claim is (job $a_{ij}$ = argmax, certainty $p_{ij}$ = its softmax probability at $T=1$, claimant, age).
+3. **Three fixed rounds** (every agent sends in each):
+   1. **fuse:** for each agent $j$, keep the claim with the largest $p\,\gamma^{age}$, with $\gamma=0.9$ and ties to the
+      higher priority. The own entry too, so a more certain teammate can decide $i$'s job;
+   2. **respond, then fuse:** $\ell_{ii}\leftarrow\pi_{self}+\Delta_{self}(e_i,h_i^{t-1},t,\tau_t,\mathrm{ctx}_i(t),\text{held own claim})$,
+      re-issued only if it says something new;
+   3. **announce:** the own job is frozen, so every neighbour ends the step knowing what each agent will do.
+4. **Decoding:** v4's deterministic rule (`dycon4/tasks.py: decode_targets`), applied to the **claim table** and
+   evaluated for every candidate own job ($\tau_t$, its map entry):
+   - same-colour harvesters take different resources by greedy matching;
+   - scouts spread on the guard ring;
+   - an agent that carries an item goes home.
+
+   A teammate's target $\tau_{ij}$ is decoded by $i$ from its own map and $j$'s cached position and held item. There is
+   no learned decoder.
+5. **Act:** $a_i$ = the diagonal claim after the rounds (exploration: a sampled allowed job, claimed with $p=1$), and
+   $Q_i=\mathrm{MLP}([h_i;\mathrm{onehot}(a_i);\tau_i;\mathrm{ctx}_i(a_i)])$, where $\mathrm{ctx}_i$ attends over the
+   teammates' claims (job, $p$, decoded target, map entry, priority bit, held item).
+
+**Loss:** $\mathcal L_{TD}+0.1\,\mathcal L_{job}+0.1\,\mathcal L_{pred}+0.1\,\mathcal L_{int}$, as in §13, with the CE
+restricted to the jobs allowed in the trained logits. v4's plan losses ($\mathcal L_{acc}$, coherence, MI,
+balance, div, cap, and v4's own $\mathcal L_{job}$) are off.
+
+**Message per round** (N = 5): $c_i$ (4) + ψ (47) + the claim row (3 per known agent) + alive = 67 numbers, plus
+$\pi^*_i$ (5) in the last round. v4 sends 86.
+
+**Replay:** float16 windows (`dycon42/install.py: compact_window`), 19.5 KB per window, against v4's 36 KB.
+
+| | v4 (§7) | v4.2 |
+|---|---|---|
+| Plan state | averaged N × 5 logit copy | claim per agent: job, certainty, claimant, age |
+| Agreement | approximate (averaging) | exact per agent within K hops (maximum) |
+| Who decides an agent's job | its own row of the averaged plan | the most certain claim, its own or a teammate's, then its response |
+| Critic input about teammates | none | ctx: their claimed jobs, certainty, targets |
+| S5, same 6 seeds | 143.2 | **150.7** (+7.5, p = 0.23) |
+

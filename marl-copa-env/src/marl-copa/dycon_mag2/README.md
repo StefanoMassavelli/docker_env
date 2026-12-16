@@ -1,5 +1,7 @@
 # Magnet2 (`dycon_mag2/`)
 
+> **Status (user, 2026-12-15): STANDBY / work in progress.** No further changes until the user resumes it. The 2026-12-14 run failed (field collapse, see `r_evals/mag2_field_20261214/diag/README.md`); the queued intent-loss-off probe (λ_int = 0) is measurement only and stays.
+
 Requested by the user on 2026-12-14, after the Mag1 field analysis (`r_evals/mag1_field_20261214`) found two problems:
 - Mag1's field did not represent the rewards (home ≈ 6 for a free agent);
 - its residual overrode the field.

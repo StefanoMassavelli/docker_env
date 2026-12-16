@@ -294,22 +294,20 @@ bash scripts/eval_dashboard.sh --run ladder_a ladder_a_ego ladder_b ladder_b_ego
 - Mode-B checkpoints remember their cone. Each rung is evaluated with its own `--fov-deg` / `--fov-range-m` / `--ego` automatically, and loading a checkpoint with different settings is refused.
 
 ## Campaign 2026-12-11: auxQ, DyCon_Mag1, DyCon_Umbra1, final comparison folder
+*DyCon_Umbra1 failed and its package was deleted on 2026-12-16 (`docs/UMBRA_IMPLEMENTATION.md` §17); its commands are removed below.*
 Each chain trains one 6-seed arm under the shared training lock `results_v4/.train.lock`: one launch trains at a time, 3 seeds in parallel. It then evaluates on S5, removes 1 outlier and writes tier lists. `CHAIN_DRY=1` prints the commands. Generic runner: `scripts/chain_arm.sh`.
 ```bash
 docker exec -d -w /root/marl-copa copa_lab_rtx50 bash dycon4/scripts/chain_auxq.sh          # results_v4/auxq_compare_S5.txt
 docker exec -d -w /root/marl-copa copa_lab_rtx50 bash dycon_mag1/scripts/chain_mag1.sh       # results_mag1/mag1_compare_S5.txt
-docker exec -d -w /root/marl-copa copa_lab_rtx50 bash dycon_umbra1/scripts/chain_umbra1.sh   # results_umbra1/umbra1_compare_S5.txt
 docker exec -d -w /root/marl-copa copa_lab_rtx50 bash scripts/chain_final.sh                 # waits for the three, then the folder below
 ```
-- **One Mag1 / Umbra1 seed by hand:**
+- **One Mag1 seed by hand:**
   - `python3 -B -m dycon_mag1.train --tag T --seed 1001`
-  - `python3 -B -m dycon_umbra1.train --tag T --seed 1001`
   - `final_eval`, `evaluate` and `periodic_eval` work as for `dycon5`.
 - **Final comparison folder:** `python3 -B -m dycon4.final_report [--out r_evals/NAME] [--no-new]` writes `r_evals/final_compare_<date>/`: box plots, tables, `FINDINGS.txt` (sorted by p-value) and the workflow PNGs.
 - **Workflow diagrams (host):** `python3 docs/figures/make_workflows.py` writes `docs/figures/workflow_{dycon4,dycon5,mag1,umbra1}.png` (headless Chrome).
 - **Tests:**
   - `python3 -B -m unittest discover -s dycon_mag1/tests -t .`
-  - `python3 -B -m unittest discover -s dycon_umbra1/tests -t .`
 
 ## DyCon v4.2 latent (2026-12-12): tests, chain with the 3-seed gate, strategy matrix
 
@@ -342,7 +340,7 @@ launch at a time, 3 seeds in parallel); start them from the host with `docker ex
 | Command | What it does |
 |---|---|
 | `bash dycon_mag1/scripts/chain_mag1_12.sh` | Mag1 seeds 1013-1023 -> `+mag1A` (12 seeds), evals, 2 outliers, `results_mag1/mag1_12_compare_S5.txt` |
-| `bash dycon42/scripts/chain_v42_K6.sh` | v4.2 (explicit jobs), 6 seeds -> `results_v42/tr_A_v42_K6`, `v42_compare_S5.txt`, `v42_homogeneity.txt` |
+| `bash dycon42/scripts/chain_v42_K6.sh` | historical: v4.2 with dynamic rounds (cap 6); aborted by the RAM incident (`results_v42/_aborted_tr_A_v42_K6_20261214`). Use the commands of "DyCon v4.2 (2026-12-15)" below |
 | `python3 -B -m unittest dycon42.tests.test_v42` | v4.2 tests |
 | `python3 -B r_evals/v5fl_plan_vs_behaviour_20261214/plan_follow.py` | does the agent go where its plan points (v4 vs v5 FL) |
 | `python3 -B r_evals/v5fl_plan_vs_behaviour_20261214/pairs.py PKG LABEL RUN_DIR` | same-target pairs split by target kind |
@@ -350,7 +348,7 @@ launch at a time, 3 seeds in parallel); start them from the host with `docker ex
 
 ## Magnet2, v4.2 latent memory fix, RAM guard (2026-12-14)
 ```
-# host: RAM guard (kills everything above 50 GiB; stop with: touch r_evals/ram_20261214/guard.stop)
+# host: RAM guard (kills everything above 55 GiB since 2026-12-15, was 50; stop with: touch r_evals/ram_20261214/guard.stop)
 nohup setsid bash scripts/host_ram_guard.sh > /dev/null 2>&1 &
 # host: RAM / speed probe of one training (10 min)
 bash scripts/ram_probe.sh dycon_mag2 dycon_mag2/config/mag2.yaml 600 mag2
@@ -362,6 +360,41 @@ PAR_MAG2=3 PAR_V42=3 nohup bash scripts/chain_20261214.sh > /dev/null 2>&1 &
 # container: paired decision by hand
 python3 -B -m dycon42.paired --tag tr_A_v42
 ```
+
+## DyCon v4.2 (2026-12-15): the current DyCon
+Inside the container, from `/root/marl-copa`. Config `dycon42/config/v42.yaml` (explicit jobs, 3 fixed rounds); results
+`results_v42/`. Trainings take the shared lock `results_v4/.train.lock`. Up to 3 v4.2 trainings at once (about 11.3 GB of
+host RAM each); keep the host RAM guard running.
+
+```bash
+# one seed / several seeds
+python3 -B -m dycon42.train --config dycon42/config/v42.yaml --tag TAG --seed 1001
+python3 -B -m dycon42.run_seeds --config dycon42/config/v42.yaml --tag TAG --seeds 1001 1003 1005 --max_parallel 3
+# S5 final evaluation of one seed (best_val; what chain_arm.sh runs)
+OMP_NUM_THREADS=2 python3 -B -u -m dycon42.final_eval --run TAG/dycon/seed1001 --set S5 --no_gif
+# paired S5 test against v4 (or another tag) on the same seeds; prints DECISION NOT_WORSE|WORSE
+python3 -B -m dycon42.paired --tag tr_A_v42 [--ref +v4A_obs02]
+# tier-list table (all, trimmed, same seeds)
+python3 -B -m dycon4.compare --tags tr_A_v42 +COPA_std +AQMIX_memComm --ref +v4A_std [--all-seeds] [--seeds 1001 1003 1005 1007 1009 1011]
+# complementary or homogeneous: same-job / same-target pairs, and same-target pairs by target kind
+python3 -B -m dycon42.homogeneity --root results_v42 --tag tr_A_v42 --compare --label v42_jobs --out results_v42/v42_homogeneity.txt
+python3 -B r_evals/v5fl_plan_vs_behaviour_20261214/pairs.py dycon42 v42_jobs results_v42/tr_A_v42
+# tests
+python3 -B -m unittest discover -s dycon42/tests -t .
+```
+
+| Chain (start from the host: `docker exec -d -w /root/marl-copa copa_lab_rtx50 bash ...`) | What it does |
+|---|---|
+| `scripts/chain_20261214.sh` (done) | Magnet2 3 seeds, then v4.2 6 seeds (`tr_A_v42`) and the paired decision → renamed v6x → v4.2 |
+| `dycon42/scripts/chain_v42_obs02.sh` | `tr_A_v42_obs02` (radius 0.2 L, `config/v42_obs02.yaml`), 6 seeds, 2 at once → `results_v42/v42_obs02_compare_S5.txt`, paired vs `+v4A_obs02` and `tr_A_v42` → `v42_obs02_paired.txt`; log `results_v42/chain_v42_obs02.log` |
+| `CHAIN_MAX_PARALLEL=3 bash dycon42/scripts/chain_v42_12.sh` | `+v42A` = `tr_A_v42` + seeds 1013-1023, 2 outliers → `results_v42/v42_12_compare_S5.txt`, paired vs `+v4A_std` on 12 seeds → `v42_12_vs_v4_paired.txt`; log `results_v42/chain_v42_12.log` |
+| `scripts/queue_20261215.sh` | `chain_v42_12.sh` (3 at once), then the Magnet2 intent-loss-off probe (`VARIANTS=noint r_evals/mag2_field_20261214/diag/run_probes.sh`) |
+
+- `scripts/chain_arm.sh` options: `CHAIN_SEEDS` (default 1001-1011), `CHAIN_K_OUT` (outliers removed, default 1),
+  `CHAIN_MAX_PARALLEL`, `CHAIN_DRY=1` (print only).
+- **Rename helper (done once):** `scripts/oneoff/rename_v6_to_v42.py`. Old configs with a `v6:` section still load.
+- **Best-policy GIF:** dashboard "Export GIF", or the stored `results_v42/tr_A_v42/dashboard/dycon_seed1009/best_policy.gif`.
+- The ablation plan for v4.2 (the v4 tests repeated) is `docs/TECHNICAL_REPORT.md` §23.7.
 
 ## Other commands
 - **Mode B / ego heading flips:** `heading_flip_rate` in the training dashboard's metric selector and in `eval.json`.

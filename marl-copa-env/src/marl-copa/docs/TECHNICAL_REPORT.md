@@ -1,11 +1,21 @@
 # DyCon vs COPA vs A-QMIX: technical report
 
-*State of the project on 2026-11-24; sections 15–22 updated up to 2026-12-11. Every formula is taken from the code (file and function given). Every number
+*State of the project on 2026-11-24; sections 15–23 updated up to 2026-12-15. Every formula is taken from the code (file and function given). Every number
 is recomputed from `results/` at the time of writing. Paths are relative to `src/marl-copa/`.*
 
 ---
 
 ## 0. Summary
+
+> **Update 2026-12-15: DyCon v4.2 is the best DyCon version on the same seeds (§23).** It keeps v4's jobs and map, and replaces the averaged
+> plan with per-agent claims fused by maximum certainty (3 rounds), with the teammates' intentions in the critic.
+> - S5, 6 seeds: 150.7 ± 6.0, defence 80.4 %, against v4 143.2 on the same seeds (+7.5, paired p = 0.23) and 134.1 on
+>   v4's 12 seeds (p = 0.004).
+> - At radius 0.2 L (6 seeds): 155.8 against v4's 155.3 on the same seeds (paired p = 0.85): equal.
+> - **12 seeds (2026-12-16):** 144.6 ± 10.2 against v4's 134.1 on the same 12 seeds (paired +10.6, p = 0.023); trimmed
+>   (2 of 12 removed) 147.9 against 138.3 (Welch p = 0.049). v4.2 does not beat COPA (169.4).
+> - The v4 ablations repeated on v4.2 (consensus and coefficient arms) and Magnet3 run in the 2026-12-17 campaign (§23.7).
+> - The tables below are the original 3-seed state of 2026-11-24.
 
 **Task.** A team of 3–5 robots (up to 6 in the dynamic sets) shares a 6.5 m × 6.5 m arena. They collect coloured
 resources, carry them home, and intercept an invader that walks towards home. Each robot has its own skill per
@@ -1179,7 +1189,9 @@ $L = L_{TD}+L^{aux}_{TD}+0.1L_{job}+$ v4's plan losses. The auxiliary gradient r
 
 **Tests:** 11 tests pass (`dycon_mag1/tests`): the kernel and an isolated well, the descent direction, gradcheck, the skip prior, the factory and flags-off identity (v5 unchanged), the own row, importance with ε = 0, Q depending on teammates only through Φ, gradients reaching every part, message bytes, speed, delayed-window labels, and a CPU smoke training.
 
-## 20. DyCon_Umbra1: UMBRA-lite V0 implemented (`dycon_umbra1/`, 2026-12-11)
+## 20. DyCon_Umbra1: UMBRA-lite V0 implemented (2026-12-11) — FAILED BADLY, code and results deleted
+
+**Status: failed badly.** S5 23.5 ± 10.3 against v4's 134.1 (6 seeds, p < 0.0001); validation peaked at 8–28 around 0.2–0.6 M steps, then fell to between −10 and 0 by 7.5 M. Aborted (user, 2026-12-15); `dycon_umbra1/` and `results_umbra1/` deleted (user, 2026-12-16). The code is still in git history (commit `87f2a4b`). The full execution record and the numbers are in `docs/UMBRA_IMPLEMENTATION.md` §17.
 
 **Design:** `docs/UMBRA_IMPLEMENTATION.md`. This is variant V0 only; the U0 gate and V1–V5 are deferred. Agents agree on a **price per contested entity** (6 resources + invader) instead of an assignment.
 
@@ -1200,16 +1212,20 @@ $L = L_{TD}+L^{aux}_{TD}+0.1L_{job}+$ v4's plan losses. The auxiliary gradient r
   - the **unchanged COPA mixer** mixes $\tilde u$;
   - the TD target is the target network's $\tilde u$ of the **post-claim** greedy choice (the claim protocol is replayed).
 - **Other deviations:** the reconnection rule is off (it steers primitive actions), and the claim round reuses the last consensus round's links instead of an extra (K+1)-th round.
-- **Theorem 2, numerical check:** with ε = 0.3 price noise, 7 of 60 synthetic instances end below $W^\star-2\varepsilon\min(N,J)$ with the one-round protocol. This is recorded in `dycon_umbra1/NOTES.md`; the protocol was not changed.
+- **Theorem 2, numerical check:** with ε = 0.3 price noise, 7 of 60 synthetic instances end below $W^\star-2\varepsilon\min(N,J)$ with the one-round protocol. This is recorded in `docs/UMBRA_IMPLEMENTATION.md` §17.1; the protocol was not changed.
 - **Tests:** 10 tests pass: LP against brute force plus complementary slackness, Theorem 2, the claim protocol, the navigator (including the MPE physics), intercept, the factory and flags-off identity, price-consensus contraction, the teacher never called when acting, the monotone mixer (IGM), message bytes, and smoke training plus evaluation.
 
-## 21. Open problems (2026-12-11, updated 2026-12-12)
+## 21. Open problems (2026-12-11, updated 2026-12-15)
 
 | # | Problem | Status |
 |---|---|---|
 | 1 | Does the plan help training through *seeing the targets* or through *`L_job`*? | **answered (2026-12-12): through seeing the targets.** `tr_A_v4_auxQ` (plan seen only by an auxiliary critic trained with `L_job`) scores 117.4 ± 3.7 (6 seeds), the same as `tr_A_v4_noplanQ` (114.7, p = 0.77) and 16.6 below v4 (p = 0.003): `L_job` alone does not recover v4 |
-| 3 | v5 targets are homogeneous (53–62 % same-target pairs, against 18 % in v4) | **kept open on purpose**: evidence that explicit job allocation is needed. A direct test, DyCon v4.2 latent (per-agent belief rows with certainty, latent jobs), is designed in `docs/DYCON42_FEASIBILITY.md` and implemented as `dycon42/` (2026-12-12); a 12-seed chain runs after the campaign and stops after 3 seeds unless their same-target pairs are at most 0.25 |
+| 3 | v5 targets are homogeneous (53–62 % same-target pairs, against 18 % in v4) | **kept open on purpose**: evidence that explicit job allocation is needed. v4.2 latent (latent jobs, `dycon42/`) **failed** the gate (0.47 > 0.25 after 3 seeds; S5 132.9). v4.2 (explicit jobs) scores best but shares resource targets more than v4 (0.29 against 0.17, §23.4) |
 | — | K sweep of the consensus schedule | open |
+| — | **v4.2: the v4 ablations repeated** (user, 2026-12-15): 15 tests, §23.7 | 12 seeds and radius 0.2 done; consensus batch and coefficient arms in the 2026-12-17 campaign |
+| — | v4.2: why free agents share resource targets more than in v4 (§23.4) | open |
+| — | Magnet2 (`dycon_mag2/`): the learned field collapses flat in the first 100k steps and the agents idle (S5 15.2); `r_evals/mag2_field_20261214/diag/` | **standby / work in progress** (user, 2026-12-15); one diagnostic run (intent loss off) is queued |
+| — | DyCon_Umbra1 (S5 23.5) | **failed badly, aborted** (user, 2026-12-15); code and results deleted 2026-12-16; record in `docs/UMBRA_IMPLEMENTATION.md` §17 |
 | — | Multi-invader map, mode B with several invaders | postponed |
 | — | **Agents are penetrable in training** (user, 2026-12-12: make them non-penetrable). The MPE contact is soft (`copa/multiagent-particle-envs/multiagent/core.py: get_collision_force`, `contact_force` 1e2, `contact_margin` 1e-3): a penalty force, so agents can overlap | open |
 
@@ -1532,6 +1548,180 @@ How to read: the effect is (first - second) in S5 episode reward unless stated; 
 ```
 
 
+## 23. DyCon v4.2: v4's jobs with belief-row consensus (2026-12-14/15)
+
+*Code `dycon42/` (`explicit.py: V42Agent` over `agent.py: V42LatentAgent`), config `dycon42/config/v42.yaml`, results
+`results_v42/`. Design `docs/DYCON42_FEASIBILITY.md` (§3, §9), algorithm card `docs/ALGORITHMS.md` §14. Before the
+rename of 2026-12-15 it was called "DyCon v6x" (v4.2 latent was "DyCon v6").*
+
+### 23.1 How it works
+
+v4.2 keeps everything in v4 except the plan layer. It replaces v4's averaged N × m plan copy with a **claim row** per
+agent, fused by the **maximum certainty**.
+
+**Kept from v4:**
+- the encoder, the rule-based map and its merge after every round;
+- ψ (v4's 46 numbers + 1 per-step priority);
+- the GRU with the carried state, the A-QMIX mixer (training only);
+- the **5 named jobs** (harvest red / green / blue, intercept, scout) and v4's **availability mask**;
+- v4's deterministic decoding: same-colour harvesters take different resources by greedy matching, scouts spread on the guard ring;
+- job exploration among the available jobs.
+
+**New:**
+
+| | v4 | v4.2 |
+|---|---|---|
+| What an agent holds | a copy of the whole plan: N × 5 logits | a claim per known agent: job, certainty p (softmax probability at T = 1), claimant, age |
+| Consensus rule | average of the neighbours' copies (warm start α = 0.7) | for each agent, the claim with the largest p · 0.9^age wins (ties: the per-step priority). The own entry is fused too, so a more certain teammate can decide an agent's job |
+| Rounds per step | 3 | 3, fixed: 1 fuse; 2 respond and fuse; 3 announce |
+| How the own job is chosen | argmax of the own row of the averaged plan | round 0: own proposal π_self (local data); round 2: a response Δ_self that attends over the teammates' claimed jobs, certainties, decoded targets and priority bits. The diagonal after the rounds is the job done |
+| Q-head input | h, own job, own target | h, own job, own target, plus **ctx** = attention over the teammates' claims (their intentions) |
+| Plan losses | L_acc, L_coh, L_MI, balance, div, cap, value-guided L_job | L_job = CE(own row, π*) with π* = softmax(V(t \| ctx)/β); L_pred = CE(prediction of j, π*_j); L_int (the own job's entry = the entry reached 12 steps later). Each has weight 0.1 |
+| Message (N = 5) | 86 numbers | 67 numbers (72 in the last round, which carries π*) |
+
+**Why it should help:**
+- Max fusion gives **exact agreement per agent** within K hops; averaging gives only approximate agreement.
+- The critic sees what the teammates intend, so "intercept while a teammate surely intercepts" gets the low value the team reward gives it.
+
+**Memory:** replay windows are stored as float16 (19.5 KB per window, against 36 KB for v4). With a full buffer one
+training uses about 11.3 GB of host RAM, so 3 can run at once under the 55 GiB guard.
+
+### 23.2 Results, radius 0.1 L (S5, best_val, 1000 episodes per seed)
+
+**6 seeds (1001–1011).** Paired test against `+v4A_std` on the same seeds (`dycon42.paired`, `results_v42/v42_vs_v4_paired.txt`):
+
+| Seed | v4.2 | v4 | Difference |
+|---|---|---|---|
+| 1001 | 141.9 | 143.4 | −1.5 |
+| 1003 | 154.5 | 123.1 | +31.3 |
+| 1005 | 149.8 | 151.3 | −1.5 |
+| 1007 | 146.6 | 150.4 | −3.8 |
+| 1009 | 158.6 | 144.4 | +14.1 |
+| 1011 | 153.1 | 146.6 | +6.5 |
+| **Mean** | **150.7** | **143.2** | **+7.5** (sd 13.4, p = 0.23): NOT_WORSE → renamed |
+
+**Same 6 seeds, every method (tier list):**
+
+| Rank | Method | Reward (± sd over seeds) | Defence success | Collected / delivered |
+|---|---|---|---|---|
+| 1 | COPA | 158.0 ± 17.3 | 84.1 % | 19.3 / 17.3 |
+| 2 | **v4.2** | **150.7 ± 6.0** | **80.4 %** | **22.9 / 20.9** |
+| 3 | Mag1 | 145.3 ± 11.8 | 70.5 % | 20.1 / 18.1 |
+| 4 | v4 | 143.2 ± 10.3 | 77.3 % | 21.7 / 19.8 |
+| 5 | A-QMIX memComm | 124.0 ± 7.2 | 69.3 % | 16.8 / 15.2 |
+| 6 | A-QMIX | 109.2 ± 12.0 | 65.3 % | 15.6 / 14.0 |
+
+**Against all 12 v4 seeds (Welch):**
+- 150.7 vs 134.1, +16.7 (p = 0.004).
+- With 1 / 2 outliers removed: 152.5 ± 4.6 vs 138.3, +14.2 (p = 0.006).
+
+**v4.2 latent vs v4.2 vs v4 (the 3 seeds the latent version has: 1001 / 1003 / 1005):**
+
+| Rank | Method | Reward | Defence success | Collected / delivered | Messages per step (M7 bytes) | Best-policy step |
+|---|---|---|---|---|---|---|
+| 1 | v4.2 | 148.7 | 84.4 % | 22.2 / 20.2 | 15.0 (4573) | 7.10 / 7.00 / 7.10 M |
+| 2 | v4 | 139.3 | 75.4 % | 21.3 / 19.4 | 15.0 (4524) | 7.40 / 7.50 / 7.20 M |
+| 3 | v4.2 latent | 132.9 | 68.0 % | 21.0 / 19.1 | 17.3 (5322) | 6.80 / 7.40 / 7.50 M |
+
+- The latent version used dynamic rounds, about 3.5 per step.
+- **M7 bytes** are computed with the shared v4 formula (`dycon/metrics.py: dycon_comm`), so they do not show v4.2's smaller claim row (67–72 numbers against v4's 86).
+
+### 23.3 Results, radius 0.2 L (6 seeds, final 2026-12-16; `results_v42/v42_obs02_compare_S5.txt`, `v42_obs02_paired.txt`)
+
+Same seeds 1001–1011, S5, all seeds kept:
+
+| Rank | Method | Reward | Defence success | Collected / delivered | Mean best Val | Best-Val steps |
+|---|---|---|---|---|---|---|
+| 1 | v4.2 r0.2 | **155.8 ± 3.4** | 91.9 % | 22.6 / 20.5 | 132.6 | 6.1–7.5 M |
+| 2 | v4 r0.2 | 155.3 ± 3.9 | 92.2 % | 22.4 / 20.3 | 132.2 | 6.1–7.4 M |
+
+Per seed (v4.2 / v4): 159.7 / 156.5, 160.1 / 152.6, 152.6 / 155.4, 153.8 / 158.0, 155.5 / 149.2, 152.9 / 160.0.
+
+- **Paired v4.2 r0.2 vs v4 r0.2:** +0.5 (sd 6.0, p = 0.85) → **equal**. The +5 of the first 2 seeds did not hold.
+- **Paired v4.2 r0.2 vs v4.2 r0.1:** +5.0 (p = 0.15), not significant.
+- 15 messages per step for both (M7 4587 against 4534 bytes); about 4.7 h per seed.
+- **Reading:** with the larger radius each agent sees most of what matters, so v4.2's better coordination
+  adds nothing measurable; its gain is at radius 0.1 (§23.2), where the agents must rely on the messages.
+- The chain's outlier rule removed seed 1003 (160.1) for the outlier-removed table (`dycon4/config/excluded_seeds.yaml`).
+
+### 23.4 Complementary or homogeneous? (`results_v42/v42_homogeneity.txt`; `r_evals/v5fl_plan_vs_behaviour_20261214/pairs_v42_jobs.log`)
+
+| Run | Same-job pairs | All the same job | Distinct jobs | Same-target pairs (free agents) | … of which on a resource |
+|---|---|---|---|---|---|
+| v4 (12 seeds) | 0.48 | 0.15 | 2.29 | 0.18 | 0.17 |
+| **v4.2 (6)** | 0.46 | 0.14 | 2.33 | **0.32** | **0.29** |
+| v4.2 latent (3) | 0.33 | 0.03 | 2.78 | 0.48 | 0.19 (home 0.26) |
+| Mag1 | — | — | — | — | 0.08 |
+
+v4.2's jobs are as varied as v4's, but **free agents share a resource target more often** (0.29 against 0.17). This
+measures declared targets. One possible cause (not yet checked): several agents hold the same harvest job, and the
+greedy matching cannot separate them when only one resource of that colour is known. **So v4.2's gain does not come from more complementary targets.** The
+open question is whether it comes from the critic's context (knowing the teammates' intentions) or from more decisive
+job switching; see the ablations in §23.7.
+
+### 23.5 Cost
+
+| | v4.2 | v4 |
+|---|---|---|
+| Training speed | about 460 steps/s per seed with 2 in parallel → 4.6–4.7 h per seed (7.5 M steps) | 5.6 h with 5 in parallel; 4.6 h with 3 in parallel (radius 0.2) |
+| Host RAM per training (full buffer) | about 11.3 GB | about 10 GB |
+| Replay window | 19.5 KB (float16) | 36 KB |
+
+Training times depend on how many runs share the GPU, so they are not a clean comparison.
+
+### 23.6 Reading
+
+- **Better than v4:**
+  - on the same 6 seeds, +7.5, not significant (p = 0.23);
+  - against all 12 v4 seeds, +16.7 (p = 0.004);
+  - **more consistent across seeds:** ± 6.0, against ± 10.3 for v4 on the same seeds and ± 14.7 on its 12 seeds;
+  - at radius 0.2, ahead on both seeds so far.
+- **Where the gain is:**
+  - more resources collected and delivered (+1.2 / +1.1 per episode on the same seeds); v4.2 collects the most of every method, COPA included;
+  - better defence (80 % against 77 %).
+- **Best checkpoints come late** (7.0–7.5 M of 7.5 M), so longer training may still help.
+- **The explicit jobs matter:** the same consensus with latent jobs (v4.2 latent) is 16 points lower and failed the homogeneity gate.
+- **12 seeds done (2026-12-16):** `+v42A` 144.6 ± 10.2 against v4 134.1 (paired +10.6, p = 0.023).
+- **Next:** the v4 ablations repeated on v4.2 (§23.7), in the 2026-12-17 campaign.
+- **Best policy GIF:** seed 1009, S5 #0, return 152.1, `r_evals/v42_best_policy_seed1009_S5-0.gif`.
+
+### 23.7 To do: the v4 ablations and tests, repeated on v4.2 (user, 2026-12-15)
+
+Each arm has 6 seeds (1001–1011), 1 outlier rule, S5 best_val, and a paired test against `tr_A_v42` (or `+v42A`) on the same seeds.
+
+| # | Test | v4 run(s) and result | v4.2 arm |
+|---|---|---|---|
+| 1 | 12 seeds | `+v4A_std` 134.1 ± 14.7 | `+v42A` **done**: 144.6 ± 10.2, paired +10.6 (p = 0.023); trimmed 147.9 vs 138.3 (Welch p = 0.049) |
+| 2 | Observation radius 0.2 L | `+v4A_obs02` 154.8 ± 3.2 | `tr_A_v42_obs02` **done**: 155.8 ± 3.4, equal to v4 r0.2 on the same seeds (p = 0.85) |
+| 3 | Radius 0.5 L / unlimited | `tr_A_v4_obs05`, `tr_A_v4_obsinf` (`results_v4/obs_compare_S5.txt`) | `tr_A_v42_obs05`, `tr_A_v42_obsinf` |
+| 4 | No consensus | `tr_A_v4_eps0`, `+v4A_noCons` 130.0 (−4.1, p = 0.45) | `tr_A_v42_noCons`: no claim exchange, each agent keeps its own proposal (maps still merged) |
+| 5 | Number of rounds K | `tr_A_v4_K0` 133.0 vs 142.5 (K sweep still open for v4) | K ∈ {0, 1, 2, 5}; K ≥ 2 keeps the respond round |
+| 6 | When to run consensus | `tr_A_v4_c4` (every 4 steps), `tr_A_v4_cevent` (on events): no significant loss | `tr_A_v42_c4`, `tr_A_v42_cevent` |
+| 7 | Memory | `tr_A_v4_gru5`, `_mapS`, `_gru5_mapS`; deployment GRU reset `_gru73` / `_gru37` (−4 / −5, n.s.) | the same 5 arms |
+| 8 | Frozen schedules at 5 M | `tr_A_v4_frz5` | `tr_A_v42_frz5` |
+| 9 | Plan as an input | `tr_A_v4_noplanQ` 114.7, `tr_A_v4_auxQ` 117.4 | **v4.2-specific:** ctx removed from the Q-head (new flag), and L_pred off |
+| 10 | Mode B (ego sensor) | `tr_Bego_v4` 114.9, `+v4B_std` (12), sensor sweep `c30`–`c120`, `r2`, `r325` | `tr_Bego_v42`, then the best sensor setting |
+| 11 | Test-time robustness | `results_v4/robustness_S5.txt`: packet loss 0.3 / 0.6 / 0.9, eps0, no map, K0 | the same on the v4.2 checkpoints (`dycon4.evaluate` options) |
+| 12 | Test-time plan knockouts | `r_evals/plan_knockout_20261210/` (z uniform, τ = 0, eps0 −2.5) | claims uniform / no ctx / no fusion at test time |
+| 13 | Generalisation sets | S3, S4, D3to5, D5to3, Dvar, S5_inv2, S5_inv3 | final evaluations of `+v42A` on every set |
+| 14 | Same-radius baselines | `tr_COPA_obs02`, `tr_AQMIX_obs02` | (exist; compared in the obs02 table) |
+| 15 | Strategy matrix / homogeneity | done for v4 | done (§23.4); add the same-resource-target diagnosis |
+
+**Campaign 2026-12-17** (plan approved by the user 2026-12-16; `scripts/chain_20261217.sh`, strictly shortest first):
+Magnet3 stage 1 (3 seeds; continues to 12 seeds only if the field correlation with `reality.py` is >= 0.8 and S5 >= 134.1),
+then tests 4 and 5 as `tr_A_v42_noCons` and `tr_A_v42_K5`, a new arm `tr_A_v42_lmerge` (learned map merge,
+`dycon42/lmerge.py`), and the coefficient arms `tr_A_v42_{job,pred,int}{0,2,3}` (λ = 0, 0.2, 0.3; the others at 0.1).
+Every v4.2 arm: 6 seeds, paired against `tr_A_v42`.
+
+**Not repeated:** multi-invader map and mode B with several invaders (postponed for every version).
+
+**Order** (suggested, under the shared lock, 3 at once):
+1. 4, 5 and 6 (the consensus questions);
+2. 9 (what the ctx is worth);
+3. 3 and 10;
+4. 7 and 8;
+5. 11–13, which are evaluations only and need no training.
+
 ## Appendix A. Default hyperparameters
 
 | Group | Value | Source |
@@ -1561,4 +1751,7 @@ How to read: the effect is (first - second) in S5 episode reward unless stated; 
 | Baselines | `copa/modules/agent.py`, `coach.py`, `mixer.py`, `q_learner.py`, `dycon/baselines.py` |
 | Configuration and schedules | `dycon/config/dycon.yaml`, `dycon/config.py` |
 | Evaluation metrics | `dycon/eval_metrics.py`, `docs/eval_metrics.md` |
+| DyCon v4.2 / v4.2 latent | `dycon42/explicit.py`, `agent.py`, `belief.py`, `install.py`, `paired.py`, `homogeneity.py`; configs `dycon42/config/v42.yaml`, `v42_obs02.yaml`, `v42_latent.yaml`; `docs/DYCON42_FEASIBILITY.md` |
+| Magnet2 (standby) | `dycon_mag2/`, `r_evals/mag2_field_20261214/` |
+| RAM guard | `scripts/host_ram_guard.sh` (host, 55 GiB), `scripts/ram_probe.sh` |
 | Commands | `docs/COMMANDS.md` |

@@ -177,6 +177,8 @@ def install():
             super().reset()
             if self.delay:
                 self.steps = [collections.deque(maxlen=self.W + 2 + self.delay) for _ in range(self.B)]
+                if 'lm_alive' not in self.keys:          # true landmark activity: the L_map label (training only)
+                    self.keys = self.keys + ('lm_alive',)
 
         def windows(self, t):
             return [compact_window(w) for w in self._windows(t)]
@@ -229,11 +231,19 @@ def install():
         finally:
             ag.collect = False
         l_job, l_pred, l_int, acc = v42_losses(ag, b)
+        l_map = None
+        if ag.lmerge is not None and ag.lambda_map > 0 and 'lm_alive' in b and ag._stash[0].get('map_soft') is not None:
+            from dycon42.lmerge import map_loss
+            l_map = map_loss([(s['map_soft'], s['alive']) for s in ag._stash], b['e'], b['lm_alive'])
         rounds = sum(s['rounds_mean'] for s in ag._stash) / max(1, len(ag._stash)) if ag._stash and \
             'rounds_mean' in ag._stash[0] else None
         ag._stash.clear()
         loss = loss + ag.lambda_job6 * l_job + ag.lambda_pred * l_pred + ag.lambda_int * l_int
+        if l_map is not None:
+            loss = loss + ag.lambda_map * l_map
         named = dict(named, job_loss=l_job, pred_loss=l_pred, int_loss=l_int, int_acc=acc, total_loss=loss)
+        if l_map is not None:
+            named['map_loss'] = l_map
         if rounds is not None:
             named['rounds_used'] = rounds
         return loss, named, extra

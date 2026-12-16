@@ -13,3 +13,6 @@ v42:
   lambda_int: 0.1          # L_int = intent grounding: the own job's decoded entry vs the entry reached 12 steps later
   int_delay: 8             # windows pushed this many steps late (a multiple of 4); label at window start + 8 + 4
   r_reach: 0.1             # an entity counts as reached within this distance (sim units)
+  exchange_claims: true    # false (arm noCons, user 2026-12-16): teammates' claims never enter the fusion; maps still merged
+  map_merge: freshest      # freshest (v4's rule) or learned (arm lmerge, user 2026-12-16: dycon42/lmerge.py)
+  lambda_map: 0.1          # L_map = merged map vs the simulator's truth (only with map_merge: learned)
