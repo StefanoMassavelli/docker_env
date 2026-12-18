@@ -222,7 +222,7 @@ def mag1():
                                       'L_int = CE(softmax(own row), entity reached 12 steps later) - windows pushed 8 steps late'], B, dashed=True)
     f.arrow([(300, 526), (328, 526)], B)
     f.note(40, 578, ['Teammates reach the action ONLY through Phi. Message: 4 K (1 + 4 + 54 + 8 |S_i|) bytes (5.9 kB / step, N = 5).',
-                     'Design: docs/MAGNET_IMPLEMENTATION.md. Main arm only; M0 gate and ablations deferred.'], B)
+                     'Design: archive/mag/MAGNET_IMPLEMENTATION.md. Main arm only; M0 gate and ablations deferred.'], B)
     return f
 
 

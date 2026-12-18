@@ -17,7 +17,7 @@ seed: 1001                 # training seed of this run (CLI --seed)
 seeds: [1001, 1003, 1005, 1007, 1009]  # user 2026-11-25 (v2): 5 seeds (brief: 5; 3 until 2026-11-24); same list for every method,
                                         # trained in parallel by run_seeds (assumptions.max_parallel_runs at a time; 6 DyCon runs = OOM)
 device: cuda               # cuda | cpu
-tag: null                  # REQUIRED on the command line (--tag TAG): results go to results/<TAG>/; an existing TAG is refused
+tag: null                  # REQUIRED on the command line (--tag TAG): results go to <results root>/<TAG>/ (dycon.paths.results_root); an existing TAG is refused
 
 # -----------------------------------------------------------------------------
 # Environment (COPA resource-collection task, ICCO geometry)
@@ -91,6 +91,8 @@ model:
                              # round by round, age + message delay); no memory across steps. The Q-head also reads it (bias-free term
                              # W_inv [seen; position - own position; age]). M7 counts the 4 extra numbers. Runs saved without the key
                              # load with false
+  mixer: aqmix               # user 2026-12-17: aqmix (COPA's monotonic A-QMIX hypernetwork mixer, the default) or vdn (plain sum
+                             # of the agents' Q, online and target; arm dycon42/config/v42_vdn.yaml). Runs saved without the key used aqmix
 
 # -----------------------------------------------------------------------------
 # Consensus

@@ -1,0 +1,102 @@
+# ablations/v4.2/: which learned part of DyCon v4.2 earns its gain
+
+*Written 2026-12-18 on branch `reorg-v43`, before the move. The folders are filled once, after campaign 2026-12-17, by
+`scripts/oneoff/reorganize_20261217.py --apply` (dry run: `scripts/oneoff/reorganize_20261217_dryrun.txt`); later arms
+write here directly (`scripts/chain_ablations_20261217.sh`, `RR=ablations/v4.2/$a/data`). The script neither moves nor
+trips on this README (it moves only items of the old roots, `reorganize_20261217.py:41, 238-245`; it refuses only
+existing destinations, `:351`). Paths: new path first, old path in parentheses. Code:
+[`dycon42/README.md`](../../dycon42/README.md). Plan, one section per learned layer:
+[`docs/ABLATION_PLAN_LEARNING_LAYERS.md`](../../docs/ABLATION_PLAN_LEARNING_LAYERS.md).*
+
+## In short
+
+### What it does
+DyCon v4.2: each agent picks one of v4's 5 jobs; a claim table holds, per teammate, a job and its certainty p (softmax
+probability). In 3 fixed rounds the agents exchange tables and keep the claim with the largest `p · 0.9^age`
+(`dycon42/belief.py:39`); in round 1 a learned response `Delta_self` re-scores the own job (`dycon42/agent.py:283, 361`);
+v4's fixed rule turns the job into a target and the Q-head reads `[h; z; τ; ctx]` (`dycon42/README.md`, "In short").
+Each folder retrains v4.2 with **one** part removed, replaced or re-weighted, on the same 6 seeds (1001-1011), with a
+paired t-test against `_reference` (`tr_A_v42`). Why: v4.2 beats v4 on 12 seeds (+10.6, paired p 0.023), yet removing
+the claim exchange (`noCons`) cost nothing, so the gain must come from another part.
+
+### What it needs (inputs)
+- Observations: mode A only (`dycon42/agent.py:431`), local keys only (`:183`), radius 0.1 L (`obs02`: 0.2 L).
+- Messages, every round (`dycon42/agent.py:247`): claim table (N × 7), `known`, `age`, `c`, ψ (47 = v4's 46 + priority).
+- Config: `dycon42/config/v42.yaml` over `dycon42/config/defaults.yaml`; an arm = `dycon42/config/v42_<arm>.yaml` or
+  `dycon42/config/arms/v42_{job,pred,int}{0,2,3}.yaml` (`noMap`: only in the live tree, `v4.share_map: false`).
+- Data: S5 for the tables, `val35` for `best_val`; training only: float16 replay windows (`dycon42/install.py:35`),
+  intent labels 8 steps late (`:67`), the global state for the mixer.
+
+### Where the learning is (and which folder removes it)
+| Learned module | Defined | Trained by | Folder |
+|---|---|---|---|
+| encoder `LocalEncoder` | `dycon42/v5_agent.py:53` | TD; aux losses through e_i | none (shared by every method) |
+| GRU | `dycon42/v5_agent.py:60` | TD | `noGRU`, `noMem` |
+| own proposal `pi_self` | `dycon42/agent.py:94` | L_job (`:400-405`), L_int (`:413-424`) | `job0/2/3`, `int0/2/3` |
+| teammate prediction `pi_pred` | `dycon42/agent.py:95` | L_pred (`:406-410`) | `noPred`, `pred0/2/3` |
+| context attention `ctx_q/k/v` | `dycon42/agent.py:97-99` | TD, L_job via `Delta_self` | `noCtxQ` (Q-head and pi* only) |
+| response `Delta_self` (starts at 0) | `dycon42/agent.py:100-102` | L_job, L_int | `ablations/v4.3/` |
+| Q-head; value target pi* (no gradient) | `dycon42/agent.py:103`; `:327-334` | TD (`dycon/learner.py:389`) | `noCtxQ` |
+| A-QMIX mixer (training only) | `dycon/learner.py:76-80` | TD | `vdn` |
+| learned map merge (arm only) | `dycon42/lmerge.py:28` | L_map (`dycon42/lmerge.py:78`) | `lmerge` (adds it) |
+| certainty p (no parameters) | `dycon42/agent.py:220-223` | via L_job, L_pred | `flatCert` |
+
+Loss = L_td + 0.1 L_job + 0.1 L_pred + 0.1 L_int (+ 0.1 L_map) (`dycon42/install.py:254-256`, weights
+`dycon42/config/defaults.yaml:17-19, 24`). The colour head (`dycon42/v5_agent.py:63`) is a diagnostic: L_target only.
+
+### What it achieves (S5, best_val, same 6 seeds, all kept, paired t-test vs `tr_A_v42`)
+| Rank | Folder (run) | Reward | vs v4.2: diff (sd, p) | File (new path; was `results_v42/<same name>`) |
+|---|---|---|---|---|
+| 1 | `obs02` (radius 0.2 L) | 155.8 ± 3.4 | +5.0 (7.3, 0.153) | `ablations/v4.2/obs02/data/v42_obs02_paired.txt` |
+| 2 | `noCons` (no claim exchange) | 152.6 ± 9.8 | +1.9 (11.3, 0.698) | `ablations/v4.2/noCons/data/v42_noCons_paired.txt` |
+| 3 | `_reference` (`tr_A_v42`) | 150.7 ± 6.0 | | `ablations/v4.2/_reference/data/v42_compare_S5.txt` |
+| 4 | `lmerge` (learned map merge) | 144.5 ± 4.6 | −6.2 (8.7, 0.139) | `ablations/v4.2/lmerge/data/v42_lmerge_paired.txt` |
+| 5 | v4 (`+v4A_std`, same seeds) | 143.2 ± 10.3 | −7.5 (13.4, 0.230) | `ablations/v4.2/_reference/data/v42_vs_v4_paired.txt` |
+| 6 | `noMap` (no map sharing; added 2026-12-18 20:12 JST) | 138.1 ± 10.4 | −12.6 (14.0, 0.077); Welch p 0.033 | `ablations/v4.2/noMap/data/v42_noMap_paired.txt` (by rule) |
+
+- Rewards ± std: `v42_{obs02,noCons,lmerge}_compare_S5.txt` in the same folders, section "Same seeds".
+- 12 seeds: `+v42A` 144.6 vs `+v4A_std` 134.1, +10.6 (sd 13.9, p 0.023): `results/2026-12-16_v42-seeds12/data/
+  v42_12_vs_v4_paired.txt` (was `results_v42/v42_12_vs_v4_paired.txt`).
+- Reading: none of the three arms is significant. With n = 6 only differences of about 9-14 points can reach p < 0.05
+  (plan §1.1), so "NOT_WORSE" is not "equal". At 0.2 L, v4.2 equals v4: +0.5 (sd 6.0, p 0.853, same `obs02` file).
+- Still to come: `noMap`, `K5`, `job/pred/int{0,2,3}` (campaign 2026-12-17) and the 7 chain arms (table below).
+- Update 2026-12-18, 20:12 JST: `noMap` finished at 18:59 (row 6; lower on 5 of 6 seeds; the paired test is not
+  significant, Welch is; `v42_noMap_compare_S5.txt`); `K5` trains since 19:00 (`chain_v42_K5.log`).
+
+## The folders
+Rule: `results_v42/tr_A_v42_<arm>` → `ablations/v4.2/<arm>/data/tr_A_v42_<arm>` (`reorganize_20261217.py:135-143`); its
+loose files `v42_<arm>_{compare_S5,outliers,paired}.txt`, `chain_v42_<arm>.log` → the same folder (`:76`). Every arm:
+6 seeds (1001-1011), radius 0.1 L unless named, through `scripts/chain_arm.sh`. Section = section of the plan.
+
+**In the dry run (done or training):**
+
+| Folder | What it holds | What is removed or changed | Config | Plan § |
+|---|---|---|---|---|
+| `_reference` | `tr_A_v42`, `v42_compare_S5.txt`, `v42_outliers.txt`, `v42_vs_v4_paired.txt`, `chain_v42.log`, `chain_20261214.log` (was `results_v4/`), media `v42_best_policy_seed1009_S5-0.gif` (was `r_evals/`) | nothing: the base run | `dycon42/config/v42.yaml` | 2 |
+| `_tables` | `chain_20261217.log`, `chain_v42_K6.log`, `v42_homogeneity.{json,log,txt}` | shared logs and the same-target analysis | | |
+| `noCons` | `tr_A_v42_noCons` + tables | the claim exchange (received claims cut; own predictions kept) | `v42_noCons.yaml` (`exchange_claims: false`) | 3.5, 3.7 |
+| `lmerge` | `tr_A_v42_lmerge` + tables | the map merge rule "freshest wins" → a learned merge | `v42_lmerge.yaml` (`map_merge: learned`) | 3.3 (a) |
+| `obs02` | `tr_A_v42_obs02` + tables, early-eval logs (was `r_evals/`) | the view radius: 0.2 L | `v42_obs02.yaml` (`rho_o_frac: 0.2`) | |
+| `noMap` | `tr_A_v42_noMap` (training at 15:03; done 18:59, 138.1, row 6 above) | map **sharing**: each agent keeps only its own sightings | live tree `v42_noMap.yaml` (`share_map: false`) | 3.3 (b) |
+| `K5` | `chain_v42_K5.log` (queued at 15:03; training since 19:00) | 5 rounds per step instead of 3 | `v42_K5.yaml` (`consensus.K: 5`) | 4 |
+
+**Not in the dry run yet (by the same rule):**
+
+| Folder | What is removed or changed | Config | Plan § | When |
+|---|---|---|---|---|
+| `job0`, `job2`, `job3` | weight of L_job: 0 / 0.2 / 0.3 (default 0.1) | `arms/v42_job{0,2,3}.yaml` | 3.11 | campaign 2026-12-17 |
+| `pred0`, `pred2`, `pred3` | weight of L_pred (0 = `pi_pred` untrained but active) | `arms/v42_pred{0,2,3}.yaml` | 3.12 | campaign 2026-12-17 |
+| `int0`, `int2`, `int3` | weight of L_int | `arms/v42_int{0,2,3}.yaml` | 3.13 | campaign 2026-12-17 |
+| `noGRU` | GRU memory: h zeroed every step (`v4.gru_reset_every: 1`) | `v42_noGRU.yaml` | 3.2 | chain arm 2 |
+| `noMapMem` | map **memory**: lifetimes 0 (not `noMap`, which cuts sharing) | `v42_noMapMem.yaml` | 3.3 (c) | chain arm 3 |
+| `noMem` | `noGRU` + `noMapMem` | `v42_noMem.yaml` | 3.14 | chain arm 4 |
+| `noPred` | teammate predictions (`predict_teammates: false`, `lambda_pred: 0`) | `v42_noPred.yaml` | 3.5 | chain arm 5 |
+| `flatCert` | the certainty: every claim p = 1, freshest wins | `v42_flatCert.yaml` | 3.6 | chain arm 6 |
+| `noCtxQ` | `ctx` in the Q-head and in pi* (`q_reads_ctx: false`) | `v42_noCtxQ.yaml` | 3.8, 3.9 | chain arm 7 |
+| `vdn` | the A-QMIX mixer → sum of Q_i | `v42_vdn.yaml` (`model.mixer: vdn`) | 3.10 | chain arm 8 |
+
+Configs are in `dycon42/config/`. Chain arm 1 is v4.3 (`Delta_self` → fixed max rule), in `ablations/v4.3/`. The chain
+writes `results/ablations_20261217_summary.txt` (tier list of every arm, Welch vs `tr_A_v42`, plus the paired lines)
+and each arm's `v42_<arm>_paired.txt` (`scripts/chain_ablations_20261217.sh:62-87`). Switch code locations:
+`dycon42/README.md`, "Ablation switches". Not here: the 12-seed run `+v42A` (`results/2026-12-16_v42-seeds12/data/`),
+v4.2 latent (`archive/v5/data/tr_A_v42_latent`), the aborted K6 run and the `probe_lmerge` probe (deleted by the script).

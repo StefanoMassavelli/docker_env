@@ -36,7 +36,11 @@ class TestCommands(unittest.TestCase):
         """Every wrapper / module named in the list and in COMMANDS.md exists."""
         from dycon.commands import HOW_TO_RUN
         doc = (ROOT / 'docs' / 'COMMANDS.md').read_text()
-        scripts = set(re.findall(r'scripts/[\w.]+\.sh', HOW_TO_RUN + doc))
+        # lines kept as the record of removed scripts are tagged "(historical" and are not checked (user rule:
+        # documents are extended, never shortened)
+        doc = '\n'.join(line for line in doc.splitlines() if '(historical' not in line)
+        # with the package prefix (dycon4/scripts/...): package chains are checked too (user 2026-12-18)
+        scripts = set(re.findall(r'(?:dycon\w*/)?scripts/[\w.]+\.sh', HOW_TO_RUN + doc))
         self.assertGreaterEqual(len(scripts), 5)
         for s in scripts:
             self.assertTrue((ROOT / s).exists(), s)

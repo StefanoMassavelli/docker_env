@@ -332,7 +332,7 @@ assignment only (Section 13).
 ## 16. What this document does not decide
 
 - **Whether to build UMBRA-lite:** to-do item 6 calls it optional and separate from the paper.
-- **The order relative to MAGNET** (`docs/MAGNET_IMPLEMENTATION.md`). Both reuse the v4 map and radio and can share
+- **The order relative to MAGNET** (`archive/mag/MAGNET_IMPLEMENTATION.md`). Both reuse the v4 map and radio and can share
   `tr_A_v5_eb` as the assignment reference.
 - **Whether the full brief (new grid environment, spatial field, N curriculum) is wanted later.** That would be a
   separate project.
@@ -392,4 +392,4 @@ The run `tr_A_umbra1` used 6 seeds (1001–1011) and 7.5 M steps each, in mode A
 - The user aborted Umbra on 2026-12-15, with no further work planned.
 - The user deleted the code and the results on 2026-12-16.
 - The code remains in git history: commit `87f2a4b` contains `marl-copa-env/src/marl-copa/dycon_umbra1/`. The results folder was git-ignored, so it is gone; the numbers above are all that is kept.
-- Also kept: the workflow diagram `docs/figures/workflow_umbra1.{png,svg,html}`, `docs/TECHNICAL_REPORT.md` §20 and §22, and `docs/ALGORITHMS.md` §12.
+- Also kept: the workflow diagram `docs/figures/workflow_umbra1.{png,svg,html}`, `docs/TECHNICAL_REPORT.md` Research log §20 and §22 (Appendix A), and `docs/ALGORITHMS.md` §12.

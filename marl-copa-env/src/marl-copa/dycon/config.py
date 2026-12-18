@@ -133,6 +133,8 @@ def validate(cfg):
         apply_legacy(cfg)
     if cfg.obs.mode not in ('A', 'B'):
         raise ValueError('obs.mode must be A or B')
+    if cfg.model.mixer not in ('aqmix', 'vdn'):
+        raise ValueError('model.mixer must be aqmix or vdn')
     rng = cfg.obs.get('fov_range_m')
     if (rng is not None and rng <= 0) or not 0 < cfg.obs.fov_deg <= 360:
         raise ValueError('obs.fov_range_m (--cone-range) must be positive (or null = equal area) and obs.fov_deg in (0, 360]')
@@ -418,7 +420,7 @@ TAG_PATTERN = re.compile(r'\+?[A-Za-z0-9][A-Za-z0-9_.-]*')   # optional leading 
 
 
 def check_tag(tag):
-    """A tag names the results folder ``results/<TAG>``: letters, digits, ``_ . -``, optionally one leading ``+``
+    """A tag names the run folder ``<results root>/<TAG>``: letters, digits, ``_ . -``, optionally one leading ``+``
     (user 2026-12-02: "+" marks a confirmed run, e.g. ``+v4A_std``, instead of a test run ``tr_...``)."""
     if not isinstance(tag, str) or not TAG_PATTERN.fullmatch(tag):
         raise ValueError('--tag is required and may only contain letters, digits, "_", "." and "-", optionally after one '
@@ -427,9 +429,9 @@ def check_tag(tag):
 
 
 def results_dir(tag):
-    """``src/marl-copa/results/<TAG>``: everything of one launch is stored there."""
-    from dycon.paths import ROOT
-    return ROOT / 'results' / check_tag(tag)
+    """``<results root>/<TAG>`` (:func:`dycon.paths.results_root`): everything of one launch is stored there."""
+    from dycon.paths import results_root
+    return results_root('dycon') / check_tag(tag)
 
 
 def load(path=None, overrides=None):
@@ -692,7 +694,7 @@ def add_cli(parser):
                     help='switch the invader report in psi off')
     parser.add_argument('--n_envs', type=int)
     parser.add_argument('--device', choices=['cpu', 'cuda'])
-    parser.add_argument('--tag', type=str, help='REQUIRED for training: results go to results/<TAG>/')
+    parser.add_argument('--tag', type=str, help='REQUIRED for training: results go to <results root>/<TAG>/ (results/<date>_dycon/data or $DYCON_RESULTS_ROOT)')
     return parser
 
 

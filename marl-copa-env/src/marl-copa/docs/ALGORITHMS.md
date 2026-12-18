@@ -2,6 +2,18 @@
 
 *Written 2026-11-26 from the code in this repository. Every network is given as a **component card**: inputs, layers with dimensions, equations, output, parameter count (counted on the built models) and the code location. Paths are relative to `src/marl-copa/`.*
 
+> **Status 2026-12-18 (reorganisation of 2026-12-17).** Kept as records, not runnable from the current tree:
+> - **DyCon v5 (§10) is archived** (user 2026-12-17): its package is `archive/v5/dycon5/`, and v4.2 keeps only the parts
+>   it builds on (`dycon42/v5_agent.py`, `dycon42/jobs.py`); a v5-only config is refused (`dycon42/install.py:158`).
+>   v4.2 latent (§13) is archived with it (`archive/v5/v42_latent.yaml`; refused by `dycon42/agent.py:435-436`).
+> - **The Mag packages are removed** (`dycon_mag1/`, `dycon_mag2/`, `dycon_mag3/`; still in git history). §11 stays as
+>   the record of Mag1; the design is `archive/mag/MAGNET_IMPLEMENTATION.md` (moved from `docs/`). Mag1's intent label
+>   lives on in v4.2 (`dycon42/install.py:12-14`).
+> - **New: DyCon v4.3 (§15)**, v4.2 minus the learned response, with a fixed consensus rule and a proof.
+>
+> Result paths below are the pre-reorganisation ones (`results_v4/`, `results_v42/`, `results_v5/`, `results_mag1/`);
+> their new places are listed in `scripts/oneoff/reorganize_20261217_dryrun.txt`.
+
 **Contents**
 0. [Notation and the task](#0-notation-and-the-task)
 1. [Building blocks: Linear / MLP, masked MHA, GRU cell](#1-building-blocks)
@@ -18,6 +30,7 @@
 12. [DyCon_Umbra1 (UMBRA-lite V0), failed and deleted](#12-dycon_umbra1-umbra-lite-v0-mode-a)
 13. [DyCon v4.2 latent (belief-row consensus)](#13-dycon-v42-latent-belief-row-consensus-mode-a)
 14. [DyCon v4.2: v4's jobs with belief-row consensus](#14-dycon-v42-v4s-jobs-with-belief-row-consensus-mode-a)
+15. [DyCon v4.3: v4.2 with a fixed, proven consensus rule](#15-dycon-v43-v42-with-a-fixed-proven-consensus-rule-mode-a)
 
 ---
 
@@ -696,7 +709,7 @@ Code: `dycon4/aqmix_comm.py: AQAgent`; configs `dycon4/config/aq_*.yaml` and `aq
 
 So the network is trained in DyCon's learner, which stores the carried state at the window start and replays it. All DyCon losses are off: $\mathcal L = \mathcal L_{TD}$.
 
-The full comparison of the two learners, and their measured effect on A-QMIX, is in `docs/TECHNICAL_REPORT.md` §4.4.
+The full comparison of the two learners, and their measured effect on A-QMIX, is in `docs/TECHNICAL_REPORT.md` Research log §4.4 (Appendix A).
 
 **Card: token set of agent $i$** (its own set, own token first as the single query; a batch of $B \cdot N$):
 
@@ -746,6 +759,9 @@ The mixer is the A-QMIX mixer of §2 (998 400 parameters).
 
 Code: `dycon5/agent.py: V5Agent`, `dycon5/jobs.py`; configs `dycon5/config/v5_eb.yaml`, `v5_fl.yaml`; results in `results_v5/`.
 
+*Archived 2026-12-17: the package is now `archive/v5/dycon5/` (not runnable from there); the results go to
+`archive/v5/data/` (`scripts/oneoff/reorganize_20261217_dryrun.txt`).*
+
 **What changes from v4:** only the job layer (steps 4, 6 and 7 of §7.1). Everything else is v4's: the encoder, the rule-based map and ψ, the consensus with warm start, K rounds and map merge, the GRU, the Q-head on $[h_i; z_i; \tau_i]$, $\mathcal L_{job}$ and job exploration.
 
 **Entity-based jobs (EB, `job_mode: entity`, $m = 8$).** Job $k$ = "serve map slot $k$".
@@ -762,7 +778,10 @@ Code: `dycon5/agent.py: V5Agent`, `dycon5/jobs.py`; configs `dycon5/config/v5_eb
 
 ## 11. DyCon_Mag1 (MAGNET), mode A
 
-Code: `dycon_mag1/agent.py: Mag1Agent` (a subclass of v5 EB), `dycon_mag1/field.py`; config `dycon_mag1/config/mag1.yaml`; results in `results_mag1/`. Design: `docs/MAGNET_IMPLEMENTATION.md`. Full description: technical report §19.
+Code: `dycon_mag1/agent.py: Mag1Agent` (a subclass of v5 EB), `dycon_mag1/field.py`; config `dycon_mag1/config/mag1.yaml`; results in `results_mag1/`. Design: `archive/mag/MAGNET_IMPLEMENTATION.md` (moved from `docs/` 2026-12-18). Full description: technical report §19.
+
+*Removed 2026-12-17: the `dycon_mag1/` package is deleted (git history); its results go to `archive/mag/data/`
+(`scripts/oneoff/reorganize_20261217_dryrun.txt`).*
 
 One step of agent $i$:
 1. Encode, then observe into the own map.
@@ -801,6 +820,9 @@ Training:
 Code: `dycon42/agent.py: V42LatentAgent`, `belief.py`; config `dycon42/config/v42_latent.yaml`; results in `results_v42/`. Design and
 implementation notes: `docs/DYCON42_FEASIBILITY.md` (sections 2–3 and 7).
 
+*Archived with v5 on 2026-12-17: the config is now `archive/v5/v42_latent.yaml` and `v42.jobs: latent` is refused
+(`dycon42/agent.py:435-436`). `V42LatentAgent` stays in `dycon42/agent.py` as the base class of v4.2 (§14).*
+
 Each agent $i$ holds a **claim row**: for every agent $j$ it knows, a latent job $a_{ij}$, its certainty
 $p_{ij}$ (the claimant's softmax probability of $a_{ij}$ at $T=1$), the claimant and the claim's age.
 
@@ -833,7 +855,7 @@ Messages carry no gradient.
 
 Code: `dycon42/explicit.py: V42Agent` (a subclass of `V42LatentAgent`, §13); config `dycon42/config/v42.yaml`
 (`v42.jobs: explicit`, `v42.fixed_rounds: true`, `consensus.K: 3`); results `results_v42/tr_A_v42`. Results and the
-ablation plan: `docs/TECHNICAL_REPORT.md` §23. Called "v6x" before 2026-12-15.
+ablation plan: `docs/TECHNICAL_REPORT.md` Research log §23 (Appendix A; current state in Parts 4.5, 5 and 6). Called "v6x" before 2026-12-15.
 
 **Everything below the plan is v4 (§7):** the encoder, the map and its merge after every round, the GRU, the mixer
 and job exploration among the available jobs. ψ = v4's 46 numbers + the per-step priority. **The plan is §13's claim
@@ -883,3 +905,98 @@ $\pi^*_i$ (5) in the last round. v4 sends 86.
 | Critic input about teammates | none | ctx: their claimed jobs, certainty, targets |
 | S5, same 6 seeds | 143.2 | **150.7** (+7.5, p = 0.23) |
 
+
+## 15. DyCon v4.3: v4.2 with a fixed, proven consensus rule, mode A
+
+Code: `dycon43/agent.py: V43Agent` (a subclass of v4.2's `V42Agent`, §14), `dycon43/consensus.py`; config
+`dycon43/config/v43.yaml` (`v42.fixed_rounds: true`, `consensus.K: 3`, `v43.enabled: true`); package notes
+`dycon43/README.md`. Requested by the user on 2026-12-17 ("a consensus with a proof"); the order is the user's decision
+of 2026-12-18 (freshness first). **Status: not trained yet, no result file.** `scripts/chain_ablations_20261217.sh:56-60`
+trains `tr_A_v43` (seeds 1001-1011) into `ablations/v4.3/_reference/data/` and writes `v43_paired.txt` (paired vs
+`tr_A_v42`).
+
+**Why.** In v4.2 the consensus is partly learned: in the middle round the agent re-scores its own job with
+$\Delta_{self}$ (§14, step 3.2), and v4.2's fusion (`dycon42/belief.py: fuse`, lines 39-60) scores $p\,\gamma^{age}$ and
+breaks ties by the route a claim came through. So nothing guarantees that the agents end a step with the same table. The
+6-seed noCons arm also showed that v4.2's learned claim exchange gives no measurable gain: 152.6 without claims vs
+150.7 with, paired +1.9 (p = 0.698, n = 6), `ablations/v4.2/noCons/data/v42_noCons_paired.txt`
+(was `results_v42/v42_noCons_paired.txt`). v4.3 replaces the learned part of the rounds with a rule whose agreement can be
+proven, keeping everything else of v4.2.
+
+**What changes from v4.2 (§14):**
+1. **$\Delta_{self}$ is removed.** It is built and then deleted (`dycon43/agent.py:37`), so every other module keeps
+   v4.2's seeded initialisation.
+2. **Round 0 is unchanged and still learned:** own proposal $\ell_{ii}=\pi_{self}(e_i,h_i^{t-1},z_i^{t-1})$, predictions
+   $\ell_{ij}=\pi_{pred}(\cdot)$ of the teammates, each claim with its softmax certainty $p$ (`dycon43/agent.py:69-86`;
+   job exploration: a sampled allowed job claimed with $p=1$, lines 78-82). They are fused with the held claims by v4.2's
+   `fuse_with` (`dycon43/agent.py:87`), the only place where $\gamma$ (`v42.gamma_age`, 0.9,
+   `dycon42/config/defaults.yaml:15`) still acts.
+3. **Rounds $1..K$ ($K=3$) are a fixed rule with no parameters:** every agent sends its whole claim table in every round
+   (`dycon43/agent.py:96-128`) and keeps, for every agent column $j$, the maximum of its own claim and the received ones
+   under the total order below (`dycon43/consensus.py: fuse`, lines 46-63, called at `dycon43/agent.py:115-118`). No
+   response, no announce round, no dynamic stop (`check_config` refuses `v42.fixed_rounds: false`,
+   `dycon43/agent.py:190-191`).
+4. **Committed job** = the diagonal claim $C_i[i]$ after the rounds (`dycon43/agent.py:139-141`); its target comes from
+   v4's fixed decoding rule, as in v4.2.
+5. **Loss:** $\mathcal L_{TD}+0.1\,\mathcal L_{job}+0.1\,\mathcal L_{pred}+0.1\,\mathcal L_{int}$ as in v4.2, but
+   $\mathcal L_{job}$ is on the round-0 proposal only: the stored final logits are $\ell_{ii}$ itself
+   (`dycon43/agent.py:90`), so v4.2's $(\mathrm{CE}(\ell^{(0)}_{ii})+\mathrm{CE}(\ell^{final}_{ii}))/2$ is
+   $\mathrm{CE}(\ell^{(0)}_{ii},\pi^*_i)$.
+
+**The total order (freshness first).** A claim is $c=(a,p,s,v,\text{age})$: job, certainty, claimant $s$, the claimant's
+priority $v$ of the step it made the claim (`dycon43/agent.py:85`) and age. It is ranked by the lexicographic key, most
+significant first, larger wins (`dycon43/consensus.py: order_keys`, lines 40-43):
+$$\kappa(c)=\big(-\text{age},\ p,\ v,\ s,\ a\big).$$
+- A younger claim always wins; among claims of the same age the larger $p$ wins; priority, claimant index and job only
+  break exact ties.
+- The key holds every field of a claim, so it is injective: $\kappa$ is a **total order** on claims, and $\max_\kappa$ is
+  associative, commutative and idempotent (a semilattice). An empty entry (no claim) loses to every claim.
+- There is no $\gamma$ in the key, and unlike v4.2 no tie-break by the route a claim came through (that would make the
+  result depend on the order of fusion).
+
+*Why freshness first, not certainty first.* The first key, $(p\,\gamma^{age},\ v,\ s,\ -\text{age},\ a,\ p)$, let an old
+certain claim beat a fresh one. Reviewer finding of 2026-12-18 (`dycon43/consensus.py:17-22`): the teammates relay an
+agent's old own claim back to it, for example an explored job claimed with $p=1$ one step earlier, score
+$1\cdot 0.9=0.9$; it beats the agent's fresh round-0 proposal whenever that has $p<0.9$, so the agent commits to a job it
+no longer proposes. With freshness first a claim made in this step (age 0) beats every older claim about the same agent,
+whatever its $p$, **in the rounds 1..K**. Exception: round 0 still merges the held table with the fresh proposals by
+v4.2's `fuse_with` (`dycon43/agent.py:87` → `dycon42/belief.py: fuse`), which drops only the same claimant's older
+claims and otherwise ranks by $p\,\gamma^{age}$. A held step-old teammate claim about the agent ($p = 0.99$, score
+0.891) therefore still beats a fresh own proposal with $p = 0.85$, and that proposal never enters the rounds
+(report Part 4.6 "residual stale-claim case", Part 7.4 item 1; fixing it is an open user decision, report 7.8 #3). $p$ still decides among the claims of the same age: the agent's own proposal against the teammates'
+predictions of it made in this step, so a more certain teammate can still decide an agent's job, as in v4.2.
+
+**Theorem** (`dycon43/consensus.py:24-33`). *Assumptions:* during a step's rounds (a) every agent sends its whole table
+in every round (and its claims are used: with `v42.exchange_claims: false`, which v4.3 still honours and
+`check_config` does not refuse, every received claim is zeroed, `dycon43/agent.py:110-111`), (b) the receive graph $G$ is fixed and undirected, (c) there is no delay, so ages do not change while a
+claim is relayed. Let $C_l^{(0)}[j]$ be agent $l$'s claim about $j$ after round 0 and $d(i,l)$ the hop distance in $G$.
+Then after $r$ rounds
+$$C_i^{(r)}[j]=\max_\kappa\{\,C_l^{(0)}[j]\ :\ d(i,l)\le r\,\}\qquad\text{for every agent } i \text{ and column } j.$$
+*Proof* (induction on $r$). $r=0$: the ball holds only $i$. Step: one round sets
+$C_i^{(r+1)}[j]=\max_\kappa\{C_l^{(r)}[j] : l=i \text{ or } l \text{ a neighbour of } i\}$. By the induction hypothesis each
+$C_l^{(r)}[j]$ is the maximum over the ball of radius $r$ around $l$; the union of these balls over $i$ and its
+neighbours is the ball of radius $r+1$ around $i$, and because $\max_\kappa$ is associative, commutative and idempotent,
+the maximum of the maxima is the maximum over the union. $\square$
+
+*Consequence.* After $D$ rounds, $D$ = the diameter of $i$'s connected component, the ball is the whole component, so
+every agent of the component holds the same table, the component's maximum, column by column. In particular every
+agent knows exactly which job each teammate of its component commits to (its diagonal claim). The requirement is
+$D\le K=3$. The theorem holds for any total order; the order only decides *which* claim the component agrees on.
+
+*Outside the assumptions* ($D>3$, a packet lost in a later round, message delay: received ages are increased by the
+delay, `dycon43/agent.py:112`) agents can disagree. Two per-step counters measure it (`dycon43/consensus.py: comm_stats`,
+lines 77-98, called at `dycon43/agent.py:134`): `diam_gt_K` (some component has diameter $>K$) and `cons_disagree` (two
+alive agents of one component hold different (job, claimant) tables). Both are in `aux` and, averaged over the replayed
+steps, in the training metrics (`dycon43/install.py:126-138`).
+
+**Refused settings** (`dycon43/agent.py:186-196`): v4.3 needs `v42.enabled` and `v42.fixed_rounds: true`, and it does not
+implement the v4.2 ablation switches `v42.predict_teammates`, `v42.certainty`, `v42.q_reads_ctx`, `v4.gru_reset_every`.
+
+| | v4.2 (§14) | v4.3 |
+|---|---|---|
+| Round 0 (proposals, predictions, certainty $p$) | learned | learned, unchanged |
+| Rounds 1..3 | fuse, learned response $\Delta_{self}$, announce | the same fixed max rule in every round |
+| Fusion key | $p\,\gamma^{age}$, ties by priority and route | total order $(-\text{age}, p, v, s, a)$, no $\gamma$ |
+| Agreement | not guaranteed | proven within a component of diameter $\le 3$ (theorem above) |
+| $\mathcal L_{job}$ | on round 0 and after the response | on round 0 only |
+| S5 result | 150.7 (6 seeds, `tr_A_v42`, `ablations/v4.2/_reference/data/v42_vs_v4_paired.txt`, was `results_v42/v42_vs_v4_paired.txt`) | not trained yet |

@@ -24,7 +24,7 @@ Summary in docs/campaign_20261217_summary.txt (written by scripts/chain_20261217
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" || { echo "COMMIT FAILED: git commit"; exit 1; }
   git log --oneline -1
   for try in $(seq 1 24); do              # no credentials in a plain shell: retry hourly for a day (push from VS Code meanwhile)
-    if GIT_TERMINAL_PROMPT=0 git push origin HEAD; then echo "PUSHED $(date)"; break; fi
+    if GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND='ssh -i ~/.ssh/id_ed25519_docker_env -o IdentitiesOnly=yes' git push git@github.com:StefanoMassavelli/docker_env.git results-v4; then echo "PUSHED $(date)"; break; fi
     echo "PUSH FAILED $(date) (try $try of 24; push from VS Code, or set up a credential)"
     [[ $(git rev-list --count @{u}..HEAD 2>/dev/null) == 0 ]] && { echo "PUSHED (by someone else) $(date)"; break; }
     sleep 3600

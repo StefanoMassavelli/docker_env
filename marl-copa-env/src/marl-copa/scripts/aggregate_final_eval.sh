@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Aggregate the final evaluations over seeds: mean +/- std of the per-seed means, for every method with
-# finished, evaluated runs. Writes results/aggregate_final_eval_<set>_<ckpt>.json / .csv.
+# finished, evaluated runs. Writes <results root>/aggregate_final_eval_<set>_<ckpt>.json / .csv.
 #
 #   bash scripts/aggregate_final_eval.sh                          # set S5, checkpoint best
 #   bash scripts/aggregate_final_eval.sh --set D3to5 --ckpt last

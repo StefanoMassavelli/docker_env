@@ -1,4 +1,5 @@
-"""Consensus or communication? The report of the v4 campaign (``dycon4/scripts/chain_v4.sh``), S5, best_val.
+"""Consensus or communication? The report of the v4 campaign (``dycon4/scripts/chain_v4.sh``
+(historical; script removed 2026-12-17)), S5, best_val.
 
 Usage (inside the container, from /root/marl-copa)::
 

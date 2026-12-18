@@ -1,0 +1,38 @@
+# DyCon v4.3 (user 2026-12-17): v4.2 (explicit jobs, the config below = dycon42/config/v42.yaml) with the learned
+# response Delta_self removed; the consensus is a set rule: in each of the fixed 3 rounds every agent sends its claim
+# table and keeps, per agent column, the maximum under a fixed total order (dycon43/consensus.py: proven agreement
+# within a connected component of diameter <= consensus.K). The round-0 proposals and their certainties stay learned.
+# Order (user decision 2026-12-18): freshness first, key (-age, p, claimant priority, claimant index, job): a claim of
+# this step beats every older one, so a teammate relaying an agent's old own claim (e.g. an explored job, p = 1) can no
+# longer override the agent's fresh proposal. The same order is used in round 0 (V43Agent.fuse_with, user 2026-12-18), so
+# v42.gamma_age is not used by v4.3.
+v4:
+  enabled: true            # the v4 machinery (map, psi, merge, GRU, job exploration) is reused
+  lambda_job: 0.0          # v42 computes its own job loss (v42.lambda_job)
+  job_explore: true        # the own job is sampled with probability eps among the AVAILABLE jobs (claimed with p = 1)
+v5:
+  enabled: true
+  job_mode: latent         # internal: the v5 build path (its latent decoder is removed by v42)
+v42:
+  enabled: true
+  fixed_rounds: true       # user 2026-12-17: required by v4.3 (every agent sends in every round)
+  jobs: explicit           # v4's five named jobs and decoding rule
+model:
+  n_roles: 5               # the 5 v4 jobs
+  q_read_psi: false
+  invader_psi: false
+consensus:
+  K: 3                     # user 2026-12-17: fixed 3 rounds, all fuse; agreement proven when the diameter <= 3
+assumptions:
+  d_psi: 47                # psi sent = v4's 46 (own position, held colour, map) + the per-step priority
+  grad_frac_every: 0
+loss:
+  use_acc: false
+  use_mi: false
+  use_coh: false
+  use_balance: false
+  lambda_div: 0.0
+  lambda_cap: 0.0
+strategy_matrix: true      # record the claim tables at every checkpoint (dashboard /strategy, v42 matrix)
+v43:
+  enabled: true            # user 2026-12-17: build dycon43.agent.V43Agent (no Delta_self, set consensus rule)

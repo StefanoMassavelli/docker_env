@@ -1,6 +1,6 @@
 """DyCon v4 final evaluation of a launch: ``python3 -B -m dycon4.final_eval --run TAG [--set S5] [--no_gif]``.
 
-Exactly :mod:`dycon.final_eval` on ``results_v4/`` (v4 patches). The policy GIF is ON by default again since
+Exactly :mod:`dycon.final_eval` on the v4 results root (v4 patches; other tags via :func:`dycon.paths.find_run`). The policy GIF is ON by default again since
 2026-12-07: the renderer labels the agents with the 5 v4 job names (:func:`dycon.strategy.job_names`). ``--no_gif``
 turns it off; ``--gif`` is still accepted (ignored).
 """

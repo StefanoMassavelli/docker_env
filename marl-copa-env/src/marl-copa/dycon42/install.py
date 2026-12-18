@@ -1,13 +1,17 @@
-"""Plug DyCon v4.2 into the DyCon trainer / evaluator on top of :mod:`dycon5.install` (idempotent; no file edited).
+"""Plug DyCon v4.2 into the DyCon trainer / evaluator on top of :mod:`dycon4.install` (idempotent; no file edited).
 
-1. Applies :func:`dycon5.install.install` (v4 + v5 sections, factories, job exploration, child rewrite).
-2. ``dycon.config.load``: the base data also gains the ``v42:`` section of ``dycon42/config/defaults.yaml``
-   (``enabled: false``), so every other run loads as before.
-3. Results root ``results_v42/<TAG>``.
-4. Agent factory: :class:`dycon42.agent.V42LatentAgent` when ``cfg.v42.enabled``, else v5's.
+1. Applies :func:`dycon4.install.install` (v4 section, v4 agent factory, job exploration, child rewrite).
+2. ``dycon.config.load``: the base data also gains the ``v5:`` and ``v42:`` sections of ``dycon42/config/defaults.yaml``
+   (both ``enabled: false``), so every other run loads as before. The ``v5:`` section is the one of the archived
+   ``dycon5`` (user 2026-12-17: v5 archived, ``archive/v5/``); v4.2 builds its agent through v5's latent path.
+3. Results root ``<results root>/<TAG>`` = :func:`dycon.paths.results_root` ``('v4.2')``: ``$DYCON_RESULTS_ROOT`` or
+   ``results/<YYYY-MM-DD>_v4.2/data`` (user 2026-12-17, was ``results_v42/``).
+4. Agent factory: :class:`dycon42.explicit.V42Agent` when ``cfg.v42.enabled``, else v4's; a v5-only config
+   (``v5.enabled`` without ``v42.enabled``) is refused (archived).
 5. Child commands ``-m dycon.X`` / ``dycon4.X`` / ``dycon5.X`` become ``-m dycon42.X`` for the entry modules.
-6. Intent labels: :class:`IntentRecorder` (as DyCon_Mag1's) pushes every window ``v42.int_delay`` steps late with
-   ``intent_label [N]`` = the map slot within ``r_reach`` of the agent's position 12 steps after the window start.
+6. Intent labels: :class:`IntentRecorder` (as the deleted DyCon_Mag1's) pushes every window ``v42.int_delay`` steps
+   late with ``intent_label [N]`` = the map slot within ``r_reach`` of the agent's position 12 steps after the window
+   start (:func:`intent_labels`).
 7. Learner: ``L += lambda_job L_job + lambda_pred L_pred + lambda_int L_int`` for a v42 agent (:func:`dycon42.agent.v42_losses`).
 8. Strategy matrix: :func:`dycon.strategy.replay` records the v42 claim tables (:func:`dycon42.viz.replay`).
 9. Replay memory (user 2026-12-14, after the RAM incident): every window is stored compactly (:func:`compact_window`:
@@ -21,7 +25,7 @@ import numpy as np
 
 PKG = Path(__file__).resolve().parent
 V42_DEFAULTS = PKG / 'config' / 'defaults.yaml'
-V42_CONFIG = PKG / 'config' / 'v42_latent.yaml'
+V42_CONFIG = PKG / 'config' / 'v42.yaml'
 ENTRY_MODULES = ('train', 'final_eval', 'periodic_eval', 'evaluate', 'run_seeds')
 
 _STATE = dict(done=False)
@@ -49,14 +53,25 @@ def compact_window(w):
 
 
 def v42_root():
-    """``src/marl-copa/results_v42``."""
-    from dycon.paths import ROOT
-    return ROOT / 'results_v42'
+    """Folder of new v4.2 runs: :func:`dycon.paths.results_root` ``('v4.2')``."""
+    from dycon.paths import results_root
+    return results_root('v4.2')
 
 
-def v42_defaults():
+def v42_defaults(section='v42'):
+    """One section (``v42`` or ``v5``) of ``dycon42/config/defaults.yaml``."""
     import yaml
-    return yaml.safe_load(V42_DEFAULTS.read_text())['v42']
+    return yaml.safe_load(V42_DEFAULTS.read_text())[section]
+
+
+def intent_labels(item, r_reach):
+    """``[N]`` int64: map slot within ``r_reach`` of each agent's position at this step (-1 if none / inactive)."""
+    own = np.asarray(item['o'])[:, 2:4]
+    ent = np.asarray(item['e'])[:8, :2]
+    d = np.linalg.norm(own[:, None, :] - ent[None, :, :], axis=-1)               # [N, 8]
+    lab = d.argmin(-1)
+    ok = (d.min(-1) < r_reach) & (np.asarray(item['alive']) > 0)
+    return np.where(ok, lab, -1).astype(np.int64)
 
 
 def rewrite_cmd(cmd):
@@ -80,7 +95,7 @@ def legacy_sections(d):
 
 
 def with_v42_config(argv):
-    """argv with ``--config dycon42/config/v42_latent.yaml`` unless a config is given."""
+    """argv with ``--config dycon42/config/v42.yaml`` unless a config is given."""
     from dycon4.install import has_flag
     argv = list(sys.argv[1:] if argv is None else argv)
     if not has_flag(argv, '--config'):
@@ -93,19 +108,17 @@ def install():
     if _STATE['done']:
         return
     from dycon4 import install as v4_install
-    from dycon5 import install as v5_install
-    v5_install.install()
+    v4_install.install()
     import yaml
     import dycon.config as C
     from dycon import final_eval, jobs, learner, rollout, run_seeds, strategy, train
-    from dycon_mag1.install import intent_labels
 
     # 2. Config.
     def load(path=None, overrides=None):
         """:func:`dycon.config.load` with the ``v4``, ``v5`` and ``v42`` sections."""
         data = yaml.safe_load(C.DEFAULT_PATH.read_text())
         data['v4'] = v4_install.v4_defaults()
-        data['v5'] = v5_install.v5_defaults()
+        data['v5'] = v42_defaults('v5')
         data['v42'] = v42_defaults()
         if path is not None and Path(path).resolve() != C.DEFAULT_PATH:
             data = C.merge(data, legacy_sections(yaml.safe_load(Path(path).read_text()) or {}))
@@ -119,7 +132,7 @@ def install():
     new_root = v42_root()
 
     def results_dir(tag):
-        """``src/marl-copa/results_v42/<TAG>``."""
+        """``<v4.2 results root>/<TAG>``."""
         return new_root / C.check_tag(tag)
     C.results_dir = run_seeds.results_dir = train.results_dir = results_dir
     final_eval.RESULTS = new_root
@@ -127,43 +140,43 @@ def install():
         f.__defaults__ = tuple(new_root if d == old_root else d for d in f.__defaults__)
 
     # 4. Agent factory.
-    v5_factory = learner.DyConAgent
+    v4_factory = learner.DyConAgent
 
     def DyConAgent(cfg, dims):   # noqa: N802
-        """``V42LatentAgent`` (``V42Agent`` with ``v42.jobs: explicit``) if ``cfg.v42.enabled`` else the v5 factory."""
+        """``V42Agent`` if ``cfg.v42.enabled`` (``v42.jobs: latent`` is refused by its check), else the v4 factory."""
         g = cfg.get('v42') or {}
         if g.get('enabled'):
-            from dycon42.agent import V42_STATE_KEYS, V42LatentAgent
+            from dycon42.agent import V42_STATE_KEYS
+            from dycon42.explicit import V42Agent
             learner.STATE_KEYS = rollout.STATE_KEYS = V42_STATE_KEYS
             IntentRecorder.delay = int(g.get('int_delay', 8))
             IntentRecorder.r_reach = float(g.get('r_reach', 0.1))
             IntentRecorder.t_end = int(cfg.env.max_steps)
-            if str(g.get('jobs', 'latent')) == 'explicit':           # v42 (user 2026-12-13): v4's named jobs
-                from dycon42.explicit import V42Agent
-                return V42Agent(cfg, dims)
-            return V42LatentAgent(cfg, dims)
+            return V42Agent(cfg, dims)
         IntentRecorder.delay = 0
-        return v5_factory(cfg, dims)
+        if (cfg.get('v5') or {}).get('enabled'):
+            raise ValueError('DyCon v5 is archived (user 2026-12-17), see archive/v5/; not runnable from dycon42')
+        return v4_factory(cfg, dims)
     learner.DyConAgent = DyConAgent
 
     # 5. Child processes run the dycon42 entry modules.
-    v5_run_jobs = jobs.run_jobs
+    v4_run_jobs = jobs.run_jobs
 
     def run_jobs(job_list, *args, **kwargs):
         for job in job_list:
             rewrite_cmd(job.cmd)
-        return v5_run_jobs(job_list, *args, **kwargs)
+        return v4_run_jobs(job_list, *args, **kwargs)
     jobs.run_jobs = run_seeds.run_jobs = run_jobs
-    v5_build = run_seeds.build_jobs
+    v4_build = run_seeds.build_jobs
 
     def build_jobs(*args, **kwargs):
-        job_list, root = v5_build(*args, **kwargs)
+        job_list, root = v4_build(*args, **kwargs)
         for job in job_list:
             rewrite_cmd(job.cmd)
         return job_list, root
     run_seeds.build_jobs = build_jobs
 
-    # 6. Intent labels: delayed window push (DyCon_Mag1's recorder, configured from the v42 section).
+    # 6. Intent labels: delayed window push (the deleted DyCon_Mag1's recorder, configured from the v42 section).
     base_rec = rollout.WindowRecorder
 
     class IntentRecorder(base_rec):

@@ -1,4 +1,5 @@
-"""DyCon v4.2 tests: v42 consensus on v4's explicit jobs (dycon42/explicit.py, user 2026-12-13).
+"""DyCon v4.2 tests: v42 consensus on v4's explicit jobs (dycon42/explicit.py, user 2026-12-13); since 2026-12-17 also
+the belief-row, strategy-matrix and intent-label tests of the archived test_v42_latent.py / DyCon_Mag1.
 
 Run inside the container, from /root/marl-copa:  python3 -B -m unittest dycon42.tests.test_v42
 """
@@ -14,13 +15,14 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+import numpy as np   # noqa: E402
 import torch   # noqa: E402
 
 from dycon42.install import install   # noqa: E402
 install()
 from dycon4 import tasks   # noqa: E402
 from dycon42 import belief   # noqa: E402
-from dycon42.tests.test_v42_latent import DIMS, N, env_obs, linked, run   # noqa: E402
+from dycon42.tests.common import DIMS, N, env_obs, linked, run   # noqa: E402
 
 CONFIG = ROOT / 'dycon42' / 'config' / 'v42.yaml'
 
@@ -63,6 +65,58 @@ def claims(jobs_ij, m=5):
     a = torch.tensor([jobs_ij])
     src = torch.arange(2).view(1, 1, 2).expand(1, 2, 2)
     return belief.encode(a, torch.ones(1, 2, 2), src, torch.zeros(1, 2, 2), torch.ones(1, 2, 2, dtype=torch.bool), m)
+
+
+def cand(*rows):
+    """Candidate tensors from rows (p, a, src, ver, age, valid, tieb) -> tuple of [1, C] tensors."""
+    cols = list(zip(*rows))
+    f = lambda i, dt: torch.tensor([cols[i]], dtype=dt)   # noqa: E731
+    return (f(0, torch.float32), f(1, torch.long), f(2, torch.long), f(3, torch.float32), f(4, torch.float32),
+            f(5, torch.bool), f(6, torch.float32))
+
+
+class TestBelief(unittest.TestCase):
+
+    def test_encode_decode_roundtrip(self):
+        a = torch.tensor([[2, 0, 4]])
+        p = torch.tensor([[0.7, 0.25, 1.0]])
+        src = torch.tensor([[1, 3, 0]])
+        ver = torch.tensor([[0.0, 2.0, 1.0]])
+        valid = torch.tensor([[True, True, False]])
+        C = belief.encode(a, p, src, ver, valid, 5)
+        self.assertEqual(C.shape, (1, 3, 7))
+        a2, p2, s2, v2, ok = belief.decode(C, 5)
+        self.assertEqual(ok.tolist(), [[True, True, False]])
+        self.assertEqual(a2[0, :2].tolist(), [2, 0])
+        self.assertTrue(torch.allclose(p2[0, :2], p[0, :2]))
+        self.assertEqual(s2[0].tolist(), [1, 3, -1])
+        self.assertEqual(v2[0, :2].tolist(), [0.0, 2.0])
+
+    def test_max_wins_and_age_discount(self):
+        # (p, a, src, ver, age, valid, tieb): the most certain claim wins ...
+        a, p, src, ver, age, ok = belief.fuse(*cand((0.4, 1, 0, 0, 0, 1, 0.1), (0.8, 3, 2, 0, 0, 1, 0.2)), gamma=0.9)
+        self.assertEqual((int(a), int(src)), (3, 2))
+        # ... after the age discount: 0.8 * 0.9**3 = 0.58 < 0.6
+        a, p, src, *_ = belief.fuse(*cand((0.6, 1, 0, 0, 0, 1, 0.1), (0.8, 3, 2, 0, 3, 1, 0.2)), gamma=0.9)
+        self.assertEqual(int(a), 1)
+        self.assertAlmostEqual(float(p), 0.6, places=6)                 # the stored certainty is not discounted
+
+    def test_ties_go_to_priority_and_invalid_is_ignored(self):
+        a, _, src, *_ = belief.fuse(*cand((0.5, 1, 0, 0, 0, 1, 0.3), (0.5, 2, 1, 0, 0, 1, 0.7)), gamma=0.9)
+        self.assertEqual(int(src), 1)
+        a, _, src, _, _, ok = belief.fuse(*cand((0.9, 1, 0, 0, 0, 0, 0.3), (0.2, 2, 1, 0, 0, 1, 0.7)), gamma=0.9)
+        self.assertEqual((int(a), bool(ok)), (2, True))
+        *_, ok = belief.fuse(*cand((0.9, 1, 0, 0, 0, 0, 0.3), (0.2, 2, 1, 0, 0, 0, 0.7)), gamma=0.9)
+        self.assertFalse(bool(ok))
+
+    def test_freshest_claim_of_a_claimant_replaces_its_older_one(self):
+        # claimant 2 changed its mind: its newer claim (ver 2) replaces the older, more certain one (ver 0) ...
+        a, p, src, ver, *_ = belief.fuse(*cand((0.9, 1, 2, 0, 0, 1, 0.5), (0.4, 3, 2, 2, 0, 1, 0.5),
+                                               (0.3, 4, 1, 0, 0, 1, 0.1)), gamma=0.9)
+        self.assertEqual((int(a), int(src), float(ver)), (3, 2, 2.0))
+        # ... and an older step (age 1) loses to the same claimant's fresh claim whatever the version
+        a, *_ = belief.fuse(*cand((0.9, 1, 2, 3, 1, 1, 0.5), (0.4, 3, 2, 0, 0, 1, 0.5)), gamma=0.9)
+        self.assertEqual(int(a), 3)
 
 
 class TestV42(unittest.TestCase):
@@ -162,12 +216,99 @@ class TestV42(unittest.TestCase):
         (l_job + l_pred).backward()
         self.assertIsNotNone(ag.pi_self[0].weight.grad)
 
-    def test_latent_v42_unchanged_by_the_hooks(self):
-        from dycon42.agent import V42LatentAgent
-        from dycon42.tests.test_v42_latent import cfg_of as v42_cfg
-        ag = V42LatentAgent(v42_cfg(), DIMS)
-        self.assertEqual(ag.N_SLOT, tasks.N_LM)
-        self.assertIsNone(ag.job_mask(None, None, None, None))
+    def test_archived_configs_refused(self):
+        """v4.2-latent and v5-only configs are archived with v5 (user 2026-12-17): clear errors, no silent fallback."""
+        from dycon import learner
+        with self.assertRaisesRegex(ValueError, 'archived with v5'):
+            build(cfg_of(v42=dict(jobs='latent')))
+        with self.assertRaisesRegex(ValueError, 'v5 is archived'):
+            learner.DyConAgent(cfg_of(v42=dict(enabled=False)), DIMS)
+
+    def test_child_rewrite_maps_archived_v5_prefix(self):
+        from dycon42.install import rewrite_cmd
+        for pre in ('dycon', 'dycon4', 'dycon5'):                         # old launch.json files used dycon5.X
+            self.assertEqual(rewrite_cmd(['py', '-m', pre + '.final_eval']), ['py', '-m', 'dycon42.final_eval'])
+        self.assertEqual(rewrite_cmd(['py', '-m', 'dycon5.dashboard']), ['py', '-m', 'dycon5.dashboard'])
+
+    def test_refusals(self):
+        for over in (dict(v4=dict(lambda_job=0.1)), dict(assumptions=dict(d_psi=46)), dict(model=dict(n_roles=8))):
+            with self.assertRaises(ValueError):
+                build(cfg_of(**over))
+
+
+class TestStrategy(unittest.TestCase):
+
+    def test_recording_json_and_gif(self):
+        from dycon import strategy
+        from dycon.methods import build as build_method, dims_from_obs
+        from dycon.env.dynamic_env import DynamicResourceEnv
+        from dycon.env.vec_env import stack
+        cfg = cfg_of()
+        cfg.env.max_steps = 12
+        env = DynamicResourceEnv(cfg)
+        method = build_method(cfg, dims_from_obs(stack([env.reset()]), cfg), train=False)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = strategy.record_checkpoint(method, cfg, tmp, 1000, ['role %d' % k for k in range(5)])
+            with np.load(path) as z:
+                for k in ('B_job', 'B_cert', 'B_src', 'B_slot'):
+                    self.assertEqual(z[k].shape[:2], (12, 2))
+                alive = z['alive']
+                diag = np.array([[z['B_cert'][t, 1, i, i] for i in range(z['alive'].shape[1])] for t in range(12)])
+                self.assertTrue(np.all(diag[alive] == 1.0))
+            d = strategy.load_json(tmp, 1000)
+            for k in ('B_job', 'B_cert', 'B_src', 'B_slot', 'own_soft', 'rounds'):
+                self.assertIn(k, d)
+            out = strategy.export_gif(path, Path(tmp) / 'm.gif')
+            from PIL import Image
+            with Image.open(out) as im:
+                self.assertGreater(im.width, im.height)                         # scene + matrix side by side
+                self.assertEqual(getattr(im, 'n_frames', 1), 12)
+
+    def test_v4_recordings_unchanged(self):
+        """Legacy recordings (no claim tables) load without the v42 keys."""
+        from dycon import strategy
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp) / 'strategy'
+            d.mkdir()
+            np.savez_compressed(d / 'step_000001000.npz', step=np.int64(1000), scenario_id=np.int64(0),
+                                role_names=np.array(['a', 'b']), P_own=np.zeros((2, 3, 3, 2), np.float32),
+                                D=np.zeros(2, np.float32), alive=np.ones((2, 3), bool), events=np.zeros((0, 3), np.int64))
+            out = strategy.load_json(tmp, 1000)
+            self.assertNotIn('B_job', out)
+
+
+class TestLabels(unittest.TestCase):
+    """Intent labels and the delayed window push (from the deleted DyCon_Mag1 tests, user 2026-12-17)."""
+
+    def test_intent_labels_and_delayed_windows(self):
+        from dycon import rollout
+        from dycon42.install import intent_labels
+        item = dict(o=np.zeros((3, 14), np.float32), e=np.zeros((9, 7), np.float32), alive=np.ones(3, np.float32))
+        item['o'][0, 2:4] = [0.5, 0.5]
+        item['e'][3, :2] = [0.52, 0.5]
+        item['o'][1, 2:4] = [-0.9, 0.9]
+        item['alive'][2] = 0
+        self.assertEqual(intent_labels(item, 0.1).tolist(), [3, -1, -1])
+        Rec = rollout.WindowRecorder
+        old = (Rec.delay, Rec.t_end)
+        Rec.delay, Rec.t_end = 8, 21
+        try:
+            rec = Rec(1, 5, False, 'A')
+            rec.reset()
+            got = []
+            for t in range(21):
+                obs = dict(o=np.zeros((1, 3, 14), np.float32), e=np.zeros((1, 9, 7), np.float32),
+                           c=np.zeros((1, 3, 4), np.float32), m=np.zeros((1, 3, 12), np.float32),
+                           ms=np.zeros((1, 3, 12), np.float32), alive=np.ones((1, 3), np.float32),
+                           links=np.zeros((1, 3, 3, 3), np.float32), G=np.zeros((1, 3, 3), np.float32),
+                           since_event=np.zeros(1, np.int64), delay=np.zeros(1, np.int64))
+                rec.add(obs, np.full((1, 3), t), np.zeros(1))
+                got += [(t, int(w['a'][0, 0]), int(w['intent_label'][0] >= 0)) for w in rec.windows(t)]
+        finally:
+            Rec.delay, Rec.t_end = old
+        # window starts 0, 4, 8 labelled (pushed at t = 12, 16, 20; everyone stands at home = slot 0); at the last
+        # step t = 20 also the windows starting at 12 and 16, unlabelled
+        self.assertEqual(got, [(12, 0, 1), (16, 4, 1), (20, 8, 1), (20, 12, 0), (20, 16, 0)])
 
 
 class TestV42Smoke(unittest.TestCase):

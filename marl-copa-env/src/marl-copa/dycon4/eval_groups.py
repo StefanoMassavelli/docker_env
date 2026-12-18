@@ -1,11 +1,13 @@
-"""One saved comparison = the eval dashboard's Save output + the tier list, in ``r_evals/<root>/<name>/`` (user, 2026-12-02).
+"""One saved comparison = the eval dashboard's Save output + the tier list, in ``<root>/<YYYY-MM-DD>_<name>/media/``
+(``--root`` default ``results/``; user, 2026-12-02; layout of 2026-12-17).
 
 Usage (inside the container, from /root/marl-copa)::
 
     python3 -B -m dycon4.eval_groups --name 3_obs_ablation_S5 --set S5 --order input \\
-        --tags tr_A_v4 tr_A_v4_obs02 tr_A_v4_obs05 tr_A_v4_obsinf [--ref tr_A_v4] [--root r_evals/evals_20261203]
+        --tags tr_A_v4 tr_A_v4_obs02 tr_A_v4_obs05 tr_A_v4_obsinf [--ref tr_A_v4] [--logdir DATA_DIR]
     python3 -B -m dycon4.eval_groups --most-similar tr_AQMIX1 [--k 5]      # prints TAG/method/seedN, one per line
 
+Runs are read from ``--logdir`` (default: the ``data/`` folder holding the first tag, :func:`dycon.paths.find_run`).
 Selection: for every tag, the newest final evaluation (``evals/<set>_best_*/eval.json``) of every seed folder - the
 dashboard's rule - without the seeds of ``dycon4/config/excluded_seeds.yaml`` (as the tier lists).
 
@@ -17,7 +19,8 @@ Writes (an existing folder is refused, nothing is overwritten):
 * ``README.txt``: runs, seeds, set, date.
 
 ``--most-similar TAG``: the ``--k`` seeds whose S5 reward is closest to the mean over all the run's seeds (keeps the
-mean of the subset representative); used by ``dycon4/scripts/chain_evals.sh`` when 10 seeds at once do not fit.
+mean of the subset representative); used by ``dycon4/scripts/chain_evals.sh`` (historical; script removed 2026-12-17)
+when 10 seeds at once do not fit.
 """
 import argparse
 import os
@@ -59,12 +62,12 @@ def most_similar(tag, k=5, set_='S5'):
 
 
 def owned_root(root):
-    """Create ``root`` (below ``r_evals/``) if needed, owned like ``r_evals/`` (the chain runs as root)."""
+    """Create ``root`` if needed, owned like the project root (the chain runs as root)."""
     root = Path(root)
     if not root.exists():
         root.mkdir(parents=True)
         try:
-            st = paths.ROOT.joinpath('r_evals').stat()
+            st = paths.ROOT.stat()
             os.chown(root, st.st_uid, st.st_gid)
         except OSError:
             pass
@@ -92,7 +95,7 @@ def save(name, set_, tags, ref, logdir, root, order='alpha', seeds=None):
         'runs without an evaluation on this set: %s' % (', '.join(t for t in tags if t not in found) or 'none'),
         'evaluations used (newest per seed folder, best checkpoint, excluded seeds left out):'] +
         ['  ' + i for i in ids]) + '\n')
-    give_to_owner(out)
+    give_to_owner(out.parent)
     return out
 
 
@@ -106,8 +109,8 @@ def main(argv=None):
     parser.add_argument('--order', choices=('alpha', 'input'), default='alpha',
                         help='box / row / legend order: alpha (as the dashboard Save) or input (the --tags order)')
     parser.add_argument('--seeds', nargs='+', type=int, help='only these seeds')
-    parser.add_argument('--logdir', default='results_v4')
-    parser.add_argument('--root', default='r_evals', help='parent folder (default r_evals/)')
+    parser.add_argument('--logdir', help='folder holding the run folders (default: the one holding the first tag)')
+    parser.add_argument('--root', default='results', help='parent folder (default results/)')
     parser.add_argument('--most-similar', dest='most_similar', metavar='TAG',
                         help='print the --k seeds of TAG whose S5 reward is closest to its mean, as TAG/method/seedN')
     parser.add_argument('--k', type=int, default=5)
@@ -118,7 +121,10 @@ def main(argv=None):
         return 0
     if not args.name or not args.tags:
         parser.error('--name and --tags are required')
-    logdir = Path(args.logdir) if Path(args.logdir).is_absolute() else paths.ROOT / args.logdir
+    run = paths.find_run(args.tags[0])
+    if not args.logdir and run is None:
+        parser.error('%s not found under results/, ablations/, archive/: give --logdir' % args.tags[0])
+    logdir = paths.ROOT / args.logdir if args.logdir else run.parent
     root = Path(args.root) if Path(args.root).is_absolute() else paths.ROOT / args.root
     out = save(args.name, args.set_, args.tags, args.ref, logdir, root, args.order,
                set(args.seeds) if args.seeds else None)

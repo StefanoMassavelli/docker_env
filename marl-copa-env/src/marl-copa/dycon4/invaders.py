@@ -5,10 +5,11 @@ Usage (inside the container, from /root/marl-copa)::
     python3 -B -m dycon4.invaders                                   # default tags (below)
     python3 -B -m dycon4.invaders --tags tr_A_v4 tr_COPA2 --seeds 1001 1005 1007
 
-Per tag (``results_v4/`` first, then ``results/``) and invader count, mean +/- std over seeds of the reward, invaders
+Per tag (:func:`dycon.paths.find_run`: ``results/*/data``, ``ablations/*/*/data``, ``archive/*/data``) and invader count, mean +/- std over seeds of the reward, invaders
 caught, breaches and the defence success rate caught / (caught + breaches). One invader = the S5 best_val final
 evaluation (``evals/S5_best_*/eval.json``); 2 and 3 invaders = ``<tag>/robust/seed<S>_inv2|inv3/summary.json``
-(written by ``dycon4/scripts/chain_mem.sh``). Rows of each block are a tier list (best reward first); the last
+(written by ``dycon4/scripts/chain_mem.sh`` (historical; script removed 2026-12-17)). Rows of each block are a tier list
+(best reward first); the last
 column is the change of the reward vs the same tag with one invader. Seeds in ``dycon4/config/excluded_seeds.yaml``
 are left out.
 """
@@ -16,7 +17,7 @@ import argparse
 import json
 import math
 
-from dycon4.compare import excluded, seed_means, tag_dir
+from dycon4.compare import excluded, find_run, seed_means
 
 DEFAULT_TAGS = ('tr_A_v4', 'tr_COPA2', 'tr_AQMIX2', 'tr_AQF2', 'tr_A_v4_gru5', 'tr_A_v4_mapS', 'tr_A_v4_gru5_mapS',
                 'tr_A_v4_frz5')
@@ -31,7 +32,7 @@ def per_seed(tag, n_inv, seeds=None):
             for s, m in rows.items():
                 out[s] = dict(reward=m.get('reward'), caught=m.get('defenses_succeeded'), breaches=m.get('defenses_failed'))
     else:
-        d = tag_dir(tag)
+        d = find_run(tag)
         skip = set(excluded(tag))
         for f in sorted(d.glob('robust/seed*_inv%d/summary.json' % n_inv)) if d else []:
             try:

@@ -1,5 +1,30 @@
 # dycon42 changelog
 
+## 6.4.0 (2026-12-17/18): self-contained, seven ablation switches, new results root
+**Requested by the user** (2026-12-17): archive v5, remove Mag, repeat the v4 learning-layer ablations on v4.2, one
+dated results layout. Every default keeps v4.2 unchanged, with the same seeded weights (`tests/test_v42_ablations.py`).
+- **v5 parts absorbed:** `v5_agent.py` (the constructor of the archived `archive/v5/dycon5/agent.py`, same module
+  order, so the same initial weights and checkpoint keys) and `jobs.py` (from `archive/v5/dycon5/jobs.py`: map-slot
+  presence, target features, job exploration, the latent decoder's parameters). The `v5:` section moved into
+  `config/defaults.yaml`. dycon42 no longer imports `dycon5`; a v5-only config is refused (`install.py:158`).
+- **Mag1 part absorbed:** the intent recorder of the deleted `dycon_mag1` (`L_int` labels) is `install.py: IntentRecorder`
+  (`install.py:12-14`, `install.py:179`).
+- **v4.2 latent archived with v5:** `config/v42_latent.yaml` -> `archive/v5/v42_latent.yaml`, `tests/test_v42_latent.py`
+  -> `archive/v5/test_v42_latent.py`, `scripts/chain_v42_latent.sh` -> `archive/v5/chain_v42_latent.sh`;
+  `v42.jobs: latent` is refused (`agent.py:435-436`). `V42LatentAgent` stays as the base class of `V42Agent`.
+- **Seven ablation arms** (configs `config/v42_<arm>.yaml`, chain `scripts/chain_ablations_20261217.sh`):
+  noGRU (`v4.gru_reset_every: 1`, also cuts `h_prev` in `pi_self` / `Delta_self`, `agent.py:210-213`), noMapMem
+  (`v4.ttl_resource / ttl_invader / ttl_absent: 0`), noMem (both), noPred (`v42.predict_teammates: false`), flatCert
+  (`v42.certainty: flat`), noCtxQ (`v42.q_reads_ctx: false`), vdn (`model.mixer: vdn`, `dycon/learner.py:76-80`).
+  New keys and their meaning: `config/defaults.yaml` (`predict_teammates`, `certainty`, `q_reads_ctx`). Tests
+  `tests/test_v42_ablations.py` (13), shared helpers `tests/common.py`.
+- **Results root:** new runs go to `$DYCON_RESULTS_ROOT`, else `results/<YYYY-MM-DD>_v4.2/data`
+  (`install.py:55-58`, `dycon.paths.results_root`; was `results_v42/`); other tags are found with
+  `dycon.paths.find_run`. Tests `tests/test_v42_paths.py` (2).
+- **Chains removed** (git history): `scripts/chain_v42_12.sh`, `scripts/chain_v42_K6.sh`, `scripts/chain_v42_obs02.sh`;
+  arms now run through `scripts/chain_arm.sh` (repository root).
+- DyCon v4.3 (`dycon43/`) is a patch layer over this package; nothing here was edited for it.
+
 ## 6.3.1 (2026-12-15, documentation)
 - v4.2 documented as the current DyCon: `docs/TECHNICAL_REPORT.md` §23 (results, homogeneity, cost, the v4
   ablations to repeat), `docs/ALGORITHMS.md` §14, `docs/COMMANDS.md`, `docs/DYCON42_FEASIBILITY.md` §9, this README.

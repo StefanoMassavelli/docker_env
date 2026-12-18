@@ -4,12 +4,12 @@ Usage (inside the container, from the project root)::
 
     python3 -B -m dycon.aggregate_final_eval [--set S5] [--ckpt best] [--mode A] [--tags T_run1 T_run3]
 
-For every launch and method (one row per ``results/<TAG>`` and method; the observation mode is
+For every launch and method (one row per ``<results root>/<TAG>`` and method; the observation mode is
 shown) it takes, per seed run, the newest
 ``evals/<set>_<ckpt>_*/eval.json`` (only runs with ``completed.json``, i.e. finished
 training), and reports for each metric of :mod:`dycon.eval_metrics` the mean +/- std
 (ddof 1) over seeds of the per-seed means. Writes
-``results/aggregate_final_eval_<set>_<ckpt>.json`` and ``.csv`` and prints a table.
+``<results root>/aggregate_final_eval_<set>_<ckpt>.json`` and ``.csv`` and prints a table.
 """
 import argparse
 import csv

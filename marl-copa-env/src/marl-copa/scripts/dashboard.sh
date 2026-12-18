@@ -2,8 +2,8 @@
 # ONE command for the DyCon dashboard AND TensorBoard (task 7). Ctrl+C stops both.
 #
 #   bash scripts/dashboard.sh                      # follow the newest launch
-#   bash scripts/dashboard.sh --run TAG            # one launch (TensorBoard on results/TAG); TAG/<method>/seed<N> = its launch
-#   bash scripts/dashboard.sh --logdir results/    # TensorBoard on another directory
+#   bash scripts/dashboard.sh --run TAG            # one launch (TensorBoard on <results root>/TAG); TAG/<method>/seed<N> = its launch
+#   bash scripts/dashboard.sh --logdir DIR         # TensorBoard on another directory
 #   bash scripts/dashboard.sh --train-only         # every --train-only launch: stacked reward charts (no TensorBoard)
 #   options: --port 8088 --tb_port 6006 (next free ports are used if busy) --no_browser --fps 6 --fixed_length
 #
@@ -23,7 +23,7 @@ fi
 source "$SCRIPT_DIR/../../../docker/common.sh"
 require_docker
 require_container
-STATE="$PROJECT_ROOT/results/.dashboards.json"
+STATE="$PROJECT_ROOT/results/$(date +%F)_dycon/data/.dashboards.json"   # dycon.paths.results_root (2026-12-17)
 LAUNCHED_AT="$(date +%s)"
 OPEN_BROWSER=1
 for arg in "$@"; do [[ "$arg" == --no_browser ]] && OPEN_BROWSER=0; done

@@ -20,7 +20,7 @@ from dycon42.install import install   # noqa: E402
 install()
 from dycon4 import tasks   # noqa: E402
 from dycon42 import belief, lmerge   # noqa: E402
-from dycon42.tests.test_v42_latent import DIMS, env_obs, linked, run   # noqa: E402
+from dycon42.tests.common import DIMS, env_obs, linked, run   # noqa: E402
 
 CFG = ROOT / 'dycon42' / 'config'
 

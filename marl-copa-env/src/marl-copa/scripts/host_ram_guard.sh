@@ -4,11 +4,11 @@
 # Every 5 s: used = MemTotal - MemAvailable. Above LIMIT_GB: snapshot to the log, kill every chain and python3 process in
 # the container (pkill run directly by docker exec, no shell, so the patterns cannot match the killer itself), then stop
 # the container if the memory is still above the limit after 15 s. Logs "RAM GUARD TRIGGERED" and exits; nothing restarts.
-# The user reboots by hand. Stop the guard: touch r_evals/ram_20261214/guard.stop
+# The user reboots by hand. Stop the guard: touch results/2026-12-14_ram/data/guard.stop
 # Test mode: GUARD_TEST=1 LIMIT_GB=<x> logs what it would do and kills nothing.
 set -u
 cd "$(dirname -- "${BASH_SOURCE[0]}")/.." || exit 1
-DIR=r_evals/ram_20261214
+DIR=results/2026-12-14_ram/data   # was r_evals/ram_20261214 (results layout, user 2026-12-17)
 LOG=$DIR/guard.log
 STOP=$DIR/guard.stop
 LIMIT_GB=${LIMIT_GB:-55}   # user 2026-12-15: 55 GiB (was 50) for 3 v4.2 trainings at once

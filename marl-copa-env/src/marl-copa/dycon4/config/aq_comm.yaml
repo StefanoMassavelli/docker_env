@@ -3,7 +3,7 @@
 # Trained in the DyCon learner, which stores the carried state at the window start (stock A-QMIX cannot).
 # Used with --config (replaces dycon4/config/v4.yaml). Agent: dycon4/aqmix_comm.py.
 v4:
-  enabled: true            # dycon4 patches on (results_v4/, the agent factory)
+  enabled: true            # dycon4 patches on (v4 results root, the agent factory)
   baseline: aq             # build AQAgent (A-QMIX network) instead of the v4 agent
   aq_map: true             # the own v4 map as 8 extra observation tokens
   aq_comm: true            # v4's radio: maps merged over K rounds + one token per heard teammate

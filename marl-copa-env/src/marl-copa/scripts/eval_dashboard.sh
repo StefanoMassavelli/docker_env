@@ -2,10 +2,10 @@
 # Dashboard of the FINAL-EVALUATION metrics only (separate from the training dashboard; no TensorBoard;
 # no training run needed). Default http://localhost:8090 (the next free port is used if busy).
 #
-#   bash scripts/eval_dashboard.sh                    # all evaluations under results/
+#   bash scripts/eval_dashboard.sh                    # all evaluations of the results root (results/<date>_dycon/data)
 #   bash scripts/eval_dashboard.sh --port 8095
 #   bash scripts/eval_dashboard.sh --run T_run3       # only these runs (tags, or seed ids TAG/dycon/seed1001)
-#   bash scripts/eval_dashboard.sh --logdir results/  # another results folder
+#   bash scripts/eval_dashboard.sh --logdir ablations/v4.2/noGRU/data  # another data folder (holds <TAG>/ runs)
 #   --no_browser: do not open the browser (host only)
 #
 # Works on the HOST (runs inside the copa_lab_rtx50 container, opens the host browser) and INSIDE the container.

@@ -3,7 +3,7 @@
   "source_origin": "Local git archive of Cranial-XIX/marl-copa author commit; excludes all workspace modifications.",
   "source_sha256": {
     "LICENSE": "38fc80a710d57d0a90a7d2c20e198d20872ff0a2faeac120d54ef3c9d33bea21",
-    "README.md": "c384bfc6d4b5db0ca1351c6992620635a80d5471fb00703a68143e1138873c48",
+    "README.md": "39e7dc3cd72e4f2d98a25636cbc4ccb9230b63d200e6603292351abb7a04d061",
     "config/config.py": "d67d580a126fe92a0a00685c29409eb91706f676575b50c2f7e7d864609a38ca",
     "config/default.yaml": "dcff8dc5d91dea36432329f3373b3be00e4f9a5e10676fe51dbb241b53e4f386",
     "environment/__init__.py": "4797eaec0547a48a8d65edfe5c758651e19871bb9dad1087ba7d4dbb7e1e6861",

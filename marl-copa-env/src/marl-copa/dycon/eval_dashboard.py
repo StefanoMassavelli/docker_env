@@ -2,7 +2,7 @@
 
 Usage (inside the container, from the project root; or ``bash scripts/eval_dashboard.sh``)::
 
-    python3 -B -m dycon.eval_dashboard [--run TAG ...] [--logdir results/] [--port 8090]
+    python3 -B -m dycon.eval_dashboard [--run TAG ...] [--logdir DATA_DIR] [--port 8090]
 
 * Its own command and port (the next free port is used if the given one is busy). It does
   NOT start TensorBoard and does not need a training run to be active.
@@ -19,7 +19,8 @@ Usage (inside the container, from the project root; or ``bash scripts/eval_dashb
 
 Save button (user, 2026-11-22; folder asked since 2026-12-01): ``/api/export?ids=ID,...&boxmode=boxrun|boxseed&name=N``
 writes the box plots of every metric, the comparison table and the training graph of the selected evaluations to
-``r_evals/<N>/`` (:mod:`dycon.export`; an existing folder is refused, so nothing is overwritten).
+``results/<YYYY-MM-DD>_<N>/media/`` (today; :mod:`dycon.export`; an existing ``results/<YYYY-MM-DD>_<N>`` is refused,
+so nothing is overwritten; was ``r_evals/<N>/`` until 2026-12-17).
 
 Training graph (user, 2026-11-30 / 2026-12-01): after the box plot and the table, ONE graph with every selected run:
 the mean +/- std over its seeds of the Val reward during training (``val_history.csv``: the greedy reward on the Val
@@ -44,7 +45,7 @@ from urllib.parse import parse_qs, urlparse
 from dycon import paths
 from dycon.eval_metrics import LABELS, METRICS, SHORT
 
-RESULTS = paths.ROOT / 'results'
+RESULTS = paths.results_root('dycon')
 DEFAULT_PORT = 8090
 FIGURES = ('final_eval_hist.png', 'final_eval_metrics.png')
 CARD_METRICS = ('reward', 'defenses_succeeded', 'defenses_failed', 'resources_collected', 'deliveries')
@@ -144,23 +145,25 @@ def episode_values(logdir, eval_id):
     return {m: (data.get('episode_rewards') if m == 'reward' else per.get(m)) or [] for m in METRICS}
 
 
-SAVE_ROOT = paths.ROOT / 'r_evals'           # saved dashboard figures (user, 2026-12-01; git-ignored)
+SAVE_ROOT = paths.ROOT / 'results'           # saved dashboard figures: results/<date>_<name>/media (user 2026-12-17)
 SAVE_NAME = re.compile(r'^[A-Za-z0-9._-]{1,80}$')
 
 
 def save_folder(name, root=None):
-    """``(r_evals/<name>, None)`` for a new folder name, else ``(None, reason)`` (reason 'exists' -> HTTP 409)."""
+    """``(results/<YYYY-MM-DD>_<name>/media, None)`` (today) for a new name, else ``(None, reason)``
+    (reason 'exists' -> HTTP 409: ``results/<YYYY-MM-DD>_<name>`` already exists)."""
+    from datetime import date
     root = Path(root) if root else SAVE_ROOT
     if not name or not SAVE_NAME.match(name) or name in ('.', '..'):
         return None, 'invalid folder name (letters, digits, . _ - only)'
-    target = root / name
+    target = root / ('%s_%s' % (date.today().isoformat(), name))
     if target.exists():
         return None, 'exists'
-    return target, None
+    return target / 'media', None
 
 
 def give_to_owner(folder):
-    """chown a saved folder (and its files) to the owner of ``r_evals/`` (the dashboard runs as root in the container)."""
+    """chown a saved folder (and its files) to the owner of its parent (the dashboard runs as root in the container)."""
     import os
     try:
         st = folder.parent.stat()
@@ -240,7 +243,7 @@ class Handler(SimpleHTTPRequestHandler):
             ids = [i for i in query.get('ids', [''])[0].split(',') if i]
             self.reply(json.dumps({i: training_curve(self.logdir, i) for i in ids}).encode(), 'application/json')
         elif url.path == '/api/export':
-            # Save button: box plots of every metric + comparison table + training graph -> r_evals/<name>/
+            # Save button: box plots of every metric + comparison table + training graph -> results/<date>_<name>/media/
             # (folder name asked on the page; user 2026-12-01).
             from dycon.export import export_evals
             ids = [i for i in query.get('ids', [''])[0].split(',') if i]
@@ -254,7 +257,7 @@ class Handler(SimpleHTTPRequestHandler):
             except ValueError as error:
                 self.send_error(400, str(error))
                 return
-            give_to_owner(out_dir)
+            give_to_owner(out_dir.parent)
             self.reply(json.dumps(manifest).encode(), 'application/json')
         elif url.path == '/img':
             path = figure_path(self.logdir, query.get('eval', [''])[0], query.get('name', [''])[0])
@@ -304,7 +307,7 @@ def main(argv=None):
     from dycon.commands import epilog
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                                      epilog=epilog())
-    parser.add_argument('--logdir', type=Path, default=RESULTS, help='results folder (default: results/)')
+    parser.add_argument('--logdir', type=Path, default=RESULTS, help='folder holding the <TAG>/ run folders (default: the results root, dycon.paths.results_root)')
     parser.add_argument('--port', type=int, default=DEFAULT_PORT, help='preferred port (next free one if busy)')
     parser.add_argument('--run', nargs='+', metavar='TAG',
                         help='only these runs: tags (e.g. T_run3) or seed ids (T_run3/dycon/seed1001), as '
@@ -424,7 +427,7 @@ PAGE = r"""<!DOCTYPE html>
         <label>Metric <select id="metric"></select></label>
         <label>Box plots <select id="boxmode"><option value="boxrun">per run (scenarios pooled over seeds)</option>
           <option value="boxseed">per seed (over scenarios)</option></select></label>
-        <button id="save" title="Box plots of every metric, this table and the training graph, as PNG / CSV, into r_evals/&lt;folder name&gt;/ (asked)">Save</button>
+        <button id="save" title="Box plots of every metric, this table and the training graph, as PNG / CSV, into results/&lt;date&gt;_&lt;folder name&gt;/media/ (asked)">Save</button>
       </div>
     </div>
     <div class="muted" id="save-status" style="text-align:right; min-height:16px"></div>
@@ -697,17 +700,17 @@ async function saveSelection() {
   if (!sel.length) { st.textContent = 'Select runs above.'; return; }
   const d = new Date(), p2 = v => String(v).padStart(2, '0');
   const def = 'eval_' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '_' + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds());
-  const name = (window.prompt('Folder name for the saved figures (in r_evals/):', def) || '').trim();
+  const name = (window.prompt('Folder name for the saved figures (results/<date>_<name>/media/):', def) || '').trim();
   if (!name) { st.textContent = 'Save cancelled.'; return; }
   if (!/^[A-Za-z0-9._-]{1,80}$/.test(name) || name === '.' || name === '..') {
     st.textContent = 'Invalid folder name: use letters, digits, . _ - (no spaces or slashes).'; return; }
-  st.textContent = 'Saving ' + sel.length + ' evaluation(s) to r_evals/' + name + '/ ...';
+  st.textContent = 'Saving ' + sel.length + ' evaluation(s) to results/<date>_' + name + '/media/ ...';
   const r = await fetch('/api/export?ids=' + encodeURIComponent(sel.map(e => e.id).join(',')) + '&boxmode=' + $('boxmode').value +
                         '&name=' + encodeURIComponent(name));
-  if (r.status === 409) { st.textContent = 'r_evals/' + name + '/ already exists: choose another name.'; return; }
+  if (r.status === 409) { st.textContent = 'results/<date>_' + name + '/ already exists: choose another name.'; return; }
   if (!r.ok) { st.textContent = 'Error ' + r.status; return; }
   const m = await r.json();
-  st.textContent = 'Saved ' + m.files.length + ' files to r_evals/' + name + '/';
+  st.textContent = 'Saved ' + m.files.length + ' files to results/<date>_' + name + '/media/';
 }
 
 function render(rebuild) {

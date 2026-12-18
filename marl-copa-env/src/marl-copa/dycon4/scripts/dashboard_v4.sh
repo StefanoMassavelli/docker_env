@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# DyCon v4 live dashboard AND TensorBoard (results_v4/). Ctrl+C stops both. Same as scripts/dashboard.sh, for v4:
+# DyCon v4 live dashboard AND TensorBoard (v4 results root: results/<YYYY-MM-DD>_v4/data). Ctrl+C stops both. Same as scripts/dashboard.sh, for v4:
 #
 #   bash dycon4/scripts/dashboard_v4.sh                 # follow the newest v4 launch (e.g. the running campaign step)
 #   bash dycon4/scripts/dashboard_v4.sh --run tr_A_v4   # one v4 launch
 #   options: --port 8088 --tb_port 6006 (next free ports are used if busy) --no_browser --fps 6 --fixed_length
 #   episode GIFs are off for v4 (the renderer assumes 3 latent roles); final-evaluation metrics of v4:
-#   bash scripts/eval_dashboard.sh --logdir results_v4/
+#   bash scripts/eval_dashboard.sh --logdir results/<YYYY-MM-DD>_v4/data/
 #
 # Works on the HOST (runs the launcher inside the copa_lab_rtx50 container and opens both pages in the
 # host browser) and INSIDE the container (prints the two URLs; open them in the host browser).
@@ -22,7 +22,7 @@ fi
 source "$PROJECT_ROOT/../../docker/common.sh"
 require_docker
 require_container
-STATE="$PROJECT_ROOT/results_v4/.dashboards.json"
+STATE="$PROJECT_ROOT/results/$(date +%F)_v4/data/.dashboards.json"   # dycon4.install.v4_root (2026-12-17)
 LAUNCHED_AT="$(date +%s)"
 OPEN_BROWSER=1
 for arg in "$@"; do [[ "$arg" == --no_browser ]] && OPEN_BROWSER=0; done

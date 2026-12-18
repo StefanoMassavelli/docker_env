@@ -5,11 +5,12 @@ Usage (inside the container, from /root/marl-copa)::
     python3 -B -m dycon4.robustness                                       # default tags (below)
     python3 -B -m dycon4.robustness --tags tr_A_v4 tr_A_abl_noplan --per_seed
 
-For every seed of a tag (``results_v4/`` first, then ``results/``) the change is
+For every seed of a tag (:func:`dycon.paths.find_run`: ``results/*/data``, ``ablations/*/*/data``, ``archive/*/data``) the change is
 ``reward(test) - reward(S5 best_val final evaluation)``. Tests are read from
 ``<tag>/robust/seed<S>_<test>/summary.json`` and, for ``K0``, also ``<tag>/knockout/seed<S>_K0/`` (v2 runs).
 
-Tests (written by ``dycon4/scripts/chain_v4.sh`` and ``scripts/chain_v2.sh``):
+Tests (written by ``dycon4/scripts/chain_v4.sh`` (historical; script removed 2026-12-17) and ``scripts/chain_v2.sh``
+(historical; script removed 2026-12-17)):
 
 ==============  =====================================================================
 ``p0.3/0.6/0.9``  fixed packet-loss probability
@@ -23,7 +24,7 @@ import argparse
 import json
 import statistics
 
-from dycon4.compare import seed_means, tag_dir
+from dycon4.compare import find_run, seed_means
 
 TESTS = ('p0.3', 'p0.6', 'p0.9', 'eps0', 'nomap', 'eps0_nomap', 'K0')
 DEFAULT_TAGS = ('tr_A_v4', 'tr_Bego_v4', 'tr_A_abl_noplan', 'tr_Bego3', 'tr_A2', 'tr_AQMIX1')
@@ -44,7 +45,7 @@ def test_reward(d, seed, test):
 
 def drops(tag, tests=TESTS):
     """``{method: {seed: {test: reward change}}}`` for every seed with a final evaluation (empty dict if none)."""
-    d = tag_dir(tag)
+    d = find_run(tag)
     out = {}
     if d is None:
         return out

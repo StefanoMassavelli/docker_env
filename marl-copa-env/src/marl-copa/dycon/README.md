@@ -1,5 +1,72 @@
 # DyCon — Dynamic Consensus for role assignment
 
+## In short
+
+This package holds DyCon v1, v1.5 and v2 and the parts that every later version reuses. v3 was planned but never written: v4 replaced it ([../docs/V2_STATUS.md](../docs/V2_STATUS.md), "Versions"). The reused parts are the trainer, learner, env wrappers, radio, evaluation and dashboards: `dycon4/`, `dycon42/` and `dycon43/` import `dycon.config`, `dycon.env.*`, `dycon.rollout`, `dycon.learner`, `dycon.modules.*`, `dycon.methods` and `dycon.eval_metrics`. The A-QMIX and COPA baselines are trained here too (`dycon.train --method aqmix|copa`, [baselines.py](baselines.py)).
+
+### What it does
+- **Plan.** Each agent keeps its own copy of the whole agent × role logit matrix L, with m = 3 roles ([config/dycon.yaml:78](config/dycon.yaml)). On every step it runs K = 3 message rounds with the neighbours within r_c = 0.4 L ([config/dycon.yaml:28](config/dycon.yaml), [:101](config/dycon.yaml)) and averages the copies with step ε = 0.5. Its role is its own row, z_i = softmax(L_i[i] / T_r), and the Q-head reads that role. **Why:** this replaces COPA's coach, which sees everything, with an agreement that only needs local radio links.
+- **Training (CTDE).** The A-QMIX mixer sees the global state during training. At execution the policy accepts only local keys ([modules/agent.py:46](modules/agent.py)); `tests/test_dycon_leak.py` enforces this.
+- **Shared parts.** Env with joins and leaves ([env/dynamic_env.py](env/dynamic_env.py), [env/scenario.py](env/scenario.py)); lossy, delayed radio ([comm.py](comm.py)); mode-B cone sensing ([env/sensing.py](env/sensing.py)); trainer ([train.py](train.py), [run_seeds.py](run_seeds.py)); final evaluation on stored, hashed scenario sets ([evaluate.py](evaluate.py), [final_eval.py](final_eval.py)).
+
+### What it needs (inputs)
+- **Observations, local only** ([modules/agent.py:46-49](modules/agent.py)):
+  - Mode A: `o`, `e`, `m`, `c` (own features, entities, visibility mask within ρ_o = 0.1 L ([config/dycon.yaml:27](config/dycon.yaml)), own attributes).
+  - Mode B: `ob_self`, `ob_tok`, `ob_mask` (120° cone with noise; [env/sensing.py](env/sensing.py)).
+  - Both modes: `alive`, plus `links` and `delay` (the radio's output), plus `rc` (only for `--reconnect obs`).
+- **Messages, every round** ([modules/consensus.py:278-280](modules/consensus.py)):
+  - Content: the sender's plan copy L with `known` and `age` per row, its attributes c, and ψ = W_ψ e (d_ψ = 8, [config/dycon.yaml:306](config/dycon.yaml)).
+  - Channel: loss p ~ U(0, 0.3) and delay {0, 1, 2} steps, drawn per episode ([config/dycon.yaml:46-47](config/dycon.yaml)).
+- **Training only:** the global state and the global mask M*, read by the mixer ([learner.py:279](learner.py) `_mix`).
+- **Config:** [config/dycon.yaml](config/dycon.yaml). It holds every hyperparameter; the flagged choices are under `assumptions:`.
+- **Data:** the stored sets in `scenarios/*.json`, hashed in `scenarios/MANIFEST.json`. `val35` is used for checkpoint selection; S3 / S4 / S5 / D3to5 / D5to3 / Dvar / S5_inv2 / S5_inv3 are used for testing. These sets are never regenerated.
+
+### Where the learning is
+One RMSprop optimiser trains every module below ([learner.py:251](learner.py)). The total loss is summed at [learner.py:406-417](learner.py). Gradients flow through all K rounds.
+
+| Learned module | file:line | Trained by |
+|---|---|---|
+| Local encoder (entity MHA + MLP) | [modules/encoder.py:71](modules/encoder.py) | every policy loss |
+| Consensus: W_ψ, g_θ (row proposal), f_loc (own-row evidence), φ_w (joiner's hidden state), query / key attention | [modules/consensus.py:95-100](modules/consensus.py) | every policy loss |
+| GRU cell; Q-head | [modules/agent.py:90](modules/agent.py); [:91](modules/agent.py) | L_TD |
+| ψ reader + `q_ctx` (v1.5 / v2, `q_read_psi`) | [modules/agent.py:102-103](modules/agent.py), [modules/inbox_read.py:31](modules/inbox_read.py) | L_TD |
+| Mixer: COPA's A-QMIX hypernetwork ([../copa/modules/mixer.py:55](../copa/modules/mixer.py)); the `vdn` option has no weights ([learner.py:70](learner.py)) | [learner.py:76-80](learner.py) | L_TD |
+| Role posterior | [modules/losses.py:214](modules/losses.py) | L_MI |
+| Colour target head (diagnostic; detached inputs) | [modules/losses.py:304](modules/losses.py) | L_target only |
+
+| Loss | Definition | Used at | Weight (default) |
+|---|---|---|---|
+| L_TD | MSE(Q_tot, r + γ · target max Q_tot) | [learner.py:378-389](learner.py) | 1 |
+| L_acc | JS divergence between neighbours' copies | [modules/losses.py:88](modules/losses.py), [learner.py:347](learner.py) | λ_a 0.01 |
+| L_MI | role predictable from own trajectory | [modules/losses.py:259](modules/losses.py), [learner.py:394](learner.py) | λ_m 0.001 |
+| L_coh | role stability; off for 4 steps after an event | [modules/losses.py:200](modules/losses.py), [learner.py:349](learner.py) | λ_c 0.01 |
+| L_bal | −H(team mean role) | [modules/losses.py:283](modules/losses.py), [learner.py:399](learner.py) | 0.01 ([config/dycon.yaml:336](config/dycon.yaml)) |
+| L_div, L_cap | role diversity / capacity (v1.5 only) | [modules/losses.py:113](modules/losses.py), [:139](modules/losses.py), [learner.py:364-365](learner.py) | 0, off ([config/dycon.yaml:140](config/dycon.yaml), [:146](config/dycon.yaml)) |
+| L_target | colour cross-entropy (diagnostic head only) | [modules/losses.py:325](modules/losses.py), [learner.py:495](learner.py) | λ_t 0.01 |
+
+The baselines use COPA's unmodified `QLearner`: L_TD at [../copa/modules/q_learner.py:191](../copa/modules/q_learner.py), the imaginary TD at :221, and the VI term at :233-236.
+
+### What it achieves
+S5 test set, best_val checkpoint, 1,000 episodes per seed; reward mean ± std over seeds. Source: `archive/pre-v4/data/aggregate_final_eval_S5_best.csv` (was `results/aggregate_final_eval_S5_best.csv`). p-values: Welch's t-test against A-QMIX; those marked † appear in [../docs/V2_STATUS.md](../docs/V2_STATUS.md) §3, the others were computed with the same test from that file's n / mean / std columns.
+
+| Rank | Run (version) | Seeds | Reward | vs A-QMIX | p |
+|---|---|---|---|---|---|
+| 1 | COPA (`tr_COPA1`) | 3 | 168.2 ± 16.9 | +54.4 | 0.016 |
+| 2 | A-QMIX-full (`tr_AQF1`, sees M*) | 3 | 154.4 ± 18.0 | +40.7 | 0.042 |
+| 3 | v1.5 A (`tr_A2`) | 3 | 126.9 ± 4.3 | +13.1 | 0.027 † |
+| 4 | v2 A (`tr_A_abl_noplan`) | 5 | 126.2 ± 10.1 | +12.5 | 0.075 † |
+| 5 | v1.5 B + ego (`tr_Bego2`) | 3 | 124.3 ± 1.5 | +10.5 | 0.043 † |
+| 6 | v2 B + ego (`tr_Bego3`) | 5 | 124.2 ± 4.0 | +10.4 | 0.051 † |
+| 7 | v1 A (`tr_A_old1`) | 3 | 117.7 ± 5.3 | +3.9 | 0.49 |
+| 8 | v1.5 trained with K = 0 (`tr_A_abl_K0`) | 3 | 116.5 ± 3.4 | +2.7 | 0.59 † |
+| 9 | A-QMIX (`tr_AQMIX1`) | 10 | 113.8 ± 14.0 | — | — |
+| 10 | v1.5 without the ψ read (`tr_A_abl_noread`) | 3 | 111.3 ± 2.3 | −2.5 | 0.60 |
+
+- **Why DyCon beats A-QMIX.** The gain comes from the messages. Trained with K = 0, DyCon is no better than A-QMIX (rank 8). In v2, switching off only the plan averaging (ε = 0) costs 3–4 points, while K = 0 costs 36–39 ([../docs/V2_STATUS.md](../docs/V2_STATUS.md) §3–4).
+- **Baselines at 12 seeds** (same trainer, outlier rule applied): COPA 169.4 ± 10.7 and A-QMIX 108.3 ± 7.0, with n = 10 each. Source: `results/2026-12-06_seeds12/data/12seeds_S5/tier_list.txt` (was `r_evals/seeds12/12seeds_S5/tier_list.txt`). The gap to COPA, mostly invaders that nobody saw, motivated v4 ([../dycon4/README.md](../dycon4/README.md)).
+
+## Details
+
 Implementation of `01_DyCon_method.md`. Roles (collect / defend / deliver) are agreed by
 **decentralised consensus on the agent × role logit matrix**: every agent keeps its own copy
 of the whole matrix and only exchanges messages with neighbours within `r_c`. This replaces

@@ -2,7 +2,7 @@
 # Orange live dashboard of the CURRENT DyCon launch: http://localhost:8088
 # (the container uses --network host, so the host browser reaches it directly).
 #   bash scripts/dycon_dashboard.sh             # follows the newest launch (switches automatically)
-#   bash scripts/dycon_dashboard.sh TAG         # shows results/TAG only
+#   bash scripts/dycon_dashboard.sh TAG         # shows that launch only
 #   bash scripts/dycon_dashboard.sh TAG 8090    # other port
 # Every value on the page is explained in dycon/README-Values.md.
 set -euo pipefail

@@ -46,6 +46,7 @@ import random
 
 import numpy as np
 import torch
+import torch.nn as nn
 import torch.nn.functional as F
 from torch.optim import RMSprop
 
@@ -64,6 +65,19 @@ from modules.replay_buffer import ReplayBuffer     # noqa: E402  (unmodified COP
 
 
 PLAN_TERMS = ('div', 'cap', 'ent')
+
+
+class VDNMixer(nn.Module):
+    """VDN mixing (Sunehag et al. 2018): ``Q_tot`` = sum of the active agents' Q; no parameters, same call as ``Mixer``."""
+    def forward(self, o, e, c, qa, ms):
+        return (qa * ms.sum(-1).gt(0).float()).sum(-1)
+
+
+def build_mixer(cfg, dims):
+    """``model.mixer``: aqmix (COPA's A-QMIX hypernetwork mixer, default) or vdn (arm v42_vdn, user 2026-12-17)."""
+    if cfg.model.get('mixer', 'aqmix') == 'vdn':
+        return VDNMixer()
+    return Mixer(copa_namespace(cfg, dims, 'aqmix'))
 
 
 def ratio_weights(cfg, warm):
@@ -221,7 +235,7 @@ class DyConLearner:
         self.device = torch.device(cfg.device)
         self.mode = cfg.obs.mode
         self.agent = DyConAgent(cfg, dims).to(self.device)
-        self.mixer = Mixer(copa_namespace(cfg, dims, 'aqmix')).to(self.device)
+        self.mixer = build_mixer(cfg, dims).to(self.device)
         self.posterior = RolePosterior(cfg, dims).to(self.device)
         self.target_agent = copy.deepcopy(self.agent)
         self.target_mixer = copy.deepcopy(self.mixer)

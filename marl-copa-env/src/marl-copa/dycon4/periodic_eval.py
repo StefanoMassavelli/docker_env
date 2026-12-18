@@ -1,5 +1,5 @@
 """DyCon v4 periodic evaluation: ``python3 -B -m dycon4.periodic_eval --run TAG [...]`` (:mod:`dycon.periodic_eval`
-on ``results_v4/`` with the v4 patches)."""
+on the v4 results root with the v4 patches)."""
 from dycon4.install import install
 
 install()

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Train DyCon v4 seeds in parallel on the GPU (5 seeds of the config, at most 5 at a time). --tag TAG is REQUIRED:
-# results go to results_v4/TAG/ (an existing TAG is refused). Design: dycon4/README.md
+# results go to <results root>/TAG/ (results/<date>_v4/data or $DYCON_RESULTS_ROOT) (an existing TAG is refused). Design: dycon4/README.md
 #   bash dycon4/scripts/train_v4.sh --tag tr_A_v4
 #   bash dycon4/scripts/train_v4.sh --tag tr_Bego_v4 --obs-mode B --ego
 #   bash dycon4/scripts/train_v4.sh --tag tr_A_v4_cenc --config my_v4_variant.yaml   (own config: must set v4.enabled: true)

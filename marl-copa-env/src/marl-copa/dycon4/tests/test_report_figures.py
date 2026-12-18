@@ -50,7 +50,7 @@ class TestReportFigures(unittest.TestCase):
     def test_all_figures_table_and_trend(self):
         from dycon4 import report_figures as rf
         with tempfile.TemporaryDirectory() as d:
-            logdir, out = Path(d) / 'res', Path(d) / 'r_evals' / 'figs'
+            logdir, out = Path(d) / 'res', Path(d) / 'results' / 'figs'
             out.parent.mkdir()
             tags = [t for t, _, _ in rf.METHODS] + [t for t, _ in rf.OBS_A + rf.OBS_B_ANGLE + rf.OBS_B_RANGE] + \
                 ['tr_Bego_v4_c120r325']
@@ -58,7 +58,7 @@ class TestReportFigures(unittest.TestCase):
             for t, b in base.items():
                 fake_run(logdir, t, b)
             with mock.patch('dycon4.compare.excluded', lambda tag: {}), \
-                    mock.patch('dycon4.curves.tag_dir', lambda tag: logdir / tag), \
+                    mock.patch('dycon4.curves.find_run', lambda tag: logdir / tag), \
                     mock.patch('dycon4.curves.excluded', lambda tag: {}):
                 files = rf.make(logdir, out)
                 date = rf.Out.date

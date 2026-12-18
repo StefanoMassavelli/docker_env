@@ -1,6 +1,6 @@
 """DyCon v4.2 final evaluation of a launch: ``python3 -B -m dycon42.final_eval --run TAG [--set S5] [--no_gif]``.
 
-Exactly :mod:`dycon.final_eval` on ``results_v42/`` with the v42 patches (claim tables,
+Exactly :mod:`dycon.final_eval` on the v4.2 results root with the v42 patches (claim tables,
 latent jobs labelled by index).
 """
 import sys

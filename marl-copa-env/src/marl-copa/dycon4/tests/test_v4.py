@@ -19,6 +19,7 @@ except ImportError:      # pragma: no cover - host without torch
     HAS_TORCH = False
 
 ROOT = Path(__file__).resolve().parents[2]
+DATA = Path('results') / '2026-12-07_v4' / 'data'   # a main-run data folder of the 2026-12-17 layout
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
@@ -755,7 +756,7 @@ class TestAuxQ(unittest.TestCase):
 
 @unittest.skipUnless(HAS_TORCH, 'PyTorch not installed; run inside the container')
 class TestInstall(unittest.TestCase):
-    """The patch layer: v2 stays v2, v4 builds V4Agent, results go to results_v4, children run dycon4."""
+    """The patch layer: v2 stays v2, v4 builds V4Agent, results go to the v4 results root, children run dycon4."""
 
     def test_agent_factory(self):
         from dycon import learner
@@ -771,8 +772,10 @@ class TestInstall(unittest.TestCase):
         self.assertEqual(learner.STATE_KEYS, V4_STATE_KEYS)
 
     def test_saved_v2_config_loads_as_v2(self):
-        saved = ROOT / 'results' / 'tr_A_abl_noplan' / 'dycon' / 'seed1001' / 'effective_config.yaml'
-        if not saved.exists():
+        from dycon.paths import find_run
+        run = find_run('tr_A_abl_noplan')
+        saved = run / 'dycon' / 'seed1001' / 'effective_config.yaml' if run else None
+        if saved is None or not saved.exists():
             self.skipTest('no v2 run to read')
         from dycon.config import load_run_config
         cfg = load_run_config(saved)
@@ -781,7 +784,8 @@ class TestInstall(unittest.TestCase):
 
     def test_results_root_and_dry_run(self):
         from dycon.config import results_dir
-        self.assertEqual(results_dir('x').parent.name, 'results_v4')
+        from dycon.paths import results_root
+        self.assertEqual(results_dir('x').parent, results_root('v4'))
         from dycon4 import run_seeds
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
@@ -789,8 +793,8 @@ class TestInstall(unittest.TestCase):
         text = buf.getvalue()
         self.assertIn('-m dycon4.train', text)
         self.assertIn(str(V4_CONFIG), text)
-        self.assertIn('results_v4/v4_dry', text)
-        self.assertFalse((ROOT / 'results_v4' / 'v4_dry').exists())
+        self.assertIn(str(results_root('v4') / 'v4_dry'), text)
+        self.assertFalse((results_root('v4') / 'v4_dry').exists())
 
     def test_campaign_configs(self):
         from dycon.config import load, validate
@@ -808,7 +812,7 @@ class TestInstall(unittest.TestCase):
         self.assertEqual(split_flags(['--K', '0']), (['--K', '0'], True))
         self.assertEqual(output_dir(['--output', 'x/y']), 'x/y')
 
-    def test_dashboard_points_to_results_v4(self):
+    def test_dashboard_points_to_v4_root(self):
         from dycon import dashboard, launch_dashboards
         from dycon4 import dashboard as v4dash, launch_dashboards as v4launch
         from dycon4.install import v4_root
@@ -882,17 +886,17 @@ class TestReports(unittest.TestCase):
         path.write_text(json.dumps(data))
 
     def tree(self, root):
-        """results_v4/{full, eps0, K0} with 3 seeds each; full has knockouts. Full >> no consensus ~ no messages."""
+        """results/<date>_v4/data/{full, eps0, K0} with 3 seeds each; full has knockouts. Full >> no consensus ~ no messages."""
         rewards = dict(t_full=(130, 131, 129), t_eps0=(110, 111, 109), t_k0=(108, 109, 107))
         for tag, rs in rewards.items():
             for s, r in zip((1001, 1003, 1005), rs):
                 metrics = {k: {'mean': v} for k, v in dict(reward=r, defenses_succeeded=4, defenses_failed=2,
                                                            resources_collected=17, deliveries=15).items()}
-                self.write(root / 'results_v4' / tag / 'dycon' / ('seed%d' % s) / 'evals' / 'S5_best_1' / 'eval.json',
+                self.write(root / DATA / tag / 'dycon' / ('seed%d' % s) / 'evals' / 'S5_best_1' / 'eval.json',
                            dict(method='dycon', seed=s, metrics=metrics))
                 if tag == 't_full':
                     for test, d in (('eps0', -15), ('K0', -30), ('p0.9', -2)):
-                        self.write(root / 'results_v4' / tag / 'robust' / ('seed%d_%s' % (s, test)) / 'summary.json',
+                        self.write(root / DATA / tag / 'robust' / ('seed%d_%s' % (s, test)) / 'summary.json',
                                    dict(method='dycon', sets={'S5': {'M1_reward': {'mean': r + d}}}))
 
     def test_tables_and_verdict(self):
@@ -935,7 +939,7 @@ class TestReports(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:                     # regression: a tag with fewer seeds must not
             root = Path(tmp)                                           # filter the tags after it (2026-12-01 bug)
             self.tree(root)
-            for f in (root / 'results_v4' / 't_eps0' / 'dycon' / 'seed1003').rglob('eval.json'):
+            for f in (root / DATA / 't_eps0' / 'dycon' / 'seed1003').rglob('eval.json'):
                 f.unlink()
             with mock.patch.object(paths, 'ROOT', root):
                 rows = [l for l in compare.table(['t_eps0', 't_full'], 't_full', order='input')

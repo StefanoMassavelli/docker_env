@@ -5,8 +5,8 @@ Usage (inside the container, from /root/marl-copa)::
     python3 -B -m dycon4.compare                                   # default tags (below)
     python3 -B -m dycon4.compare --tags tr_A_v4 tr_A_abl_noplan tr_AQMIX1 --ref tr_AQMIX1 --set S5
 
-A tag is looked up in ``results_v4/`` first, then in ``results/``. For every seed the newest per-seed
-``<root>/<tag>/<method>/seed<S>/evals/<set>_best_*/eval.json`` (written by ``final_eval``) is used, so seeds
+A tag is looked up with :func:`find_run` (``results/*/data``, ``ablations/*/*/data``, ``archive/*/data``). For every
+seed the newest per-seed ``<run>/<method>/seed<S>/evals/<set>_best_*/eval.json`` (written by ``final_eval``) is used, so seeds
 merged in from another launch count too. A tag holding several methods gives one row per method. Welch's
 t-test (unequal variances) compares every row with ``--ref`` (p from scipy when available, else not printed).
 """
@@ -23,15 +23,8 @@ COLUMNS = (('reward', 'reward'), ('defenses_succeeded', 'caught'), ('defenses_fa
            ('resources_collected', 'collected'), ('deliveries', 'delivered'))
 
 
-def tag_dir(tag):
-    """``results_v4/<tag>``, else ``results_v5/<tag>`` (DyCon v5, 2026-12-09), ``results_mag1/<tag>``,
-    ``results_umbra1/<tag>`` (2026-12-11), ``results_v42/<tag>`` (2026-12-12), ``results_mag2/<tag>`` (2026-12-14),
-    ``results_mag3/<tag>`` (2026-12-16), else ``results/<tag>`` (None if none)."""
-    for root in ('results_v4', 'results_v5', 'results_mag1', 'results_umbra1', 'results_v42', 'results_mag2', 'results_mag3', 'results'):
-        p = paths.ROOT / root / tag
-        if p.is_dir():
-            return p
-    return None
+find_run = paths.find_run   # folder of a run tag in the 2026-12-17 layout (None if none)
+tag_dir = find_run          # old name
 
 
 def excluded(tag):
@@ -50,7 +43,7 @@ def seed_means(tag, set_='S5', include_excluded=False):
     Seeds listed in ``dycon4/config/excluded_seeds.yaml`` are left out unless ``include_excluded``.
     """
     skip = set() if include_excluded else set(excluded(tag))
-    d = tag_dir(tag)
+    d = find_run(tag)
     out = {}
     if d is None:
         return out
