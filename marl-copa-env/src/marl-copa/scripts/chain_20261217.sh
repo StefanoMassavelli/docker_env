@@ -5,7 +5,7 @@
 #      field corr >= 0.8 AND S5 >= 134.1 -> "MAG3 PASS", else "MAG3 STOP" (stage 2 skipped).
 #   2. Mag3 stage 2 (PASS only): +mag3A = tr_A_mag3 + 9 new seeds (1007-1023), 2 in parallel; 2 outliers of 12;
 #      paired vs +v4A_std on the 12 seeds -> results_mag3/mag3_12_vs_v4_paired.txt.
-#   3. v4.2 consensus batch, 6 seeds each, 3 in parallel: noCons, lmerge, K5; paired vs tr_A_v42.
+#   3. v4.2 consensus batch, 6 seeds each, 3 in parallel: noCons, lmerge, noMap (user 2026-12-18), K5; paired vs tr_A_v42.
 #   4. v4.2 coefficient arms (lambda_job / lambda_pred / lambda_int x {0, 0.2, 0.3}), 6 seeds each; paired vs tr_A_v42.
 #   5. results_v42/campaign_20261217_summary.txt (tier list of every new arm) and results_v42/.campaign_20261217_done
 #      (the host waiter scripts/host_commit_20261217.sh then commits and pushes).
@@ -54,6 +54,9 @@ CHAIN_SEEDS="1001 1003 1005" CHAIN_MAX_PARALLEL=2 CHAIN_K_OUT=0 \
   arm dycon_mag3 tr_A_mag3 dycon_mag3/config/mag3.yaml results_mag3 mag3 "+v4A_std tr_A_v42 +mag1A" ""
 DEC=STOP
 if [[ $DRY == 1 ]]; then echo "DRY: python3 -B r_evals/mag3_field_20261217/compare.py --tag tr_A_mag3"; DEC=PASS
+elif [[ -f r_evals/mag3_field_20261217/decision.json ]]; then   # resumed chain: keep the recorded decision
+  grep -q '"decision": "PASS"' r_evals/mag3_field_20261217/decision.json && DEC=PASS
+  echo "Mag3 decision recorded: $DEC (r_evals/mag3_field_20261217/decision.json)"
 elif compgen -G "results_mag3/tr_A_mag3/dycon/seed100[135]/evals/S5_best_*/eval.json" > /dev/null; then
   line=$(OMP_NUM_THREADS=4 python3 -B r_evals/mag3_field_20261217/compare.py --tag tr_A_mag3 2>&1 | grep '^MAG3 ' | tail -1)
   echo "${line:-FAILED: Mag3 compare produced no decision} $(date)"
@@ -96,8 +99,8 @@ PY
 else echo "MAG3 STOP: stage 2 skipped $(date)"
 fi
 
-# --- 3. v4.2 consensus batch (shortest first: noCons, lmerge, K5)
-for a in noCons lmerge K5; do
+# --- 3. v4.2 consensus batch (shortest first: noCons, lmerge, K5; noMap queued after lmerge by the user 2026-12-18)
+for a in noCons lmerge noMap K5; do
   arm dycon42 tr_A_v42_$a dycon42/config/v42_$a.yaml results_v42 v42_$a "tr_A_v42 +v4A_std" "tr_A_v42" && \
     paired tr_A_v42_$a tr_A_v42 results_v42/v42_${a}_paired.txt
 done
@@ -112,7 +115,7 @@ for lam in job pred int; do
 done
 
 # --- 5. summary and the end marker for the host commit
-TAGS="tr_A_v42 tr_A_v42_noCons tr_A_v42_lmerge tr_A_v42_K5"
+TAGS="tr_A_v42 tr_A_v42_noCons tr_A_v42_lmerge tr_A_v42_noMap tr_A_v42_K5"
 for lam in job pred int; do for x in 0 2 3; do TAGS="$TAGS tr_A_v42_$lam$x"; done; done
 if [[ $DRY == 1 ]]; then echo "DRY: summary ($TAGS tr_A_mag3 +v4A_std) + .campaign_20261217_done"
 else
@@ -120,7 +123,7 @@ else
   { echo "### Campaign 2026-12-17: every new arm, all seeds, same 6 seeds (1001-1011), Welch vs tr_A_v42"
     python3 -B -m dycon4.compare --tags $TAGS +v4A_std --ref tr_A_v42 --all-seeds --seeds 1001 1003 1005 1007 1009 1011
     echo; echo "### Paired tests vs tr_A_v42 (same seeds)"
-    for f in results_v42/v42_{noCons,lmerge,K5,job0,job2,job3,pred0,pred2,pred3,int0,int2,int3}_paired.txt; do
+    for f in results_v42/v42_{noCons,lmerge,noMap,K5,job0,job2,job3,pred0,pred2,pred3,int0,int2,int3}_paired.txt; do
       [[ -f $f ]] && echo "$(basename $f .txt): $(grep -h 'paired difference' $f)"
     done
     echo; echo "### Mag3"; cat r_evals/mag3_field_20261217/decision.json 2>/dev/null

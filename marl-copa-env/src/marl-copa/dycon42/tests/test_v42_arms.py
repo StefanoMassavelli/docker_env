@@ -111,6 +111,12 @@ class TestNoCons(unittest.TestCase):
         ag = build('v42.yaml')
         self.assertTrue(ag.exchange_claims)
         self.assertIsNone(ag.lmerge)
+        self.assertTrue(ag.share_map)
+
+    def test_noMap_keeps_claims_drops_merge(self):
+        ag = build('v42_noMap.yaml')
+        self.assertTrue(ag.exchange_claims)
+        self.assertFalse(ag.share_map)
 
 
 class TestK5(unittest.TestCase):
