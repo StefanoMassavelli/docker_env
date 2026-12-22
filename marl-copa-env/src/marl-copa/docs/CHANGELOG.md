@@ -5,6 +5,11 @@ Newest first. Frozen in every entry:
 - the approved scenario sets (val, val35, S3, S4, S5, D3to5, D5to3, Dvar) and their seeds;
 - the 145-step test protocol.
 
+## 2026-12-23: DyCon v4.4
+- New package `dycon44/` (user): agents send only their own observation, receivers write it into their own maps, and the
+  map is encoded together with the observation; arms `rule` and `learned`. See `docs/DYCON44_PLAN.md`, `dycon44/README.md`.
+- `scripts/chain_ablations_20261217.sh`: both v4.4 arms train right after v4.3, 6 seeds each.
+
 ## Reorganisation, DyCon v4.3 and the v4.2 ablation switches (2026-12-17/18, branch `reorg-v43`)
 **Requested by the user** (2026-12-17): archive v5, remove the Mag packages, try a consensus with a proof (v4.3), repeat
 the v4 learning-layer ablations on v4.2, and move the results into one dated layout after the 2026-12-17 campaign.

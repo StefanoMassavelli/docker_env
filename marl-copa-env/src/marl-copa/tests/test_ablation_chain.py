@@ -18,7 +18,7 @@ def progress_module():
 class TestProgress(unittest.TestCase):
 
     def test_line(self):
-        """Training steps done over all 8 arms; the current arm is the first unfinished one."""
+        """Training steps done over all 10 arms; the current arm is the first unfinished one."""
         mod = progress_module()
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -30,10 +30,10 @@ class TestProgress(unittest.TestCase):
             run = root / mod.BLOCKS[1][1] / 'dycon' / 'seed1001'
             run.mkdir(parents=True)
             (run / 'progress.json').write_text(json.dumps({'step': mod.STEPS * 3}))   # 3 seeds' worth: capped at 1
-            self.assertEqual(mod.line(root), 'Ablations 15 % · now v4.2 noGRU, 17 %')
+            self.assertEqual(mod.line(root), 'Ablations 12 % · now v4.4 rule, 17 %')
             (root / 'results').mkdir()
             (root / 'results' / 'chain_ablations_20261217.log').write_text('=== all done chain_ablations_20261217\n')
-            self.assertEqual(mod.line(root), 'Ablations 15 % · finished')
+            self.assertEqual(mod.line(root), 'Ablations 12 % · finished')
 
 
 if __name__ == '__main__':

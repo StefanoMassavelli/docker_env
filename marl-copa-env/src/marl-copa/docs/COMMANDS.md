@@ -480,12 +480,18 @@ cd /root/marl-copa
 CUDA_VISIBLE_DEVICES= python3 -B -m unittest discover -s tests                     # tests/ (no package: its own top level)
 CUDA_VISIBLE_DEVICES= python3 -B -m unittest discover -s dycon42/tests -t .
 CUDA_VISIBLE_DEVICES= python3 -B -m unittest discover -s dycon43/tests -t .
+CUDA_VISIBLE_DEVICES= python3 -B -m unittest discover -s dycon44/tests -t .
 CUDA_VISIBLE_DEVICES= python3 -B -m unittest tests.test_results_layout tests.test_commands   # layout and this page only
 ```
 
 **DyCon v4.3** (`dycon43/`, `docs/ALGORITHMS.md` §15): `python3 -B -m dycon43.train --tag TAG --seed 1001`,
 `python3 -B -m dycon43.run_seeds --tag TAG --seeds 1001 1003`, `python3 -B -m dycon43.final_eval --run TAG --set S5 --no_gif`
 (`--config dycon43/config/v43.yaml` by default; `dycon43/README.md`).
+
+**DyCon v4.4** (`dycon44/`, user 2026-12-23): the same commands with `dycon44` (`--config dycon44/config/v44_rule.yaml` by
+default, or `dycon44/config/v44_learned.yaml`; `dycon44/README.md`). Quality of the agents' maps against the simulator,
+for any v4 / v4.2 / v4.3 / v4.4 run:
+`CUDA_VISIBLE_DEVICES= python3 -B -m dycon44.map_quality --tags tr_A_v42 tr_A_v43 tr_A_v44_rule tr_A_v44_learned`.
 
 **Archived or removed on 2026-12-17:** `dycon5/` (now `archive/v5/dycon5/`), v4.2 latent (`archive/v5/`), `dycon_mag1/`,
 `dycon_mag2/`, `dycon_mag3/` (git history; design `archive/mag/MAGNET_IMPLEMENTATION.md`), and the finished chain scripts.

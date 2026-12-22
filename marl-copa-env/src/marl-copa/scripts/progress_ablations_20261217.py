@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STEPS = 7_499_400
 S6 = (1001, 1003, 1005, 1007, 1009, 1011)
 BLOCKS = [('v4.3', 'ablations/v4.3/_reference/data/tr_A_v43', S6)]
+BLOCKS += [('v4.4 %s' % a, 'ablations/v4.4/%s/data/tr_A_v44_%s' % (a, a), S6) for a in ('rule', 'learned')]
 BLOCKS += [('v4.2 %s' % a, 'ablations/v4.2/%s/data/tr_A_v42_%s' % (a, a), S6) for a in
            ('noGRU', 'noMapMem', 'noMem', 'noPred', 'flatCert', 'noCtxQ', 'vdn')]
 

@@ -405,6 +405,10 @@ At **test time**, v4's Q-head did not use the plan vector but did use the own ta
 
 ## 4. The chain `scripts/chain_ablations_20261217.sh`
 
+**Update 2026-12-23 (user):** two arms were inserted right after v4.3: `tr_A_v44_rule` and `tr_A_v44_learned` (DyCon v4.4,
+`docs/DYCON44_PLAN.md`), 6 seeds each. The seven v4.2 arms below keep their order and move back by two arms, about 21 to
+24 h at the rates of §6.4; the chain now has 10 arms.
+
 Started by `scripts/after_campaign_20261217.sh` once campaign 2026-12-17 is committed and pushed, `reorg-v43` is
 merged, the results are reorganized and the unit tests pass. Every arm goes through `scripts/chain_arm.sh`: 6 seeds
 (1001 1003 1005 1007 1009 1011), 3 in parallel under the shared training lock, radius 0.1 L (mode A), S5 final

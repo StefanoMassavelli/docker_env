@@ -188,7 +188,7 @@ class V42LatentAgent(V5Agent):
         c = (obs['c'] - 0.5) * a1
         a_oh = F.one_hot(state['a'], self.na).float()
         enc_in = dict(obs, o=obs['o'] * a1)
-        e = self.encoder(enc_in, c if self.c_in_encoder else torch.zeros_like(c), a_oh) * a1
+        e = self.encode(enc_in, c if self.c_in_encoder else torch.zeros_like(c), a_oh) * a1
         cons, prm, m = self.consensus, self.prm, self.m
         B, N = alive.shape
         dev = e.device
@@ -196,12 +196,12 @@ class V42LatentAgent(V5Agent):
         eye = torch.eye(N, device=dev).view(1, N, N)
         inp = tasks.local_inputs(obs, self.mode, alive)
         own, hold = inp['own'], inp['hold']
-        M = tasks.observe(state['map'], inp, prm, alive)
+        M = self.own_map(state, inp, alive)
         jseed = state.get('jseed', torch.zeros(B, N, device=dev))
         jeps = state.get('jeps', torch.zeros(B, N, device=dev))
         tstep = state.get('tstep', torch.zeros(B, N, device=dev))
         prio = tasks.hash_uniform(jseed, PRIO_SALT) * alive
-        psi = torch.cat([tasks.psi_from_map(own, hold, M, prm), prio.unsqueeze(-1)], -1)
+        psi = self.own_psi(own, hold, M, prio)
         st, psi, join = cons.prepare(state, e, c, alive, extra=psi)
         keep = (1 - ((1 - alive) + join)).clamp(0, 1)
         st['age'] = (state['age'] + 1) * state['known'] * keep.unsqueeze(-1) * st['known']   # claim ages (own too)
@@ -278,7 +278,7 @@ class V42LatentAgent(V5Agent):
             st['known'] = torch.clamp(st['known'] + direct + fval.float(), 0, 1)
             if self.share_map:
                 M = (self.lmerge or tasks.merge)(M, inbox['psi'][..., :tasks.D_PSI], direct, obs['delay'], prm, alive)
-                psi = torch.cat([tasks.psi_from_map(own, hold, M, prm), prio.unsqueeze(-1)], -1)
+                psi = self.own_psi(own, hold, M, prio)
             # response (rounds 1..K-2): own claim from l_self + Delta_self, competing with a teammate's directive
             if 1 <= k <= self.K - 2:
                 l_final = self.respond(e, h_prev, C, st, M, own, hold, prio, l_self)

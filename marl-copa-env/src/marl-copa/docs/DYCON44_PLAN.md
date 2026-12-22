@@ -1,7 +1,18 @@
-# DyCon v4.4: plan (no code yet)
+# DyCon v4.4: plan and decisions
 
-Branch `v4.4`, from `reorg-v43` (263d651). Worktree `/home/msmarl3/docker_env_v44`. Status: **PLANNING (grilling)**,
-started 2026-12-19. Build only after the 2026-12-17 ablation chain ends (about 2026-12-26/27); remind the user then.
+Branch `v4.4`, from `reorg-v43` (263d651). Worktree `/home/msmarl3/docker_env_v44`. Status: planned
+2026-12-19 (grilling, D1-D19). **Code written 2026-12-23** on the user's request ("write code for v4.4 before starting the
+campaign on 4.3; train 6 seeds of v4.4 after training 4.3"): package `dycon44/`, both arms right after v4.3 in
+`scripts/chain_ablations_20261217.sh`.
+
+### As built (2026-12-23), where it differs from the plan below
+- `observe_reported` is a new function in `dycon44/agent.py`; the encoder is the existing `MapTokenEncoder`
+  (`dycon4/agent_noplan.py`) without its visible-landmark tokens.
+- Map quality (D17) is a replay tool, `dycon44/map_quality.py`, not a training metric: the agent must never receive the
+  simulator's truth, and this way v4.2 and v4.3 are measured with the same code. It also reports coverage.
+- The later ablations (D18) have no flags yet, except (d), which is a change of the three `v4.ttl_*` values.
+- Claim messages repeat position, held colour and `c`, so an agent whose observation message was lost can still use the
+  sender's claims.
 
 ## The user's request (2026-12-19, as given)
 > So the map now gets encoded with the observation. And based on that comes the claim, and then there's the consensus

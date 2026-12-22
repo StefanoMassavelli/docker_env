@@ -61,3 +61,16 @@ class V5Agent(V4Agent):
         self.q_head = nn.Sequential(nn.Linear(h + self.m + tasks.TAU_DIM, h), nn.ReLU(), nn.Linear(h, self.na))
         with torch.random.fork_rng(devices=[]):
             self.target_head = TargetHead(h, self.m, self.d_c)
+
+    # ------------------------------------------------- map / message hooks (overridden by dycon44, user 2026-12-23)
+    def encode(self, enc_in, c, a_oh):
+        """``e_i`` from the local observation."""
+        return self.encoder(enc_in, c, a_oh)
+
+    def own_map(self, state, inp, alive):
+        """The agent's map at the start of the step: memory + own sightings."""
+        return tasks.observe(state['map'], inp, self.prm, alive)
+
+    def own_psi(self, own, hold, M, prio):
+        """The psi sent with the claims: own position, held colour, map, per-step priority."""
+        return torch.cat([tasks.psi_from_map(own, hold, M, self.prm), prio.unsqueeze(-1)], -1)

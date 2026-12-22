@@ -73,7 +73,7 @@ else
   [[ $head == "$TARGET" ]] || fail "$GIT_TOP is on $head, not $TARGET"
   if ! run git -C $GIT_TOP merge --no-edit -m "Merge $BRANCH into $TARGET: results layout, v4.3, v4.2 ablation arms
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" $BRANCH; then
+Co-Authored-By: Claude Code <noreply@anthropic.com>" $BRANCH; then
     git -C $GIT_TOP merge --abort 2> /dev/null
     fail "git merge $BRANCH (conflict or local changes in the way): merge aborted, tree as before"
   fi
@@ -100,7 +100,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" $BRANCH; then
 fi
 
 step "4 unit tests (container, CPU)"
-for d in "tests" "dycon42/tests -t ." "dycon43/tests -t ."; do   # tests/ is no package: its own top level
+for d in "tests" "dycon42/tests -t ." "dycon43/tests -t ." "dycon44/tests -t ."; do   # tests/ is no package: its own top level
   run docker exec $C bash -c "cd $M && CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s $d 2>&1 | tail -n 40; exit \${PIPESTATUS[0]}" || \
     fail "unit tests in ${d%% *}"
 done

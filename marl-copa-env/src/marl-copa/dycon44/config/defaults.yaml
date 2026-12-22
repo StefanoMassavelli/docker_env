@@ -1,0 +1,5 @@
+# DyCon v4.4 section, added to the configuration at load time by dycon44/install.py.
+v44:
+  enabled: false           # true (dycon44/config/v44_*.yaml, user 2026-12-19) = observation-only messages, map entries as
+                           # the encoder's landmark tokens (dycon44/agent.py)
+  consensus: rule          # rule = v4.3's fixed freshness-first maximum; learned = v4.2's learned response
