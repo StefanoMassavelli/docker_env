@@ -1694,8 +1694,8 @@ Each arm has 6 seeds (1001–1011), 1 outlier rule, S5 best_val, and a paired te
 | 1 | 12 seeds | `+v4A_std` 134.1 ± 14.7 | `+v42A` **done**: 144.6 ± 10.2, paired +10.6 (p = 0.023); trimmed 147.9 vs 138.3 (Welch p = 0.049) |
 | 2 | Observation radius 0.2 L | `+v4A_obs02` 154.8 ± 3.2 | `tr_A_v42_obs02` **done**: 155.8 ± 3.4, equal to v4 r0.2 on the same seeds (p = 0.85) |
 | 3 | Radius 0.5 L / unlimited | `tr_A_v4_obs05`, `tr_A_v4_obsinf` (`results_v4/obs_compare_S5.txt`) | `tr_A_v42_obs05`, `tr_A_v42_obsinf` |
-| 4 | No consensus | `tr_A_v4_eps0`, `+v4A_noCons` 130.0 (−4.1, p = 0.45) | `tr_A_v42_noCons`: no claim exchange, each agent keeps its own proposal (maps still merged) |
-| 5 | Number of rounds K | `tr_A_v4_K0` 133.0 vs 142.5 (K sweep still open for v4) | K ∈ {0, 1, 2, 5}; K ≥ 2 keeps the respond round |
+| 4 | No consensus | `tr_A_v4_eps0`, `+v4A_noCons` 130.0 (−4.1, p = 0.45) | `tr_A_v42_noCons` **done** 2026-12-17: 152.6 ± 9.8, paired +1.9 (p = 0.70), equal. No claim exchange, each agent keeps its own proposal (maps still merged) |
+| 5 | Number of rounds K | `tr_A_v4_K0` 133.0 vs 142.5 (K sweep still open for v4) | K ∈ {0, 1, 2, 5}; K ≥ 2 keeps the respond round. `tr_A_v42_K5` **done**: 150.4 ± 8.0, paired −0.3 (p = 0.95), equal; K ∈ {0, 1, 2} open |
 | 6 | When to run consensus | `tr_A_v4_c4` (every 4 steps), `tr_A_v4_cevent` (on events): no significant loss | `tr_A_v42_c4`, `tr_A_v42_cevent` |
 | 7 | Memory | `tr_A_v4_gru5`, `_mapS`, `_gru5_mapS`; deployment GRU reset `_gru73` / `_gru37` (−4 / −5, n.s.) | the same 5 arms |
 | 8 | Frozen schedules at 5 M | `tr_A_v4_frz5` | `tr_A_v42_frz5` |
@@ -1712,6 +1712,33 @@ Magnet3 stage 1 (3 seeds; continues to 12 seeds only if the field correlation wi
 then tests 4 and 5 as `tr_A_v42_noCons` and `tr_A_v42_K5`, a new arm `tr_A_v42_lmerge` (learned map merge,
 `dycon42/lmerge.py`), and the coefficient arms `tr_A_v42_{job,pred,int}{0,2,3}` (λ = 0, 0.2, 0.3; the others at 0.1).
 Every v4.2 arm: 6 seeds, paired against `tr_A_v42`.
+
+**Campaign 2026-12-17 results** (finished 2026-12-23 04:09; `docs/campaign_20261217_summary.txt`; S5, 6 seeds, paired vs `tr_A_v42` 150.7 ± 6.0 on the same seeds; WORSE = negative and p < 0.05):
+
+| Rank | Arm | Reward | Paired diff | p | Decision |
+|---|---|---|---|---|---|
+| 1 | `tr_A_v42_noCons` (no claim exchange) | 152.6 ± 9.8 | +1.9 | 0.70 | equal |
+| 2 | `tr_A_v42` (reference) | 150.7 ± 6.0 | – | – | – |
+| 3 | `tr_A_v42_K5` | 150.4 ± 8.0 | −0.3 | 0.95 | equal |
+| 4 | `tr_A_v42_job2` | 149.3 ± 9.7 | −1.4 | 0.75 | equal |
+| 5 | `tr_A_v42_int2` | 148.6 ± 11.1 | −2.2 | 0.70 | equal |
+| 6 | `tr_A_v42_job3` | 148.3 ± 12.3 | −2.4 | 0.72 | equal |
+| 7 | `tr_A_v42_pred2` | 145.6 ± 13.6 | −5.1 | 0.47 | equal |
+| 8 | `tr_A_v42_pred0` | 145.5 ± 8.1 | −5.2 | 0.27 | equal |
+| 9 | `tr_A_v42_lmerge` (learned map merge) | 144.5 ± 4.6 | −6.2 | 0.14 | equal |
+| 10 | `+v4A_std` (v4) | 143.2 ± 10.3 | −7.5 | (Welch 0.16) | – |
+| 11 | `tr_A_v42_job0` | 141.1 ± 14.4 | −9.7 | 0.14 | equal |
+| 12 | `tr_A_v42_pred3` | 140.9 ± 10.8 | −9.9 | 0.15 | equal |
+| 13 | `tr_A_v42_noMap` (claims on, no map sharing; added by the user 2026-12-18) | 138.1 ± 10.4 | −12.6 | 0.077 | equal (5 of 6 seeds worse) |
+| 14 | `tr_A_v42_int3` | 136.0 ± 14.0 | −14.7 | 0.048 | **WORSE** |
+| 15 | `tr_A_v42_int0` | 135.7 ± 15.6 | −15.0 | 0.034 | **WORSE** |
+
+Magnet3 stage 1: **STOP** (field corr 0.40 < 0.8, S5 77.6 < 134.1; seeds 88.4 / 103.6 / 40.7); stage 2 not run.
+
+Reading: v4.2's gain over v4 comes from **map sharing** (noMap −12.6), not from the claim exchange (noCons +1.9) or more
+rounds (K5 −0.3); the learned map merge does not beat freshest-wins (−6.2, n.s.). Of the coefficients only λ_int matters:
+both 0 and 0.3 are significantly worse than 0.1, so the intent loss has a sweet spot near 0.1; λ_job and λ_pred are flat
+within noise on 6 seeds (0.1 stays the default).
 
 **Not repeated:** multi-invader map and mode B with several invaders (postponed for every version).
 
