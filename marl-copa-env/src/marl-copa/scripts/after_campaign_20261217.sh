@@ -13,7 +13,8 @@
 #   5. starts scripts/chain_ablations_20261217.sh in the container the way the campaign chain was (docker exec -d).
 # Steps 1-3 are skipped when archive/.reorg_20261217_done exists (reorganized), so a restart goes on from the tests.
 # Log: /tmp/after_campaign_20261217.log until the reorganization, then results/after_campaign_20261217.log (the /tmp
-# part is copied in first). Events: "STEP", "FAILED", "CHAIN STARTED".
+# part is copied in first). Before the chain: a short GPU probe of v4.4 ("PROBE OK" / "PROBE FAILED", never stops it).
+# Events: "STEP", "FAILED", "CHAIN STARTED".
 # Start (host, from the reorg-v43 worktree: the live tree has this file only after the merge):
 #   nohup setsid bash /home/msmarl3/docker_env_reorg/marl-copa-env/src/marl-copa/scripts/after_campaign_20261217.sh > /dev/null 2>&1 &
 # AFTER_DRY=1: prints the steps and the checks to stdout; waits for nothing and changes nothing.
@@ -101,9 +102,19 @@ fi
 
 step "4 unit tests (container, CPU)"
 for d in "tests" "dycon42/tests -t ." "dycon43/tests -t ." "dycon44/tests -t ."; do   # tests/ is no package: its own top level
-  run docker exec $C bash -c "cd $M && CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s $d 2>&1 | tail -n 40; exit \${PIPESTATUS[0]}" || \
+  run docker exec $C bash -c "cd $M && CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 python3 -B -m unittest discover -s $d 2>&1 | tail -n 40; exit \${PIPESTATUS[0]}" || \
     fail "unit tests in ${d%% *}"
 done
+
+# v4.4 has never run on the GPU (compiled): 40k steps of each arm while nothing trains. A failure does not stop v4.3.
+step "4b GPU probe of the v4.4 arms (dycon44)"
+run docker exec $C bash -c "cd $M && for a in rule learned; do
+  rm -rf /tmp/v44_probe_\$a
+  timeout 900 python3 -B -u -m dycon44.train --tag v44_probe_\$a --seed 1001 --total_steps 40000 --checkpoint-every 20000 \
+    --train-only --config dycon44/config/v44_\$a.yaml --output /tmp/v44_probe_\$a > /tmp/v44_probe_\$a.log 2>&1 \
+    && echo \"PROBE OK v44_\$a: \$(grep '^it ' /tmp/v44_probe_\$a.log | tail -1)\" \
+    || echo \"PROBE FAILED v44_\$a (container: /tmp/v44_probe_\$a.log): \$(tail -2 /tmp/v44_probe_\$a.log)\"
+done"
 
 step "5 start the ablation chain"
 if docker exec $C pgrep -f "chain_ablations_20261217[.]sh" > /dev/null; then fail "chain_ablations_20261217.sh already running"; fi
