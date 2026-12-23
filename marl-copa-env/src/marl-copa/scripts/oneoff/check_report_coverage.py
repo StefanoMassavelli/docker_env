@@ -11,11 +11,11 @@ log", with every heading demoted by one level (# -> ##, ...). This script checks
 2. Verbatim block (when the markers are present): the text between the research-log markers must be the
    old report with only the headings outside code fences demoted by one level.
 
-The old report is read from git (default: HEAD:./docs/TECHNICAL_REPORT.md, relative to src/marl-copa/),
-so the check does not depend on a copy.
+The old report is read from git, by default at 87eb5e3: its last version before the merge of 2026-12-23 (HEAD is the new
+report since then), so the check does not depend on a copy.
 
 Usage (from src/marl-copa/):
-    python3 -B scripts/oneoff/check_report_coverage.py [--rev HEAD] [--old FILE] [--new FILE]
+    python3 -B scripts/oneoff/check_report_coverage.py [--rev 87eb5e3] [--old FILE] [--new FILE]
 Exit status 0 if both checks pass, 1 otherwise.
 """
 import argparse
@@ -54,7 +54,7 @@ def demote(text):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--rev", default="HEAD", help="git revision of the old report (default HEAD)")
+    ap.add_argument("--rev", default="87eb5e3", help="git revision of the old report (default 87eb5e3)")
     ap.add_argument("--old", help="read the old report from this file instead of git")
     ap.add_argument("--new", default=str(ROOT / REPORT), help="the new report (default docs/TECHNICAL_REPORT.md)")
     a = ap.parse_args()

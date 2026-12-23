@@ -87,7 +87,7 @@ Earlier arms (2026-12-16): noCons (`v42.exchange_claims: false`, `agent.py:261-2
 `results_v42/chain_v42_lmerge.log`)), K5 (`consensus.K: 5`), coefficient arms `config/arms/v42_{job,pred,int}{0,2,3}.yaml`.
 Tests: `python3 -B -m unittest dycon42.tests.test_v42_ablations dycon42.tests.test_v42_arms`.
 Not to be confused with noMapMem: the live campaign's arm noMap (user 2026-12-18, `v4.share_map: false`: no map sharing,
-map memory kept; config only in the live tree, `results_v42/chain_v42_noMap.log`). K5 is training (`results_v42/chain_v42_K5.log`).
+map memory kept; config only in the live tree, `results_v42/chain_v42_noMap.log`). K5 (5 rounds) and the nine loss-weight arms are done: nothing beats the default (`ablations/v4.2/README.md`).
 Update 2026-12-18, 20:12 JST: noMap finished at 18:59: 138.1 vs 150.7, paired −12.6 (sd 14.0, p = 0.077), Welch
 p = 0.033 (`results_v42/v42_noMap_paired.txt`, `results_v42/v42_noMap_compare_S5.txt`); K5 started at 19:00.
 

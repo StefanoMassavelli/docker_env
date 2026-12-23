@@ -167,7 +167,7 @@ context tokens), and one arm made the merge learned.
   `results_v42/v42_lmerge_paired.txt`), `ablations/v4.2/lmerge/data/v42_lmerge_compare_S5.txt` (was
   `results_v42/v42_lmerge_compare_S5.txt`). The rule stays.
 
-**(b) No map sharing (arm `noMap` of campaign 2026-12-17, running now).**
+**(b) No map sharing (arm `noMap` of campaign 2026-12-17, done).**
 `dycon42/config/v42_noMap.yaml` **in the live tree** sets `v4.share_map: false`: each agent keeps only its own
 sightings; messages, ψ and the claim exchange are unchanged (the opposite of `noCons`). Question: is the shared map
 what carries v4.2's information between agents, now that the claims alone did not (`noCons`)? The v4 test-time
@@ -207,7 +207,7 @@ sightings and the entries merged from this step's messages (home stays known). U
   from `L_job` (lines 403-405) and `L_int` (lines 420-424, through `l_final = l_self + Δ`), because the claim's
   certainty is computed from detached logits (line 220). So `job0` (λ_job = 0) does **not** freeze `pi_self`: `L_int`
   still trains it. A clean "untrained `pi_self`" arm is `job0 + int0` together (§6).
-- **Already done.** Coefficient arms `job0/2/3`, `int0/2/3` (campaign 2026-12-17, running; §3.11, §3.13).
+- **Already done.** Coefficient arms `job0/2/3`, `int0/2/3` (campaign 2026-12-17, done; §3.11, §3.13): −9.7 / −1.4 / −2.4 and −15.0 / −2.2 / −14.7.
 
 ### 3.5 Teammate predictions `pi_pred`
 
@@ -236,7 +236,7 @@ sightings and the entries merged from this step's messages (home stays known). U
   `ablations/v4.2/_tables/data/v42_homogeneity.txt`, was `results_v42/v42_homogeneity.txt`). If they mostly inject
   errors, `noPred` gains.
 - **Run?** **Yes, chain arm 5.**
-- **Already done.** `noCons` (above); `pred0/2/3` running in the campaign.
+- **Already done.** `noCons` (above); `pred0/2/3`: −5.2 / −5.1 / −9.9, none significant.
 
 ### 3.6 Certainty (softmax probability)
 
@@ -364,7 +364,7 @@ At **test time**, v4's Q-head did not use the plan vector but did use the own ta
   (`dycon42/config/arms/v42_job{0,2,3}.yaml`). Note (§3.4): with `job0` the proposal is still trained by `L_int`.
 - **Expected effect.** `job0` lower if the critic's guidance matters; 0.2 / 0.3 show whether 0.1 was too weak.
 - **Run?** **Already in campaign 2026-12-17** (block 4, `scripts/chain_20261217.sh`), not repeated in the chain.
-- **Results.** Not yet (queued after `K5`). New place: `ablations/v4.2/job{0,2,3}/data/` (was `results_v42/`).
+- **Results (2026-12-23).** job0 −9.7 (p = 0.144), job2 −1.4 (0.747), job3 −2.4 (0.723); report Part 6.13. Place: `ablations/v4.2/job{0,2,3}/data/` (was `results_v42/`).
 
 ### 3.12 Auxiliary loss `L_pred`
 
@@ -436,17 +436,17 @@ the paired lines.
 | Encoder | 3.1 | none possible without changing the input | not run (reason in 3.1) |
 | GRU core | 3.2 | `noGRU`; with the map `noMem` | chain arms 2 and 4 |
 | Map merge (learned) | 3.3 | `lmerge` | done: −6.2 (p = 0.139), rule kept |
-| Map sharing / map memory (rules) | 3.3 | campaign `noMap` (sharing off); chain `noMapMem` (lifetimes 0) | campaign running; chain arm 3. `noMap` done 18:59: −12.6, paired p = 0.077 (§3.3 (b)) |
+| Map sharing / map memory (rules) | 3.3 | campaign `noMap` (sharing off); chain `noMapMem` (lifetimes 0) | `noMap` done: −12.6, paired p = 0.077 (§3.3 (b)); `noMapMem`: chain |
 | `pi_self` | 3.4 | no removal; `job0` + `int0` would leave it untrained | not run (reason in 3.4); §6 |
-| `pi_pred` | 3.5 | `noPred`; `pred0` (untrained) | chain arm 5; campaign running |
+| `pi_pred` | 3.5 | `noPred`; `pred0` (untrained) | `pred0` done: −5.2 (p = 0.267); `noPred`: chain |
 | Certainty | 3.6 | `flatCert` | chain arm 6 |
 | Δ_self | 3.7 | v4.3 (also changes the order); `noDelta` | chain arm 1; `noDelta` in §6 |
 | ctx attention | 3.8 | `noCtxQ` (Q and pi* only) | chain arm 7; full removal in §6 |
 | Q-head ctx input | 3.9 | `noCtxQ` | chain arm 7 |
 | A-QMIX mixer | 3.10 | `vdn` | chain arm 8 |
-| `L_job`, `L_pred`, `L_int` | 3.11-3.13 | λ ∈ {0, 0.2, 0.3} | campaign 2026-12-17, running |
+| `L_job`, `L_pred`, `L_int` | 3.11-3.13 | λ ∈ {0, 0.2, 0.3} | done: nothing beats 0.1; λ_int 0 / 0.3 −15.0 / −14.7, p = 0.034 / 0.048, Holm 0.31 / 0.38 |
 | Claim exchange (not a layer) | — | `noCons` | done: +1.9 (p = 0.698) |
-| Consensus rounds (not a layer) | — | `K5` | campaign, queued (training since 2026-12-18 19:00) |
+| Consensus rounds (not a layer) | — | `K5` | done: −0.3 (p = 0.949) |
 
 **T1. v4.2 ablations already done, same 6 seeds, all seeds kept.** Sources:
 `ablations/v4.2/noCons/data/v42_noCons_compare_S5.txt` and `v42_noCons_paired.txt` (was `results_v42/…`),
