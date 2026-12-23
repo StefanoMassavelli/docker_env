@@ -1,0 +1,9 @@
+Homogeneous or complementary? Greedy replays, first 10 S5 scenarios, best_val, every seed.
+target_pair_same: pairs of not-carrying agents heading to the same target (< 0.05); mean [min-max].
+
+run       seeds   m      job_pair_same           all_same      distinct_jobs   target_pair_same
+v4_std       12   5   0.48 [0.42-0.53]   0.15 [0.10-0.21]   2.29 [2.10-2.46]   0.18 [0.14-0.25]
+v4_obs02     12   5   0.47 [0.34-0.56]   0.16 [0.05-0.25]   2.32 [2.07-2.75]   0.17 [0.08-0.21]
+v5_FL        12   5   0.51 [0.42-0.60]   0.19 [0.10-0.32]   2.22 [1.94-2.48]   0.62 [0.51-0.71]
+v5_EB         6   8   0.53 [0.44-0.60]   0.24 [0.12-0.34]   2.14 [1.96-2.41]   0.53 [0.43-0.58]
+v42_jobs      6   5   0.46 [0.44-0.50]   0.14 [0.12-0.19]   2.33 [2.23-2.39]   0.32 [0.27-0.38]
