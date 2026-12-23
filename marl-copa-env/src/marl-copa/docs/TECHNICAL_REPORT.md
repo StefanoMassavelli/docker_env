@@ -821,7 +821,7 @@ the dynamic and multi-invader test sets can show.
 | O1 | Observation radius (mode A) | TUNABLE | $\rho_o = 0.1L$ = 0.65 m (`dycon/config/dycon.yaml:27`, brief) | **Ablated.** v4, 3 seeds, Welch vs v4 (3 seeds, 148.4): 0.2 L 156.6 (+8.3, p = 0.071); 0.5 L 144.2 (−4.2, p = 0.431); unlimited 116.9 (−31.4, p = 0.100) (`ablations/v4/_tables/data/obs_compare_S5.txt`, was `results_v4/obs_compare_S5.txt`). v4, 12 seeds: 0.2 L 154.8 vs 134.1 (+20.7, Welch p < 0.001) (`results/2026-12-06_seeds12/data/seeds12_compare_S5.txt`). v4.2, 6 seeds: 0.2 L 155.8 vs 150.7 at 0.1 L (paired +5.0, p = 0.153), and equal to v4 at 0.2 L (paired +0.5, p = 0.853) (`ablations/v4.2/obs02/data/v42_obs02_paired.txt`, was `results_v42/v42_obs02_paired.txt`). 0.1 L is kept as the default because it is the brief's value and the regime in which the agents must rely on messages (Research log §23.3). |
 | O2 | Common global frame | REQUISITE | mode A: absolute coordinates (Research log §3.2); mode B: global only with `--ego` (`:67-71`) | The explicit map is merged entry by entry across agents (`dycon4/tasks.py: merge`, line 178); positions from two agents can only be compared if they are in one frame. Hence every mode-B DyCon run here uses `--ego`, which assumes each robot knows its own pose (Research log §3.3). |
 | O3 | Locality of the agent's inputs | REQUISITE | `LOCAL_KEYS` (`dycon/modules/agent.py:46-49`); v4.2 refuses any other key (`dycon42/agent.py:185`) | Decentralised execution is the method's premise: no agent may read the global state when it acts. `tests/test_dycon_leak.py` perturbs every global key and checks that actions stay bit-identical (Research log §3.4). Without it DyCon would be a centralised method like COPA. |
-| O4 | Own characteristics in the encoder (v4, v4.2, v4.3) | USER CHOICE | `v4.c_in_encoder: false` (`dycon4/config/defaults.yaml:5`) | User, 2026-11-25: $c$ enters the plan only (scorer, keys, messages), the encoder gets zeros. Why: the job choice is where a skill matters; keeping $c$ out of $e_i$, $h_i$ and the Q-head makes "who should harvest which colour" a plan decision. Not ablated (`true` is the documented ablation). |
+| O4 | Own characteristics in the encoder (v4, v4.2, v4.3) | USER CHOICE | `v4.c_in_encoder: false` (`dycon4/config/defaults.yaml:5`) | User, 2026-11-25: $c$ enters the plan only (scorer, keys, messages), the encoder gets zeros. Why: the job choice is where a skill matters; keeping $c$ out of $e_i$, $h_i$ and the Q-head makes "who should harvest which colour" a plan decision. Not ablated (`true` is the documented ablation). **Correction (2026-12-23):** in v4.2, v4.3 and v4.4 nothing else gives an agent its own skills for its own decision; open problem 30, §7.3.8. |
 | O5 | Mode B for v4.2 and v4.3 | RESTRICTION | refused: `dycon42/agent.py:431-432` (v4.3 inherits the check through the v4.2 constructor, `dycon43/agent.py:36`, `dycon42/agent.py:77`) | Only mode A is implemented. Cost: test 10 of Research log §23.7 (mode B for v4.2) cannot run without new code. Mode B with several invaders is refused for every method (`dycon/env/dynamic_env.py:204-205`). |
 | O6 | Mode-B cone geometry | TUNABLE | 120°, length for equal area with the 0.1 L disc = 1.126 m (`:55-56`, `:350`) | **Ablated** for v4, 3 seeds, Welch vs `tr_Bego_v4` (113.1): 120° × 3.25 m 135.9 (+22.8, p = 0.011); 120° × 2 m 133.8 (+20.6, p = 0.002); 60° 115.6 (p = 0.364); 90° 114.3 (p = 0.704); 30° 111.1 (p = 0.455) (`ablations/v4/_tables/data/obs_compare_S5.txt`). 12 seeds: mode B 116.9 vs mode A 134.1 (Welch p = 0.002) (`ablations/v4/_tables/data/v4abl_compare_S5.txt`, was `results_v4/v4abl_compare_S5.txt`). |
 | O7 | Mode-B sensor noise | USER CHOICE | always on: $p_d \sim U(0.7, 1)$, $\sigma \sim U(0, 0.05L)$, perception delay 1–2 steps, tracks 5 steps (`:57-62`, `:310-312`) | User decision: "there is no flag to switch it off" (`:58`). Why: mode B models a real onboard sensor. Cost: the 1–2 step delay is the likely cause of mode B's weak defence (caught 55 % once seen against 79 % in mode A, Research log §9.3). |
@@ -3932,6 +3932,7 @@ Items added by Parts 1-6 and by the plan document, not in the old lists:
 | 27 | Dynamic team sets (D3to5, D5to3, Dvar) never evaluated; training never contains joins or leaves (Part 3.6, 5.6) | **open** | §7.5 |
 | 28 | Tunables never ablated: α, ε_loc, τ_exp, γ_age, the scout radius, β, r_reach and others (Part 2.12) | **open, low priority** | §7.5 |
 | 29 | Agreement-specific measures (target conflicts, `cons_disagree`) are not recorded for the ablation arms (Part 6.16; plan §4) | **open** | §7.7.3 |
+| 30 | **An agent's own skills never reach its own decision** in v4.2, v4.3 and v4.4 (user, 2026-12-23; found by the reviews in `_review/`) | **open**: cause known, a one-setting fix exists, not trained | §7.3.8 |
 
 ### 7.3 Open scientific questions
 
@@ -4134,6 +4135,43 @@ The rounds would then be justified only by the agreement guarantee (v4.3) or by 
    difference between the batches is recorded. v4 and v4.2 show the opposite direction (their later seeds were
    weaker). Mag1 is archived, so this matters only as a warning: **a 12-seed result built from two launches should
    be checked batch by batch.** The same check applies to any future 12-seed run of v4.2 ablations.
+
+#### 7.3.8 An agent's own skills never reach its own decision (added 2026-12-23)
+
+**The problem.** A pick-up pays 10 × the agent's skill for that colour, so each agent should prefer the colours it is good at. In
+v4.2, v4.3 and v4.4 the networks that choose an agent's own job and movement do not receive its own skills. They are only sent to
+the teammates, whose predictions about the agent can use them.
+
+**Cause.**
+- The encoder gets zeros instead of the characteristics (`dycon42/agent.py:191`, `v4.c_in_encoder: false`,
+  `dycon4/config/defaults.yaml:5`). This was decided for v4 on 2026-11-25: skills enter through the plan only.
+- v4.2 replaced v4's plan scorer, the part that read the skills, by `pi_self`, which reads `[e, h, z]`
+  (`dycon42/agent.py:217`). The response and the Q-head do not read them either. The skills were lost in that step.
+
+**Evidence.** S5, the 6 seeds 1001-1011, all kept. Skill per pick-up = (reward − deliveries − 4 × (caught − breaches)) /
+(10 × pick-ups), from each run's `episodes.csv`. A random colour choice gives 0.497, always the own best colour 0.70.
+
+| Rank | Run | Own skills are an input of its action | Skill per pick-up | Pick-ups per episode | Reward |
+|---|---|---|---|---|---|
+| 1 | `+COPA_std` | yes | 0.634 ± 0.028 | 19.3 | 158.0 |
+| 2 | `tr_A_v4_noplanQ` | yes (`c_in_encoder: true`) | 0.600 ± 0.027 | 15.5 | 114.7 |
+| 3 | `+AQMIX_memComm` | yes | 0.591 ± 0.020 | 16.8 | 124.0 |
+| 4 | `tr_A_v4_auxQ` | yes (`c_in_encoder: true`) | 0.583 ± 0.030 | 16.5 | 117.4 |
+| 5 | `+v4A_std` | only through the plan | 0.503 ± 0.004 | 21.7 | 143.2 |
+| 6 | `tr_A_v43` | no | 0.498 ± 0.001 | 21.1 | 139.6 |
+| 7 | `tr_A_v42` | no | 0.497 ± 0.002 | 22.9 | 150.7 |
+
+This table is sorted by skill per pick-up, not by reward.
+
+**What it says.**
+- With the setting on, DyCon's own code chooses colours as well as A-QMIX (`noplanQ`, `auxQ`).
+- Better colours go together with fewer pick-ups. v4.2 still earns more from pick-ups (about 114 points per episode) than memComm
+  (99), because it makes more of them. The gain from a fix may therefore be small.
+- `noplanQ` and `auxQ` are not a clean test: they also take the plan out of the acting Q-head.
+
+**Test proposed, not scheduled.** v4.2 with `v4.c_in_encoder: true` and nothing else changed, 6 seeds, paired against `tr_A_v42`
+(about 11 h). If the reward rises clearly, v4.3, v4.4 and the v4.2 ablations need the setting too, because all of them train
+without it.
 
 ### 7.4 Open points of v4.3
 
