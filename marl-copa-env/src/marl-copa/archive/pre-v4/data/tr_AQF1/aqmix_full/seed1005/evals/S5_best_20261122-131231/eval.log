@@ -1,0 +1,5 @@
+Final evaluation of tr_AQF1/aqmix_full/seed1005: checkpoint best (step 7200120), set S5, 1000 episodes, mode A, device cuda
+Assumptions: eval_bootstrap_resamples = 10000, eval_bootstrap_seed = 0, eval_hist_bins = 30
+[final-eval] tr_AQF1/aqmix_full/seed1005  set S5  ckpt best (step 7200120)  mode A  N 1000  reward 136.457 +/- 34.438  (median 137.341, min 11.087, max 229.245, 95% CI [134.337, 138.601])  2026-11-22T13:14:14+09:00
+Rendering the policy GIF (S5 #0) ...
+Policy GIF: /root/marl-copa/results/tr_AQF1/dashboard/aqmix_full_seed1005/best_policy.gif  [S5 #0 (145 steps, return 129.74)]

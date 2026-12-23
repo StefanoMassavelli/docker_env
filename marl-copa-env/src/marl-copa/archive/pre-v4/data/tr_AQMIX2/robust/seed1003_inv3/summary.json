@@ -1,0 +1,151 @@
+{
+  "checkpoint": "results/tr_AQMIX2/aqmix/seed1003/best_val",
+  "method": "aqmix",
+  "seed": 1003,
+  "obs_mode": "A",
+  "K": 3,
+  "eps": 0.5,
+  "r_c_frac": 0.4,
+  "p_loss_override": null,
+  "delay_override": null,
+  "T_r": 0.3,
+  "epsilon": 0.0,
+  "sets": {
+    "S5_inv3": {
+      "M1_reward": {
+        "mean": 128.859430474485,
+        "std": 36.11969176127871,
+        "n": 1000
+      },
+      "M2_collected": {
+        "mean": 16.806,
+        "std": 3.4580867542616684,
+        "n": 1000
+      },
+      "M2_delivered": {
+        "mean": 15.181,
+        "std": 3.3973870842163394,
+        "n": 1000
+      },
+      "M2_caught": {
+        "mean": 11.833,
+        "std": 2.7005760496605165,
+        "n": 1000
+      },
+      "M2_breaches": {
+        "mean": 6.225,
+        "std": 2.0100684067961465,
+        "n": 1000
+      },
+      "n_composition_events": {
+        "mean": 0.0,
+        "std": 0.0,
+        "n": 1000
+      },
+      "M3_conflicts": {
+        "mean": null,
+        "std": null,
+        "n": 0
+      },
+      "M3_conflict_rate": {
+        "mean": null,
+        "std": null,
+        "n": 0
+      },
+      "M4_switch_rate": {
+        "mean": null,
+        "std": null,
+        "n": 0
+      },
+      "M5_disagreement": {
+        "mean": null,
+        "std": null,
+        "n": 0
+      },
+      "M5_agreement_time": {
+        "mean": null,
+        "std": null,
+        "n": 0
+      },
+      "M5_unresolved": {
+        "mean": null,
+        "std": null,
+        "n": 0
+      },
+      "M6_recovery_time": {
+        "mean": null,
+        "std": null,
+        "n": 0
+      },
+      "M6_unresolved": {
+        "mean": 0.0,
+        "std": 0.0,
+        "n": 1000
+      },
+      "M7_messages_per_step": {
+        "mean": 0.0,
+        "std": 0.0,
+        "n": 1000
+      },
+      "M7_bytes_per_step": {
+        "mean": 0.0,
+        "std": 0.0,
+        "n": 1000
+      },
+      "M7_age_bytes_per_step": {
+        "mean": 0.0,
+        "std": 0.0,
+        "n": 1000
+      },
+      "D_target_acc": {
+        "mean": null,
+        "std": null,
+        "n": 0
+      },
+      "D_target_acc_all": {
+        "mean": null,
+        "std": null,
+        "n": 0
+      },
+      "D_colour_switch_rate": {
+        "mean": null,
+        "std": null,
+        "n": 0
+      },
+      "D_colour_conflicts": {
+        "mean": 0.06,
+        "std": 0.29393876913398137,
+        "n": 1000
+      },
+      "D_colour_conflict_rate": {
+        "mean": 0.00041379310344827585,
+        "std": 0.0020271639250619405,
+        "n": 1000
+      },
+      "D_isolated_frac": {
+        "mean": 0.022657931034482756,
+        "std": 0.02019183484803501,
+        "n": 1000
+      },
+      "D_rally_frac": {
+        "mean": null,
+        "std": null,
+        "n": 0
+      },
+      "D_role_spread": {
+        "mean": null,
+        "std": null,
+        "n": 0
+      }
+    }
+  },
+  "roles": {},
+  "readout": {
+    "cos_min": 0.5,
+    "visibility": "rho_o",
+    "label_rule": "min_distance",
+    "role_names_decay": 0.98,
+    "min_purity": 0.5
+  },
+  "has_target_head": false
+}

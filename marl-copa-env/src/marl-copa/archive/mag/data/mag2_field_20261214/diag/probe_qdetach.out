@@ -1,0 +1,155 @@
+==============================================================================
+DyCon ASSUMPTIONS (not fixed by the brief; tune on Val only)
+------------------------------------------------------------------------------
+  reconnect.mode           = rule                     # reconnection of isolated agents (off = brief DyCon)
+  loss.use_balance         = False                    # team role balance L_bal (user request; off = brief DyCon)
+  fast                     = True                     # TF32 + torch.compile (not bit-identical to fast = False)
+  obs.mode                 = A                        # A = radius rho_o (nominal); B = onboard cone (--obs-mode B)
+  SENSING                  = A rho=0.1L (0.65 m)      # what each agent senses (all methods)
+  env.rho_o_frac           = 0.1                      # observation radius 0.200 sim units = 0.65 m (--obs-radius)
+  loss.acc_margin          = 0.0                      # L_acc margin delta (0 = brief L_acc)
+  loss.div_form            = sharp                    # sharp = L_div / L_cap on straight-through one-hot rows; hinge = v1
+  loss.lambda_div          = 0                        # role complementarity L_div (0 = off); tau = 0
+  loss.div_temp            = None                     # sharp backward: softmax(L / div_temp) (None = P, i.e. T_r)
+  loss.lambda_cap          = 0                        # role capacity L_cap (0 = off); max share 0.5 of the copy
+  loss.lambda_ent          = 0                        # plan row entropy L_ent (0 = off)
+  loss.div_gate            = invader                  # invader = L_div / L_cap / L_ent only while the invader is active
+  loss.div_warmup_frac     = 0.25                     # warm-up of lambda_div / lambda_cap / lambda_ent: ends at step 1875000
+  loss.coh_reset_on_events = True                     # L_coh off at pick-up / delivery
+  model.agent_id_embed     = False                    # slot-id embedding in the proposal head
+  model.q_read_psi         = False                    # Q-head reads the psi received this step
+  model.invader_psi        = False                    # invader report (seen, position, age) in psi, read by the Q-head
+  training.total_steps     = 7500000                  # environment steps
+  training.freeze_schedules_at = None                     # schedules end at 7500000 steps
+  training.checkpoint_every = 100000                   # checkpoint + Val every N steps
+  training.eval_every      = None                     # periodic evaluation (S5 first 200) every N steps
+  training.train_only      = False                    # no Val process / live snapshots / GIFs (no best_val)
+  training.legacy          = False                    # old training: no plan losses / ratios / role statistics / psi read / coherence reset
+  L_sim                    = 2.0                      # arena side in sim units ([-1,1]^2 of mpe84); makes rho_o = 0.2 = COPA observable_range
+  eps_loc                  = 0.5                      # weight of the local term f_loc(e_i) in the consensus update (same order as eps)
+  d_psi                    = 62                       # size of the observation embedding psi sent in each message (small: radio budget)   [OVERRIDDEN]
+  q_read_dim               = 32                       # --q-read-psi (user, 2026-11-21): size of the read context (split over model.n_head heads)
+  invader_age_scale        = 10                       # --invader-psi (user, 2026-11-23): report age fed as age / 10 (steps); mode-B tracks last <= 5 steps + delay
+  T_r_schedule             = linear                   # linear | exponential anneal of T_r over total_steps
+  modeB_p_d_range          = [0.7, 1.0]               # mode-B detection probability, resampled per episode (to be set from sensor data)
+  modeB_sigma_frac_range   = [0.0, 0.05]              # mode-B position noise std as a fraction of L, resampled per episode
+  modeB_track_ttl          = 5                        # mode-B: a track is kept this many steps after its last detection ("age" feature)
+  modeB_q                  = status                   # mode-B q feature: agent carrying flag / invader alive / 1 for home & resources
+  modeB_heading_min_speed  = 0.05                     # mode-B heading = velocity direction; kept while speed <= this (sim units/s, ~0.16 m/s; max speeds 0.3-0.7)
+  dvar_add_prob            = 0.5                      # mixed events: add or remove 50/50, forced add at n_min and remove at n_max
+  leave_choice             = uniform                  # the leaving agent is chosen uniformly among the active ones
+  join_slot                = least_recently_freed     # slot (= id) given to a joiner; never-used slots first, lowest index first
+  join_position_box        = 0.95                     # joiner placed uniformly in [-box, box]^2
+  row_expiry               = relay_age                # rows carry an age; relays forward age+1; row dropped when age > tau_exp
+  age_bytes_per_row        = 1                        # extra bytes per row for the relayed age (reported separately in M7)
+  adopt_rule               = weighted_average         # a row first heard through a relay is initialised to the attention average of the received copies
+  consensus_query          = e_i                      # attention query = local encoding e_i; key = [c_l; psi_l] of the sender
+  message_age_increment    = 1                        # receiver adds 1 to a relayed age (one hop), independent of the channel delay
+  link_check               = receive_time             # range r_c is checked at receive time; the sender must have been alive at send time
+  role_input               = soft                     # Q-head input z_i = P_i[i,:] (soft); L_MI uses a straight-through Gumbel sample of row i
+  tau_iso                  = 3                        # reconnect rule: an agent that received no message for MORE than this many steps is isolated
+  reconnect_blend          = 0.5                      # reconnect rule: q_a += blend * (max q - min q) * cos(move a, direction to rally point)
+  reconnect_rally_point    = home                     # reconnect rule: static rally point (user choice: the centre, not a moving teammate)
+  reconnect_ghost_decay    = 0.9                      # reconnect obs: weight of the ghost-teammate token = decay ** (steps since last seen)
+  slow_event_interval      = [25, 40]                 # slow-event sets (D3to5_slow, D5to3_slow, Dvar_slow): one event every nu ~ U(25, 40) steps
+  length_T0                = 60                       # episode-length schedule (dashboard GIFs; training only with --length_curriculum): length at step 0
+  length_Tmax              = 300                      # episode-length schedule: length at the end of training (T grows linearly in between)
+  display_timezone         = Asia/Tokyo               # run_meta.json local start / end times use $TZ if set, else this IANA zone (user's machine)
+  strategy_scenario        = 0                        # strategy matrix: index of the fixed val35 scenario replayed at every checkpoint
+  reconnect_shaping_weight = 0.1                      # reconnect shaping: weight w of F = w (gamma Phi(s') - Phi(s)), Phi = -mean nearest-teammate distance
+  role_balance_lambda      = 0.01                     # weight of the team role balance L_bal = -H(mean role) (same order as lambda_a, lambda_c)
+  mi_posterior             = mha_gru                  # q(role | own trajectory t+1..t+T): COPA-style MHA encoder + GRU over the window
+  role_conflict            = copy_argmax              # M3: connected pairs whose argmax role for a shared row differs
+  recovery_window          = 10                       # M6: steps of the rolling reward rate used before/after an event
+  recovery_rule            = rolling_reward           # M6: steps after an event until the rolling reward rate is back to its pre-event level
+  copa_batch_adjustment    = True                     # COPA baselines keep their own batch rule batch*8/centralized_every (as in copa/config)
+  copa_m7                  = coach_downlink           # M7 for COPA = coach broadcasts n_t*(1+dz) floats every centralized_every steps
+  val_metric               = M1                       # checkpoint selection on Val: mean episodic reward
+  eval_episodes            = 1000                     # final evaluation (dycon.evaluate --run): stored scenarios per seed (the whole frozen set)
+  eval_bootstrap_resamples = 10000                    # final evaluation: bootstrap resamples for the 95 % CI of each mean
+  eval_bootstrap_seed      = 0                        # final evaluation: fixed bootstrap RNG seed, so the CI is reproducible
+  eval_hist_bins           = 30                       # final evaluation: histogram bins (integer counts get one bar per value)
+  final_eval_gif_set       = S5                       # user: final_eval.sh renders the evaluated policy (results/<TAG>/dashboard/<method>_seed<N>/best_policy.gif) on this stored set ...
+  final_eval_gif_index     = 0                        # user: ... scenario number (S5 #0: 5 agents, 145 steps; same episode for every seed / run; visual only, never selects a checkpoint)
+  modeB_equal_area_radius_frac = 0.1                      # mode-B default cone (fov_range_m: null) has the area of a disc of this radius (fraction of L): COPA's rho_o = 0.1 L; does NOT follow --obs-radius
+  periodic_eval_set        = S5                       # user: periodic evaluation (--eval-every, dycon.periodic_eval) uses this stored set ... (monitoring only; never selects a checkpoint)
+  periodic_eval_n          = 200                      # user: ... its first N scenarios (fixed, the same at every evaluation point); CLI --eval-n (smoke tests)
+  max_parallel_runs        = 5                        # user 2026-11-25: dycon.run_seeds runs at most this many trainings at once (CLI --max_parallel); 5 DyCon fit, 6 = OOM
+  agent_id_slots           = 16                       # --agent-id-embed: embedding table size (must be >= every n_slots used, incl. dashboard views)
+  agent_id_dim             = 8                        # --agent-id-embed: embedding size
+  lambda_div_A             = 0.087                    # 
+  lambda_cap_A             = 0.024                    # 
+  lambda_ent_A             = 0.031                    # used only with --lambda-ent null (the default lambda_ent is 0: off)
+  lambda_div_B             = 0.1                      # mode B (with or without --ego; measured on B+ego)
+  lambda_cap_B             = 0.029                    # 
+  lambda_ent_B             = 0.033                    # 
+  plan_entropy_warn        = 0.9                      # warn when plan_entropy_frac (mean row H / ln m) stays above this, counted from the end of the warm-up ...
+  plan_entropy_window      = 100000                   # ... for more than this many consecutive environment steps
+  div_min_frac             = 0.01                     # after the warm-up: warn once when lambda_div * L_div < this fraction of |L_TD| (running mean)
+  grad_frac_every          = 0                        # gradient-norm ratios *_grad_frac_td computed every N updates (extra backward passes)   [OVERRIDDEN]
+  drift_min_frac           = 0.01                     # drift check at 1M steps and at the end: an active term outside [min, max] of |L_TD| is flagged
+  drift_max_frac           = 0.3                      # 
+  eval_method_labels       = {'dycon': 'DyCon', 'aqmix': 'A-QMIX', 'aqmix_full': 'A-QMIX-full', 'copa': 'COPA', 'copa_without_vi': 'COPA w/o VI'} # evaluation dashboard: display name per method (edit to B0..B5 names)
+------------------------------------------------------------------------------
+Inherited unchanged from COPA:
+  update_every             = 100
+  mixer_hidden_dim         = 128
+  mixer_embed_dim          = 128
+  coach_hidden_dim         = 128
+  centralized_every        = 4
+  vi_lambda                = 0.001
+  imaginary_lambda         = 0.5
+  agent_start_radius       = 0.12
+------------------------------------------------------------------------------
+Derived geometry: L = 2.000 sim units = 6.5 m (3.250 m/unit); rho_o = 0.200; r_c = 0.800 (2.60 m)
+==============================================================================
+[sensing] A rho=0.1L (0.65 m)   [schedules] epsilon / T_r end at step 7,500,000
+[plan losses] form sharp (tau 0, div_temp None), lambda_div 0, lambda_cap 0, lambda_ent 0 (null = calibrated default of the mode), gate invader, warm-up ends at step 1,875,000, coherence reset on
+[fast] TF32 on; agent step, mixers and role posterior compiled (first iterations compile, ~1 min)
+/usr/local/lib/python3.10/dist-packages/torch/_inductor/lowering.py:7007: UserWarning: 
+Online softmax is disabled on the fly since Inductor decides to
+split the reduction. Cut an issue to PyTorch if this is an
+important use case and you want to speed it up with online
+softmax.
+
+  warnings.warn(
+/usr/local/lib/python3.10/dist-packages/torch/_inductor/lowering.py:7007: UserWarning: 
+Online softmax is disabled on the fly since Inductor decides to
+split the reduction. Cut an issue to PyTorch if this is an
+important use case and you want to speed it up with online
+softmax.
+
+  warnings.warn(
+/usr/local/lib/python3.10/dist-packages/torch/_inductor/lowering.py:7007: UserWarning: 
+Online softmax is disabled on the fly since Inductor decides to
+split the reduction. Cut an issue to PyTorch if this is an
+important use case and you want to speed it up with online
+softmax.
+
+  warnings.warn(
+/usr/local/lib/python3.10/dist-packages/torch/_inductor/lowering.py:7007: UserWarning: 
+Online softmax is disabled on the fly since Inductor decides to
+split the reduction. Cut an issue to PyTorch if this is an
+important use case and you want to speed it up with online
+softmax.
+
+  warnings.warn(
+it      0  step      1160  eps 1.000  reward(100)    1.375  188s  | td 1.1843  acc 0.0187  mi 2.0212  coh 0.6069  div 0.4470  cap 0.7933  ent 0.1194  H/lnm 0.1164  M3 0.0617  same 0.3125  overlap 0.4138  s_r 1.94/0.25/0.28/0.42/0.15/0.41/0.33/0.08
+it     10  step     12760  eps 0.995  reward(100)    0.375  243s  | td 0.9376  acc 0.0178  mi 1.6138  coh 0.4561  div 0.4189  cap 0.6381  ent 0.2233  H/lnm 0.2248  M3 0.0967  same 0.2324  overlap 0.3797  s_r 1.69/0.42/0.31/0.26/0.42/0.36/0.40/0.08
+it     20  step     24360  eps 0.991  reward(100)    1.420  291s  | td 0.4956  acc 0.0176  mi 1.4677  coh 0.4701  div 0.3887  cap 0.5032  ent 0.3031  H/lnm 0.3012  M3 0.1084  same 0.2246  overlap 0.3697  s_r 1.85/0.30/0.26/0.40/0.40/0.27/0.37/0.08
+it     30  step     35960  eps 0.986  reward(100)    1.370  344s  | td 0.3665  acc 0.0150  mi 1.6905  coh 0.3996  div 0.4098  cap 0.5468  ent 0.3605  H/lnm 0.3596  M3 0.1190  same 0.2129  overlap 0.3873  s_r 1.95/0.33/0.30/0.38/0.34/0.33/0.34/0.07
+it     40  step     47560  eps 0.982  reward(100)    0.550  398s  | td 0.6103  acc 0.0197  mi 1.7974  coh 0.5735  div 0.4950  cap 0.7781  ent 0.3984  H/lnm 0.4025  M3 0.1468  same 0.3086  overlap 0.4046  s_r 1.87/0.26/0.30/0.32/0.34/0.34/0.33/0.15
+it     50  step     59160  eps 0.977  reward(100)    2.190  453s  | td 0.5641  acc 0.0189  mi 1.8590  coh 0.5737  div 0.4322  cap 0.5273  ent 0.4623  H/lnm 0.4587  M3 0.2301  same 0.2881  overlap 0.3629  s_r 1.66/0.37/0.34/0.37/0.30/0.37/0.42/0.16
+it     60  step     70760  eps 0.973  reward(100)    0.400  507s  | td 0.6211  acc 0.0163  mi 1.8712  coh 0.6393  div 0.5126  cap 0.7903  ent 0.4590  H/lnm 0.4664  M3 0.2524  same 0.3730  overlap 0.3916  s_r 1.76/0.34/0.33/0.42/0.32/0.37/0.39/0.15
+it     70  step     82360  eps 0.968  reward(100)   -0.670  561s  | td 0.7928  acc 0.0211  mi 1.8751  coh 0.6468  div 0.5034  cap 0.7611  ent 0.4641  H/lnm 0.4749  M3 0.2428  same 0.3516  overlap 0.3725  s_r 1.67/0.34/0.36/0.40/0.40/0.32/0.40/0.15
+it     80  step     93960  eps 0.964  reward(100)   -1.750  617s  | td 0.9273  acc 0.0177  mi 1.8726  coh 0.5801  div 0.4987  cap 0.6622  ent 0.4708  H/lnm 0.4755  M3 0.2803  same 0.3438  overlap 0.3825  s_r 1.67/0.31/0.38/0.40/0.33/0.41/0.32/0.12
+it     90  step    105560  eps 0.959  reward(100)    2.420  674s  | td 0.8568  acc 0.0164  mi 1.8709  coh 0.6185  div 0.5305  cap 0.8675  ent 0.4503  H/lnm 0.4566  M3 0.2484  same 0.3750  overlap 0.4028  s_r 1.76/0.32/0.39/0.33/0.30/0.37/0.34/0.18
+it    100  step    117160  eps 0.955  reward(100)    1.280  730s  | td 0.5752  acc 0.0184  mi 1.8707  coh 0.5801  div 0.5334  cap 0.8244  ent 0.4523  H/lnm 0.4599  M3 0.2897  same 0.3135  overlap 0.3960  s_r 1.68/0.35/0.40/0.35/0.33/0.33/0.35/0.12
+it    110  step    128760  eps 0.950  reward(100)    1.130  794s  | td 0.8628  acc 0.0193  mi 1.8713  coh 0.5490  div 0.5669  cap 0.8636  ent 0.4600  H/lnm 0.4679  M3 0.3068  same 0.3428  overlap 0.3851  s_r 1.68/0.34/0.36/0.40/0.32/0.38/0.36/0.15
+it    120  step    140360  eps 0.946  reward(100)   -0.230  864s  | td 0.6331  acc 0.0170  mi 1.8705  coh 0.6378  div 0.5143  cap 0.8062  ent 0.4696  H/lnm 0.4805  M3 0.2883  same 0.3047  overlap 0.3816  s_r 1.68/0.30/0.42/0.36/0.44/0.35/0.33/0.16
+[checkpoint] step 100920  Val M1 -8.120  best -8.120 @ 100920
+it    130  step    151960  eps 0.942  reward(100)   -1.830  927s  | td 0.4433  acc 0.0169  mi 1.8721  coh 0.5186  div 0.5453  cap 0.7530  ent 0.4529  H/lnm 0.4680  M3 0.2891  same 0.2969  overlap 0.3841  s_r 1.68/0.34/0.37/0.34/0.42/0.35/0.32/0.12
+it    140  step    163560  eps 0.937  reward(100)    1.420  989s  | td 1.0719  acc 0.0141  mi 1.8724  coh 0.5191  div 0.5206  cap 0.8019  ent 0.4934  H/lnm 0.5001  M3 0.2996  same 0.3350  overlap 0.3730  s_r 1.65/0.36/0.39/0.38/0.37/0.33/0.37/0.17
+it    150  step    175160  eps 0.933  reward(100)   -0.290  1045s  | td 0.7393  acc 0.0138  mi 1.8719  coh 0.5046  div 0.5605  cap 0.8493  ent 0.4496  H/lnm 0.4534  M3 0.2988  same 0.3447  overlap 0.4129  s_r 1.72/0.34/0.38/0.35/0.31/0.32/0.34/0.17
+it    160  step    186760  eps 0.929  reward(100)    2.220  1099s  | td 0.5197  acc 0.0162  mi 1.8711  coh 0.5841  div 0.5315  cap 0.7914  ent 0.4684  H/lnm 0.4731  M3 0.2942  same 0.2988  overlap 0.3859  s_r 1.71/0.34/0.40/0.31/0.39/0.31/0.35/0.19
+it    170  step    198360  eps 0.924  reward(100)    0.390  1153s  | td 1.0811  acc 0.0156  mi 1.8721  coh 0.5412  div 0.5593  cap 0.8657  ent 0.4638  H/lnm 0.4658  M3 0.3139  same 0.3525  overlap 0.4018  s_r 1.79/0.33/0.33/0.38/0.38/0.37/0.29/0.19

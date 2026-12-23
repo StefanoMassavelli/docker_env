@@ -1,0 +1,33 @@
+{
+  "kind": "eval_board",
+  "created": "2026-11-23T20:56:35",
+  "evals": [
+    "tr_Bego2/dycon/seed1001/evals/S5_best_20261123-205026",
+    "tr_Bego2/dycon/seed1003/evals/S5_best_20261123-205026",
+    "tr_Bego2/dycon/seed1005/evals/S5_best_20261123-205026",
+    "tr_COPA1/copa/seed1001/evals/S5_best_20261122-131606",
+    "tr_COPA1/copa/seed1003/evals/S5_best_20261122-131606",
+    "tr_COPA1/copa/seed1005/evals/S5_best_20261122-131606",
+    "tr_AQMIX1/aqmix/seed1003/evals/S5_best_20261122-131418",
+    "tr_AQMIX1/aqmix/seed1005/evals/S5_best_20261122-131418",
+    "tr_AQMIX1/aqmix/seed1001/evals/S5_best_20261122-131418",
+    "tr_AQF1/aqmix_full/seed1001/evals/S5_best_20261122-131231",
+    "tr_AQF1/aqmix_full/seed1003/evals/S5_best_20261122-131231",
+    "tr_AQF1/aqmix_full/seed1005/evals/S5_best_20261122-131231",
+    "tr_A2/dycon/seed1001/evals/S5_best_20261122-130628",
+    "tr_A2/dycon/seed1003/evals/S5_best_20261122-130628",
+    "tr_A2/dycon/seed1005/evals/S5_best_20261122-130628"
+  ],
+  "boxmode": "boxrun",
+  "files": [
+    "table.csv",
+    "table.png",
+    "boxplot_reward.png",
+    "boxplot_defenses_succeeded.png",
+    "boxplot_defenses_failed.png",
+    "boxplot_defense_success_rate.png",
+    "boxplot_resources_collected.png",
+    "boxplot_deliveries.png"
+  ],
+  "folder": "/root/marl-copa/results/exports/eval_20261123_205634"
+}

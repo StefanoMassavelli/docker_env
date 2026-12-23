@@ -1,0 +1,36 @@
+{
+ "n": 10906,
+ "all": {
+  "n": 10906,
+  "act_is_q_argmax": 0.9942233632862645,
+  "act_eq_field_only": 0.3109297634329727,
+  "spread_field": 0.08727746829390526,
+  "spread_residual": 0.5540590286254883,
+  "dist_home": 0.4062211127830859,
+  "far_field_goes_home": 0.516295025728988,
+  "far_act_goes_home": 0.07718696397941681,
+  "far_act_none": 0.0024776062511911567
+ },
+ "job_home": {
+  "n": 6827,
+  "act_is_q_argmax": 0.9926761388604072,
+  "act_eq_field_only": 0.15277574337190566,
+  "spread_field": 0.06550104916095734,
+  "spread_residual": 0.5348005294799805,
+  "dist_home": 0.48456469086634607,
+  "far_field_goes_home": 0.6794700014887599,
+  "far_act_goes_home": 0.07414024117909782,
+  "far_act_none": 0.002382015780854548
+ },
+ "job_res": {
+  "n": 3873,
+  "act_is_q_argmax": 0.9979344177640073,
+  "act_eq_field_only": 0.5757810482829848,
+  "spread_field": 0.16793102025985718,
+  "spread_residual": 0.588492751121521,
+  "dist_home": 0.28610640022411343,
+  "far_field_goes_home": 0.2203626220362622,
+  "far_act_goes_home": 0.07364016736401674,
+  "far_act_none": 0.001394700139470014
+ }
+}

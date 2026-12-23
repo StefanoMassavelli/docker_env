@@ -1,0 +1,14 @@
+{
+  "step": 7499400,
+  "total_steps": 7499400,
+  "reward": 104.21,
+  "epsilon": 0.050023174218542014,
+  "T_r": 0.300056,
+  "updates": 72100,
+  "phase": "done",
+  "last_val": 108.415,
+  "best_val": 110.15,
+  "best_val_step": 7301040,
+  "elapsed": 18706.930073738098,
+  "updated_at": 1795370576.145613
+}

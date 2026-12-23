@@ -1,0 +1,146 @@
+{
+ "seed1001": {
+  "target_pair_same": 0.47763832420010605,
+  "share_same_target_with_diff_jobs": 0.5162842339008142,
+  "p_same_target_given_diff_job": 0.36149261466701216,
+  "p_same_target_given_same_job": 0.7269187986651835,
+  "distinct_entries_of_5_jobs": 1.9309581765877406,
+  "all_5_jobs_same_entry": 0.11728258464262005,
+  "same_target_kind": {
+   "home": 0.6032568467801629,
+   "resource": 0.385640266469282,
+   "invader": 0.011102886750555145
+  },
+  "same_target_avoidable": 0.7235381199111769,
+  "job_to_kind": [
+   [
+    0.99,
+    0.01,
+    0.0
+   ],
+   [
+    0.98,
+    0.02,
+    0.0
+   ],
+   [
+    0.12,
+    0.85,
+    0.03
+   ],
+   [
+    0.11,
+    0.86,
+    0.03
+   ],
+   [
+    0.99,
+    0.01,
+    0.0
+   ]
+  ],
+  "job_use": [
+   0.18,
+   0.17,
+   0.31,
+   0.3,
+   0.05
+  ]
+ },
+ "seed1003": {
+  "target_pair_same": 0.4729912875121007,
+  "share_same_target_with_diff_jobs": 0.3937781416291445,
+  "p_same_target_given_diff_job": 0.2877654801076877,
+  "p_same_target_given_same_job": 0.8128430296377607,
+  "distinct_entries_of_5_jobs": 2.025029239766082,
+  "all_5_jobs_same_entry": 0.1216374269005848,
+  "same_target_kind": {
+   "home": 0.6193205075726566,
+   "resource": 0.3278755628325829,
+   "invader": 0.05280392959476054
+  },
+  "same_target_avoidable": 0.7065083913221449,
+  "job_to_kind": [
+   [
+    0.95,
+    0.03,
+    0.02
+   ],
+   [
+    0.12,
+    0.78,
+    0.1
+   ],
+   [
+    0.14,
+    0.74,
+    0.11
+   ],
+   [
+    0.81,
+    0.05,
+    0.14
+   ],
+   [
+    0.99,
+    0.01,
+    0.0
+   ]
+  ],
+  "job_use": [
+   0.09,
+   0.42,
+   0.17,
+   0.01,
+   0.31
+  ]
+ },
+ "seed1005": {
+  "target_pair_same": 0.5750109986801584,
+  "share_same_target_with_diff_jobs": 0.4269319051262433,
+  "p_same_target_given_diff_job": 0.4067055393586006,
+  "p_same_target_given_same_job": 0.8312985571587126,
+  "distinct_entries_of_5_jobs": 1.8683839806802174,
+  "all_5_jobs_same_entry": 0.18253169651841417,
+  "same_target_kind": {
+   "home": 0.4940066309614894,
+   "resource": 0.47360367253251723,
+   "invader": 0.03238969650599337
+  },
+  "same_target_avoidable": 0.6518745218056619,
+  "job_to_kind": [
+   [
+    0.21,
+    0.72,
+    0.07
+   ],
+   [
+    0.99,
+    0.0,
+    0.01
+   ],
+   [
+    0.16,
+    0.8,
+    0.04
+   ],
+   [
+    0.99,
+    0.0,
+    0.01
+   ],
+   [
+    0.98,
+    0.01,
+    0.01
+   ]
+  ],
+  "job_use": [
+   0.54,
+   0.12,
+   0.17,
+   0.06,
+   0.11
+  ]
+ }
+}

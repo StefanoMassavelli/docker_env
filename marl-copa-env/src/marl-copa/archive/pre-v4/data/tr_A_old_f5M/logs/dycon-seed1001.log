@@ -1,0 +1,830 @@
+==============================================================================
+DyCon ASSUMPTIONS (not fixed by the brief; tune on Val only)
+------------------------------------------------------------------------------
+  reconnect.mode           = rule                     # reconnection of isolated agents (off = brief DyCon)
+  loss.use_balance         = True                     # team role balance L_bal (user request; off = brief DyCon)
+  fast                     = True                     # TF32 + torch.compile (not bit-identical to fast = False)
+  obs.mode                 = A                        # A = radius rho_o (nominal); B = onboard cone (--obs-mode B)
+  SENSING                  = A rho=0.1L (0.65 m)      # what each agent senses (all methods)
+  env.rho_o_frac           = 0.1                      # observation radius 0.200 sim units = 0.65 m (--obs-radius)
+  loss.acc_margin          = 0.0                      # L_acc margin delta (0 = brief L_acc)
+  loss.div_form            = sharp                    # sharp = L_div / L_cap on straight-through one-hot rows; hinge = v1
+  loss.lambda_div          = 0                        # role complementarity L_div (0 = off); tau = 0
+  loss.div_temp            = None                     # sharp backward: softmax(L / div_temp) (None = P, i.e. T_r)
+  loss.lambda_cap          = 0                        # role capacity L_cap (0 = off); max share 0.5 of the copy
+  loss.lambda_ent          = 0                        # plan row entropy L_ent (0 = off)
+  loss.div_gate            = none                     # invader = L_div / L_cap / L_ent only while the invader is active
+  loss.div_warmup_frac     = 0.25                     # warm-up of lambda_div / lambda_cap / lambda_ent: ends at step 1875000
+  loss.coh_reset_on_events = False                    # L_coh off at pick-up / delivery
+  model.agent_id_embed     = False                    # slot-id embedding in the proposal head
+  model.q_read_psi         = False                    # Q-head reads the psi received this step
+  model.invader_psi        = False                    # invader report (seen, position, age) in psi, read by the Q-head
+  training.total_steps     = 7500000                  # environment steps
+  training.freeze_schedules_at = 5000000                  # schedules end at 5000000 steps
+  training.checkpoint_every = 100000                   # checkpoint + Val every N steps
+  training.eval_every      = None                     # periodic evaluation (S5 first 200) every N steps
+  training.train_only      = False                    # no Val process / live snapshots / GIFs (no best_val)
+  training.legacy          = True                     # old training: no plan losses / ratios / role statistics / psi read / coherence reset
+  L_sim                    = 2.0                      # arena side in sim units ([-1,1]^2 of mpe84); makes rho_o = 0.2 = COPA observable_range
+  eps_loc                  = 0.5                      # weight of the local term f_loc(e_i) in the consensus update (same order as eps)
+  d_psi                    = 8                        # size of the observation embedding psi sent in each message (small: radio budget)
+  q_read_dim               = 32                       # --q-read-psi (user, 2026-11-21): size of the read context (split over model.n_head heads)
+  invader_age_scale        = 10                       # --invader-psi (user, 2026-11-23): report age fed as age / 10 (steps); mode-B tracks last <= 5 steps + delay
+  T_r_schedule             = linear                   # linear | exponential anneal of T_r over total_steps
+  modeB_p_d_range          = [0.7, 1.0]               # mode-B detection probability, resampled per episode (to be set from sensor data)
+  modeB_sigma_frac_range   = [0.0, 0.05]              # mode-B position noise std as a fraction of L, resampled per episode
+  modeB_track_ttl          = 5                        # mode-B: a track is kept this many steps after its last detection ("age" feature)
+  modeB_q                  = status                   # mode-B q feature: agent carrying flag / invader alive / 1 for home & resources
+  modeB_heading_min_speed  = 0.05                     # mode-B heading = velocity direction; kept while speed <= this (sim units/s, ~0.16 m/s; max speeds 0.3-0.7)
+  dvar_add_prob            = 0.5                      # mixed events: add or remove 50/50, forced add at n_min and remove at n_max
+  leave_choice             = uniform                  # the leaving agent is chosen uniformly among the active ones
+  join_slot                = least_recently_freed     # slot (= id) given to a joiner; never-used slots first, lowest index first
+  join_position_box        = 0.95                     # joiner placed uniformly in [-box, box]^2
+  row_expiry               = relay_age                # rows carry an age; relays forward age+1; row dropped when age > tau_exp
+  age_bytes_per_row        = 1                        # extra bytes per row for the relayed age (reported separately in M7)
+  adopt_rule               = weighted_average         # a row first heard through a relay is initialised to the attention average of the received copies
+  consensus_query          = e_i                      # attention query = local encoding e_i; key = [c_l; psi_l] of the sender
+  message_age_increment    = 1                        # receiver adds 1 to a relayed age (one hop), independent of the channel delay
+  link_check               = receive_time             # range r_c is checked at receive time; the sender must have been alive at send time
+  role_input               = soft                     # Q-head input z_i = P_i[i,:] (soft); L_MI uses a straight-through Gumbel sample of row i
+  tau_iso                  = 3                        # reconnect rule: an agent that received no message for MORE than this many steps is isolated
+  reconnect_blend          = 0.5                      # reconnect rule: q_a += blend * (max q - min q) * cos(move a, direction to rally point)
+  reconnect_rally_point    = home                     # reconnect rule: static rally point (user choice: the centre, not a moving teammate)
+  reconnect_ghost_decay    = 0.9                      # reconnect obs: weight of the ghost-teammate token = decay ** (steps since last seen)
+  slow_event_interval      = [25, 40]                 # slow-event sets (D3to5_slow, D5to3_slow, Dvar_slow): one event every nu ~ U(25, 40) steps
+  length_T0                = 60                       # episode-length schedule (dashboard GIFs; training only with --length_curriculum): length at step 0
+  length_Tmax              = 300                      # episode-length schedule: length at the end of training (T grows linearly in between)
+  display_timezone         = Asia/Tokyo               # run_meta.json local start / end times use $TZ if set, else this IANA zone (user's machine)
+  strategy_scenario        = 0                        # strategy matrix: index of the fixed val35 scenario replayed at every checkpoint
+  reconnect_shaping_weight = 0.1                      # reconnect shaping: weight w of F = w (gamma Phi(s') - Phi(s)), Phi = -mean nearest-teammate distance
+  role_balance_lambda      = 0.01                     # weight of the team role balance L_bal = -H(mean role) (same order as lambda_a, lambda_c)
+  mi_posterior             = mha_gru                  # q(role | own trajectory t+1..t+T): COPA-style MHA encoder + GRU over the window
+  role_conflict            = copy_argmax              # M3: connected pairs whose argmax role for a shared row differs
+  recovery_window          = 10                       # M6: steps of the rolling reward rate used before/after an event
+  recovery_rule            = rolling_reward           # M6: steps after an event until the rolling reward rate is back to its pre-event level
+  copa_batch_adjustment    = True                     # COPA baselines keep their own batch rule batch*8/centralized_every (as in copa/config)
+  copa_m7                  = coach_downlink           # M7 for COPA = coach broadcasts n_t*(1+dz) floats every centralized_every steps
+  val_metric               = M1                       # checkpoint selection on Val: mean episodic reward
+  eval_episodes            = 1000                     # final evaluation (dycon.evaluate --run): stored scenarios per seed (the whole frozen set)
+  eval_bootstrap_resamples = 10000                    # final evaluation: bootstrap resamples for the 95 % CI of each mean
+  eval_bootstrap_seed      = 0                        # final evaluation: fixed bootstrap RNG seed, so the CI is reproducible
+  eval_hist_bins           = 30                       # final evaluation: histogram bins (integer counts get one bar per value)
+  final_eval_gif_set       = S5                       # user: final_eval.sh renders the evaluated policy (results/<TAG>/dashboard/<method>_seed<N>/best_policy.gif) on this stored set ...
+  final_eval_gif_index     = 0                        # user: ... scenario number (S5 #0: 5 agents, 145 steps; same episode for every seed / run; visual only, never selects a checkpoint)
+  modeB_equal_area_radius_frac = 0.1                      # mode-B default cone (fov_range_m: null) has the area of a disc of this radius (fraction of L): COPA's rho_o = 0.1 L; does NOT follow --obs-radius
+  periodic_eval_set        = S5                       # user: periodic evaluation (--eval-every, dycon.periodic_eval) uses this stored set ... (monitoring only; never selects a checkpoint)
+  periodic_eval_n          = 200                      # user: ... its first N scenarios (fixed, the same at every evaluation point); CLI --eval-n (smoke tests)
+  agent_id_slots           = 16                       # --agent-id-embed: embedding table size (must be >= every n_slots used, incl. dashboard views)
+  agent_id_dim             = 8                        # --agent-id-embed: embedding size
+  lambda_div_A             = 0.087                    # 
+  lambda_cap_A             = 0.024                    # 
+  lambda_ent_A             = 0.031                    # used only with --lambda-ent null (the default lambda_ent is 0: off)
+  lambda_div_B             = 0.1                      # mode B (with or without --ego; measured on B+ego)
+  lambda_cap_B             = 0.029                    # 
+  lambda_ent_B             = 0.033                    # 
+  plan_entropy_warn        = 0.9                      # warn when plan_entropy_frac (mean row H / ln m) stays above this, counted from the end of the warm-up ...
+  plan_entropy_window      = 100000                   # ... for more than this many consecutive environment steps
+  div_min_frac             = 0.01                     # after the warm-up: warn once when lambda_div * L_div < this fraction of |L_TD| (running mean)
+  grad_frac_every          = 100                      # gradient-norm ratios *_grad_frac_td computed every N updates (extra backward passes)
+  drift_min_frac           = 0.01                     # drift check at 1M steps and at the end: an active term outside [min, max] of |L_TD| is flagged
+  drift_max_frac           = 0.3                      # 
+  eval_method_labels       = {'dycon': 'DyCon', 'aqmix': 'A-QMIX', 'aqmix_full': 'A-QMIX-full', 'copa': 'COPA', 'copa_without_vi': 'COPA w/o VI'} # evaluation dashboard: display name per method (edit to B0..B5 names)
+------------------------------------------------------------------------------
+Inherited unchanged from COPA:
+  update_every             = 100
+  mixer_hidden_dim         = 128
+  mixer_embed_dim          = 128
+  coach_hidden_dim         = 128
+  centralized_every        = 4
+  vi_lambda                = 0.001
+  imaginary_lambda         = 0.5
+  agent_start_radius       = 0.12
+------------------------------------------------------------------------------
+Derived geometry: L = 2.000 sim units = 6.5 m (3.250 m/unit); rho_o = 0.200; r_c = 0.800 (2.60 m)
+==============================================================================
+[sensing] A rho=0.1L (0.65 m)   [schedules] epsilon / T_r end at step 5,000,000 (frozen afterwards, total 7,500,000)
+[legacy] old training (scripts/dycon_train_old.sh): no plan losses, no gradient ratios, no role statistics, no psi read, no coherence reset
+[fast] TF32 on; agent step, mixers and role posterior compiled (first iterations compile, ~1 min)
+it      0  step      1160  eps 1.000  reward(100)    0.375  12s  | td 1.1900  acc 0.0000  mi 0.9848  coh 0.1350
+it     10  step     12760  eps 0.993  reward(100)    0.284  33s  | td 1.0421  acc 0.0000  mi 0.9887  coh 0.1340
+it     20  step     24360  eps 0.986  reward(100)   -0.090  53s  | td 1.0370  acc 0.0000  mi 0.9886  coh 0.1118
+it     30  step     35960  eps 0.979  reward(100)    1.690  74s  | td 0.5096  acc 0.0001  mi 0.9884  coh 0.0338
+it     40  step     47560  eps 0.973  reward(100)    1.780  94s  | td 0.5538  acc 0.0001  mi 0.9887  coh 0.1611
+it     50  step     59160  eps 0.966  reward(100)    1.320  115s  | td 0.6438  acc 0.0000  mi 0.9891  coh 0.1026
+it     60  step     70760  eps 0.959  reward(100)    2.540  136s  | td 0.4676  acc 0.0001  mi 0.9905  coh 0.1214
+it     70  step     82360  eps 0.953  reward(100)    1.520  156s  | td 0.5143  acc 0.0001  mi 0.9896  coh 0.0768
+it     80  step     93960  eps 0.946  reward(100)    2.040  177s  | td 0.8110  acc 0.0001  mi 0.9899  coh 0.1336
+it     90  step    105560  eps 0.939  reward(100)    0.400  201s  | td 1.8158  acc 0.0001  mi 0.9882  coh 0.1207
+it    100  step    117160  eps 0.933  reward(100)    1.300  227s  | td 0.6249  acc 0.0001  mi 0.9892  coh 0.1025
+[checkpoint] step 100920  Val M1 -4.850  best -4.850 @ 100920
+it    110  step    128760  eps 0.926  reward(100)    3.240  250s  | td 0.5943  acc 0.0001  mi 0.9893  coh 0.1400
+it    120  step    140360  eps 0.920  reward(100)    4.040  271s  | td 0.7965  acc 0.0002  mi 0.9880  coh 0.1433
+it    130  step    151960  eps 0.914  reward(100)    1.090  291s  | td 0.7515  acc 0.0001  mi 0.9881  coh 0.1553
+it    140  step    163560  eps 0.907  reward(100)    0.690  312s  | td 0.7972  acc 0.0002  mi 0.9885  coh 0.0344
+it    150  step    175160  eps 0.901  reward(100)    1.510  332s  | td 0.8337  acc 0.0002  mi 0.9894  coh 0.1223
+it    160  step    186760  eps 0.895  reward(100)    2.410  353s  | td 0.6553  acc 0.0002  mi 0.9905  coh 0.2104
+it    170  step    198360  eps 0.889  reward(100)    2.810  374s  | td 1.0292  acc 0.0002  mi 0.9900  coh 0.1874
+it    180  step    209960  eps 0.882  reward(100)    2.010  397s  | td 1.4540  acc 0.0003  mi 0.9902  coh 0.0519
+[checkpoint] step 200680  Val M1 -7.665  best -4.850 @ 100920
+it    190  step    221560  eps 0.876  reward(100)    2.550  423s  | td 0.9481  acc 0.0004  mi 0.9892  coh 0.1082
+it    200  step    233160  eps 0.870  reward(100)    3.660  447s  | td 0.9562  acc 0.0003  mi 0.9886  coh 0.1929
+it    210  step    244760  eps 0.864  reward(100)    3.610  468s  | td 1.0365  acc 0.0003  mi 0.9912  coh 0.0868
+it    220  step    256360  eps 0.858  reward(100)    4.850  489s  | td 0.8313  acc 0.0003  mi 0.9910  coh 0.2035
+it    230  step    267960  eps 0.852  reward(100)    1.310  509s  | td 0.7240  acc 0.0003  mi 0.9889  coh 0.0612
+it    240  step    279560  eps 0.846  reward(100)    2.280  530s  | td 1.0272  acc 0.0004  mi 0.9891  coh 0.0312
+it    250  step    291160  eps 0.840  reward(100)    2.310  551s  | td 0.7134  acc 0.0004  mi 0.9909  coh 0.1482
+it    260  step    302760  eps 0.835  reward(100)    1.610  572s  | td 0.7919  acc 0.0004  mi 0.9878  coh 0.1582
+it    270  step    314360  eps 0.829  reward(100)    2.260  597s  | td 0.9075  acc 0.0006  mi 0.9883  coh 0.0834
+[checkpoint] step 300440  Val M1 -5.200  best -4.850 @ 100920
+it    280  step    325960  eps 0.823  reward(100)    1.530  621s  | td 0.9960  acc 0.0005  mi 0.9890  coh 0.0700
+it    290  step    337560  eps 0.817  reward(100)    2.500  642s  | td 1.0934  acc 0.0005  mi 0.9895  coh 0.1185
+it    300  step    349160  eps 0.812  reward(100)    3.790  663s  | td 1.2569  acc 0.0004  mi 0.9889  coh 0.1022
+it    310  step    360760  eps 0.806  reward(100)    5.450  686s  | td 0.7882  acc 0.0005  mi 0.9897  coh 0.1647
+it    320  step    372360  eps 0.801  reward(100)    2.250  708s  | td 0.8034  acc 0.0005  mi 0.9894  coh 0.1396
+it    330  step    383960  eps 0.795  reward(100)    2.910  728s  | td 0.8890  acc 0.0004  mi 0.9911  coh 0.1693
+it    340  step    395560  eps 0.790  reward(100)    2.920  749s  | td 0.8348  acc 0.0005  mi 0.9890  coh 0.1451
+it    350  step    407160  eps 0.784  reward(100)    5.680  772s  | td 1.0770  acc 0.0005  mi 0.9901  coh 0.1433
+it    360  step    418760  eps 0.779  reward(100)    5.420  798s  | td 1.4772  acc 0.0006  mi 0.9911  coh 0.1731
+[checkpoint] step 400200  Val M1 -0.190  best -0.190 @ 400200
+it    370  step    430360  eps 0.773  reward(100)    4.870  821s  | td 0.9024  acc 0.0004  mi 0.9915  coh 0.2434
+it    380  step    441960  eps 0.768  reward(100)    3.980  842s  | td 0.8545  acc 0.0007  mi 0.9903  coh 0.1539
+it    390  step    453560  eps 0.763  reward(100)    6.990  864s  | td 0.7581  acc 0.0005  mi 0.9889  coh 0.1258
+it    400  step    465160  eps 0.757  reward(100)    6.980  885s  | td 1.0465  acc 0.0008  mi 0.9870  coh 0.1251
+it    410  step    476760  eps 0.752  reward(100)    8.740  908s  | td 0.8502  acc 0.0007  mi 0.9899  coh 0.1962
+it    420  step    488360  eps 0.747  reward(100)    6.180  931s  | td 0.9988  acc 0.0005  mi 0.9884  coh 0.0449
+it    430  step    499960  eps 0.742  reward(100)    7.830  953s  | td 1.1622  acc 0.0006  mi 0.9889  coh 0.1447
+it    440  step    511560  eps 0.737  reward(100)    6.030  978s  | td 0.9211  acc 0.0006  mi 0.9890  coh 0.1487
+[checkpoint] step 501120  Val M1 5.540  best 5.540 @ 501120
+it    450  step    523160  eps 0.731  reward(100)    5.530  1004s  | td 0.8874  acc 0.0007  mi 0.9866  coh 0.1544
+it    460  step    534760  eps 0.726  reward(100)    5.900  1026s  | td 1.1464  acc 0.0007  mi 0.9916  coh 0.1223
+it    470  step    546360  eps 0.721  reward(100)    6.510  1048s  | td 0.9045  acc 0.0009  mi 0.9891  coh 0.1107
+it    480  step    557960  eps 0.716  reward(100)    6.020  1070s  | td 1.1327  acc 0.0006  mi 0.9897  coh 0.1336
+it    490  step    569560  eps 0.711  reward(100)    9.740  1092s  | td 1.1515  acc 0.0011  mi 0.9906  coh 0.1964
+it    500  step    581160  eps 0.706  reward(100)    9.210  1113s  | td 1.3494  acc 0.0009  mi 0.9911  coh 0.1507
+it    510  step    592760  eps 0.702  reward(100)    7.750  1135s  | td 0.8189  acc 0.0010  mi 0.9905  coh 0.1567
+it    520  step    604360  eps 0.697  reward(100)    8.480  1159s  | td 0.8102  acc 0.0012  mi 0.9917  coh 0.1634
+it    530  step    615960  eps 0.692  reward(100)    8.930  1186s  | td 0.6584  acc 0.0012  mi 0.9887  coh 0.1873
+[checkpoint] step 600880  Val M1 7.050  best 7.050 @ 600880
+it    540  step    627560  eps 0.687  reward(100)   11.520  1211s  | td 0.8518  acc 0.0010  mi 0.9905  coh 0.0885
+it    550  step    639160  eps 0.682  reward(100)    9.410  1233s  | td 0.7450  acc 0.0013  mi 0.9911  coh 0.1142
+it    560  step    650760  eps 0.678  reward(100)    9.380  1255s  | td 1.0697  acc 0.0013  mi 0.9886  coh 0.0368
+it    570  step    662360  eps 0.673  reward(100)   12.750  1277s  | td 1.0815  acc 0.0016  mi 0.9915  coh 0.1286
+it    580  step    673960  eps 0.668  reward(100)   12.630  1299s  | td 1.0915  acc 0.0022  mi 0.9914  coh 0.1456
+it    590  step    685560  eps 0.664  reward(100)   15.710  1320s  | td 0.9533  acc 0.0008  mi 0.9883  coh 0.1071
+it    600  step    697160  eps 0.659  reward(100)   17.540  1342s  | td 0.8902  acc 0.0015  mi 0.9907  coh 0.1169
+it    610  step    708760  eps 0.654  reward(100)   20.070  1366s  | td 0.8732  acc 0.0020  mi 0.9896  coh 0.1247
+[checkpoint] step 700640  Val M1 30.615  best 30.615 @ 700640
+it    620  step    720360  eps 0.650  reward(100)   18.170  1392s  | td 0.9430  acc 0.0017  mi 0.9921  coh 0.0523
+it    630  step    731960  eps 0.645  reward(100)   20.990  1418s  | td 0.8282  acc 0.0017  mi 0.9887  coh 0.0851
+it    640  step    743560  eps 0.641  reward(100)   17.530  1441s  | td 1.0574  acc 0.0013  mi 0.9905  coh 0.1267
+it    650  step    755160  eps 0.636  reward(100)   22.540  1462s  | td 0.8832  acc 0.0023  mi 0.9904  coh 0.1714
+it    660  step    766760  eps 0.632  reward(100)   22.670  1484s  | td 1.0437  acc 0.0043  mi 0.9888  coh 0.1921
+it    670  step    778360  eps 0.628  reward(100)   21.690  1506s  | td 0.8202  acc 0.0018  mi 0.9878  coh 0.1344
+it    680  step    789960  eps 0.623  reward(100)   20.780  1527s  | td 0.9461  acc 0.0030  mi 0.9911  coh 0.1226
+it    690  step    801560  eps 0.619  reward(100)   23.560  1549s  | td 1.0961  acc 0.0029  mi 0.9896  coh 0.0777
+it    700  step    813160  eps 0.615  reward(100)   23.430  1574s  | td 1.1461  acc 0.0035  mi 0.9883  coh 0.0479
+[checkpoint] step 800400  Val M1 34.155  best 34.155 @ 800400
+it    710  step    824760  eps 0.610  reward(100)   21.830  1600s  | td 1.2509  acc 0.0029  mi 0.9899  coh 0.1166
+it    720  step    836360  eps 0.606  reward(100)   24.160  1623s  | td 1.1116  acc 0.0038  mi 0.9916  coh 0.1317
+it    730  step    847960  eps 0.602  reward(100)   21.140  1646s  | td 1.1797  acc 0.0034  mi 0.9931  coh 0.1074
+it    740  step    859560  eps 0.598  reward(100)   23.980  1670s  | td 1.2727  acc 0.0049  mi 0.9919  coh 0.1034
+it    750  step    871160  eps 0.594  reward(100)   28.780  1691s  | td 1.2222  acc 0.0034  mi 0.9948  coh 0.0454
+it    760  step    882760  eps 0.590  reward(100)   30.100  1713s  | td 1.0471  acc 0.0039  mi 0.9908  coh 0.1607
+it    770  step    894360  eps 0.586  reward(100)   26.740  1735s  | td 1.2769  acc 0.0061  mi 0.9905  coh 0.2133
+it    780  step    905960  eps 0.581  reward(100)   28.140  1758s  | td 1.2767  acc 0.0049  mi 0.9939  coh 0.1614
+it    790  step    917560  eps 0.577  reward(100)   29.020  1784s  | td 1.3787  acc 0.0056  mi 0.9898  coh 0.1294
+[checkpoint] step 900160  Val M1 42.685  best 42.685 @ 900160
+it    800  step    929160  eps 0.573  reward(100)   30.660  1808s  | td 1.2358  acc 0.0052  mi 0.9952  coh 0.2381
+it    810  step    940760  eps 0.569  reward(100)   29.920  1830s  | td 1.3220  acc 0.0069  mi 0.9890  coh 0.0676
+it    820  step    952360  eps 0.566  reward(100)   31.880  1853s  | td 1.5089  acc 0.0064  mi 0.9921  coh 0.2038
+it    830  step    963960  eps 0.562  reward(100)   34.230  1875s  | td 1.0957  acc 0.0094  mi 0.9909  coh 0.1266
+it    840  step    975560  eps 0.558  reward(100)   27.650  1899s  | td 1.2505  acc 0.0082  mi 0.9889  coh 0.1103
+it    850  step    987160  eps 0.554  reward(100)   27.110  1922s  | td 1.5952  acc 0.0080  mi 0.9895  coh 0.1427
+it    860  step    998760  eps 0.550  reward(100)   26.760  1944s  | td 1.2943  acc 0.0089  mi 0.9910  coh 0.1342
+it    870  step   1010360  eps 0.546  reward(100)   32.400  1968s  | td 1.3374  acc 0.0084  mi 0.9938  coh 0.1405
+[checkpoint] step 1001080  Val M1 41.740  best 42.685 @ 900160
+it    880  step   1021960  eps 0.542  reward(100)   32.410  1994s  | td 1.2596  acc 0.0070  mi 0.9948  coh 0.1847
+it    890  step   1033560  eps 0.539  reward(100)   32.290  2018s  | td 1.3689  acc 0.0094  mi 0.9871  coh 0.1827
+it    900  step   1045160  eps 0.535  reward(100)   35.590  2039s  | td 1.6053  acc 0.0132  mi 0.9865  coh 0.1697
+it    910  step   1056760  eps 0.531  reward(100)   34.640  2062s  | td 1.5774  acc 0.0096  mi 0.9868  coh 0.1327
+it    920  step   1068360  eps 0.528  reward(100)   29.450  2083s  | td 1.4425  acc 0.0095  mi 0.9945  coh 0.0942
+it    930  step   1079960  eps 0.524  reward(100)   30.230  2105s  | td 1.3932  acc 0.0110  mi 0.9908  coh 0.2129
+it    940  step   1091560  eps 0.520  reward(100)   29.710  2129s  | td 1.3716  acc 0.0103  mi 0.9972  coh 0.1302
+it    950  step   1103160  eps 0.517  reward(100)   36.280  2153s  | td 1.6804  acc 0.0112  mi 0.9914  coh 0.1307
+it    960  step   1114760  eps 0.513  reward(100)   38.830  2178s  | td 1.5014  acc 0.0122  mi 0.9848  coh 0.1742
+[checkpoint] step 1100840  Val M1 53.260  best 53.260 @ 1100840
+it    970  step   1126360  eps 0.510  reward(100)   36.110  2204s  | td 1.7260  acc 0.0125  mi 0.9796  coh 0.1503
+it    980  step   1137960  eps 0.506  reward(100)   35.680  2226s  | td 1.6041  acc 0.0136  mi 0.9965  coh 0.1595
+it    990  step   1149560  eps 0.503  reward(100)   30.110  2248s  | td 1.7435  acc 0.0176  mi 0.9876  coh 0.1293
+it   1000  step   1161160  eps 0.499  reward(100)   31.390  2270s  | td 1.4240  acc 0.0144  mi 0.9869  coh 0.1997
+it   1010  step   1172760  eps 0.496  reward(100)   31.660  2292s  | td 1.6248  acc 0.0132  mi 0.9858  coh 0.1854
+it   1020  step   1184360  eps 0.492  reward(100)   31.030  2314s  | td 1.9325  acc 0.0146  mi 0.9764  coh 0.2517
+it   1030  step   1195960  eps 0.489  reward(100)   35.710  2336s  | td 1.6485  acc 0.0144  mi 0.9694  coh 0.1596
+it   1040  step   1207560  eps 0.485  reward(100)   31.200  2360s  | td 1.9385  acc 0.0168  mi 0.9795  coh 0.1742
+it   1050  step   1219160  eps 0.482  reward(100)   35.450  2388s  | td 1.5547  acc 0.0142  mi 0.9772  coh 0.1478
+[checkpoint] step 1200600  Val M1 49.495  best 53.260 @ 1100840
+it   1060  step   1230760  eps 0.479  reward(100)   36.850  2413s  | td 1.7905  acc 0.0205  mi 0.9692  coh 0.1436
+it   1070  step   1242360  eps 0.475  reward(100)   33.830  2436s  | td 1.5770  acc 0.0155  mi 0.9759  coh 0.2392
+it   1080  step   1253960  eps 0.472  reward(100)   37.670  2458s  | td 1.5245  acc 0.0187  mi 0.9884  coh 0.1951
+it   1090  step   1265560  eps 0.469  reward(100)   39.390  2480s  | td 1.7951  acc 0.0164  mi 0.9878  coh 0.2762
+it   1100  step   1277160  eps 0.466  reward(100)   37.900  2502s  | td 1.6683  acc 0.0165  mi 0.9812  coh 0.2855
+it   1110  step   1288760  eps 0.462  reward(100)   40.740  2524s  | td 1.6386  acc 0.0171  mi 0.9765  coh 0.2976
+it   1120  step   1300360  eps 0.459  reward(100)   37.890  2546s  | td 1.6161  acc 0.0234  mi 0.9857  coh 0.2069
+it   1130  step   1311960  eps 0.456  reward(100)   40.720  2572s  | td 1.8631  acc 0.0257  mi 0.9584  coh 0.1639
+[checkpoint] step 1300360  Val M1 60.255  best 60.255 @ 1300360
+it   1140  step   1323560  eps 0.453  reward(100)   39.220  2598s  | td 1.6548  acc 0.0196  mi 0.9535  coh 0.2414
+it   1150  step   1335160  eps 0.450  reward(100)   35.070  2624s  | td 1.7044  acc 0.0164  mi 0.9731  coh 0.1662
+it   1160  step   1346760  eps 0.447  reward(100)   35.590  2647s  | td 1.5621  acc 0.0214  mi 0.9544  coh 0.2030
+it   1170  step   1358360  eps 0.443  reward(100)   41.910  2669s  | td 1.6858  acc 0.0237  mi 0.9758  coh 0.2243
+it   1180  step   1369960  eps 0.440  reward(100)   44.370  2691s  | td 1.9531  acc 0.0203  mi 0.9709  coh 0.2117
+it   1190  step   1381560  eps 0.437  reward(100)   40.950  2713s  | td 1.8051  acc 0.0189  mi 0.9678  coh 0.2544
+it   1200  step   1393160  eps 0.434  reward(100)   37.330  2735s  | td 2.0426  acc 0.0174  mi 0.9442  coh 0.1670
+it   1210  step   1404760  eps 0.431  reward(100)   42.040  2759s  | td 1.9382  acc 0.0214  mi 0.9540  coh 0.2236
+it   1220  step   1416360  eps 0.428  reward(100)   44.690  2785s  | td 1.6750  acc 0.0207  mi 0.9600  coh 0.1804
+[checkpoint] step 1400120  Val M1 63.200  best 63.200 @ 1400120
+it   1230  step   1427960  eps 0.425  reward(100)   46.120  2810s  | td 1.5287  acc 0.0218  mi 0.9563  coh 0.1749
+it   1240  step   1439560  eps 0.422  reward(100)   44.140  2832s  | td 1.8211  acc 0.0247  mi 0.9622  coh 0.1723
+it   1250  step   1451160  eps 0.419  reward(100)   50.390  2855s  | td 1.9839  acc 0.0255  mi 0.9348  coh 0.2237
+it   1260  step   1462760  eps 0.417  reward(100)   50.380  2879s  | td 1.9126  acc 0.0236  mi 0.9445  coh 0.2559
+it   1270  step   1474360  eps 0.414  reward(100)   47.580  2902s  | td 1.6246  acc 0.0282  mi 0.9376  coh 0.2166
+it   1280  step   1485960  eps 0.411  reward(100)   52.140  2924s  | td 1.5590  acc 0.0265  mi 0.8962  coh 0.2040
+it   1290  step   1497560  eps 0.408  reward(100)   50.930  2946s  | td 1.6457  acc 0.0292  mi 0.9508  coh 0.2971
+it   1300  step   1509160  eps 0.405  reward(100)   49.460  2970s  | td 1.9150  acc 0.0257  mi 0.9314  coh 0.2126
+[checkpoint] step 1501040  Val M1 55.155  best 63.200 @ 1400120
+it   1310  step   1520760  eps 0.402  reward(100)   50.640  2996s  | td 1.8218  acc 0.0268  mi 0.9358  coh 0.1958
+it   1320  step   1532360  eps 0.400  reward(100)   47.500  3020s  | td 1.6742  acc 0.0206  mi 0.9647  coh 0.2442
+it   1330  step   1543960  eps 0.397  reward(100)   50.790  3043s  | td 1.6924  acc 0.0327  mi 0.9263  coh 0.1831
+it   1340  step   1555560  eps 0.394  reward(100)   49.010  3065s  | td 1.6390  acc 0.0254  mi 0.9501  coh 0.1676
+it   1350  step   1567160  eps 0.391  reward(100)   49.980  3087s  | td 1.6977  acc 0.0288  mi 0.9287  coh 0.2673
+it   1360  step   1578760  eps 0.389  reward(100)   49.820  3111s  | td 1.8964  acc 0.0310  mi 0.9192  coh 0.2874
+it   1370  step   1590360  eps 0.386  reward(100)   48.810  3134s  | td 1.5017  acc 0.0312  mi 0.9619  coh 0.2631
+it   1380  step   1601960  eps 0.383  reward(100)   56.920  3156s  | td 1.6357  acc 0.0267  mi 0.9485  coh 0.2847
+it   1390  step   1613560  eps 0.381  reward(100)   48.960  3182s  | td 1.8050  acc 0.0368  mi 0.9337  coh 0.2726
+[checkpoint] step 1600800  Val M1 66.245  best 66.245 @ 1600800
+it   1400  step   1625160  eps 0.378  reward(100)   48.730  3207s  | td 1.7389  acc 0.0273  mi 0.9424  coh 0.2335
+it   1410  step   1636760  eps 0.375  reward(100)   50.800  3231s  | td 1.3592  acc 0.0278  mi 0.9338  coh 0.2402
+it   1420  step   1648360  eps 0.373  reward(100)   51.660  3253s  | td 1.4513  acc 0.0268  mi 0.9258  coh 0.2902
+it   1430  step   1659960  eps 0.370  reward(100)   55.130  3275s  | td 1.6182  acc 0.0283  mi 0.9181  coh 0.1737
+it   1440  step   1671560  eps 0.368  reward(100)   51.300  3297s  | td 1.6798  acc 0.0304  mi 0.9285  coh 0.2503
+it   1450  step   1683160  eps 0.365  reward(100)   53.000  3319s  | td 1.8353  acc 0.0389  mi 0.9311  coh 0.2824
+it   1460  step   1694760  eps 0.362  reward(100)   55.110  3343s  | td 1.6633  acc 0.0292  mi 0.8970  coh 0.3010
+it   1470  step   1706360  eps 0.360  reward(100)   54.940  3368s  | td 1.7668  acc 0.0344  mi 0.9374  coh 0.2911
+it   1480  step   1717960  eps 0.357  reward(100)   57.760  3394s  | td 1.7254  acc 0.0282  mi 0.9365  coh 0.2496
+[checkpoint] step 1700560  Val M1 64.570  best 66.245 @ 1600800
+it   1490  step   1729560  eps 0.355  reward(100)   58.120  3419s  | td 1.8939  acc 0.0361  mi 0.9021  coh 0.2481
+it   1500  step   1741160  eps 0.353  reward(100)   58.760  3442s  | td 1.4494  acc 0.0313  mi 0.9190  coh 0.3412
+it   1510  step   1752760  eps 0.350  reward(100)   55.110  3464s  | td 1.2768  acc 0.0290  mi 0.9160  coh 0.3016
+it   1520  step   1764360  eps 0.348  reward(100)   56.310  3486s  | td 1.8784  acc 0.0291  mi 0.8930  coh 0.2380
+it   1530  step   1775960  eps 0.345  reward(100)   59.350  3508s  | td 1.9294  acc 0.0355  mi 0.9102  coh 0.2866
+it   1540  step   1787560  eps 0.343  reward(100)   54.710  3531s  | td 1.8509  acc 0.0315  mi 0.8835  coh 0.2032
+it   1550  step   1799160  eps 0.340  reward(100)   54.660  3553s  | td 1.5169  acc 0.0345  mi 0.9055  coh 0.2558
+it   1560  step   1810760  eps 0.338  reward(100)   55.060  3579s  | td 1.5903  acc 0.0296  mi 0.8794  coh 0.2718
+[checkpoint] step 1800320  Val M1 71.685  best 71.685 @ 1800320
+it   1570  step   1822360  eps 0.336  reward(100)   52.020  3607s  | td 2.0914  acc 0.0338  mi 0.8933  coh 0.2906
+it   1580  step   1833960  eps 0.333  reward(100)   51.750  3632s  | td 1.9524  acc 0.0424  mi 0.8791  coh 0.2944
+it   1590  step   1845560  eps 0.331  reward(100)   56.650  3654s  | td 1.7763  acc 0.0399  mi 0.8879  coh 0.2912
+it   1600  step   1857160  eps 0.329  reward(100)   61.180  3676s  | td 1.9033  acc 0.0326  mi 0.8900  coh 0.3194
+it   1610  step   1868760  eps 0.327  reward(100)   61.040  3698s  | td 1.9801  acc 0.0385  mi 0.8848  coh 0.3489
+it   1620  step   1880360  eps 0.324  reward(100)   56.050  3721s  | td 1.9574  acc 0.0345  mi 0.8545  coh 0.2849
+it   1630  step   1891960  eps 0.322  reward(100)   61.790  3743s  | td 2.0871  acc 0.0312  mi 0.9105  coh 0.2805
+it   1640  step   1903560  eps 0.320  reward(100)   56.340  3766s  | td 2.0064  acc 0.0390  mi 0.8486  coh 0.2659
+it   1650  step   1915160  eps 0.318  reward(100)   56.460  3792s  | td 1.8340  acc 0.0393  mi 0.8786  coh 0.2758
+[checkpoint] step 1900080  Val M1 74.465  best 74.465 @ 1900080
+it   1660  step   1926760  eps 0.315  reward(100)   50.130  3818s  | td 2.0661  acc 0.0358  mi 0.8526  coh 0.3826
+it   1670  step   1938360  eps 0.313  reward(100)   56.960  3843s  | td 2.0090  acc 0.0396  mi 0.8534  coh 0.2593
+it   1680  step   1949960  eps 0.311  reward(100)   56.920  3866s  | td 2.2316  acc 0.0333  mi 0.8424  coh 0.3677
+it   1690  step   1961560  eps 0.309  reward(100)   57.570  3888s  | td 1.9657  acc 0.0402  mi 0.8390  coh 0.3506
+it   1700  step   1973160  eps 0.307  reward(100)   56.750  3911s  | td 2.1700  acc 0.0374  mi 0.8707  coh 0.3546
+it   1710  step   1984760  eps 0.305  reward(100)   53.280  3933s  | td 1.8485  acc 0.0369  mi 0.8121  coh 0.2826
+it   1720  step   1996360  eps 0.303  reward(100)   60.650  3955s  | td 1.7953  acc 0.0335  mi 0.8605  coh 0.3218
+it   1730  step   2007960  eps 0.300  reward(100)   60.090  3979s  | td 2.0015  acc 0.0398  mi 0.8091  coh 0.4202
+[checkpoint] step 2001000  Val M1 72.455  best 74.465 @ 1900080
+it   1740  step   2019560  eps 0.298  reward(100)   59.440  4005s  | td 2.1094  acc 0.0332  mi 0.8205  coh 0.3268
+it   1750  step   2031160  eps 0.296  reward(100)   58.720  4030s  | td 2.3002  acc 0.0435  mi 0.8077  coh 0.3310
+it   1760  step   2042760  eps 0.294  reward(100)   60.340  4053s  | td 1.9636  acc 0.0494  mi 0.8069  coh 0.4257
+it   1770  step   2054360  eps 0.292  reward(100)   61.680  4077s  | td 1.7900  acc 0.0494  mi 0.8216  coh 0.4172
+it   1780  step   2065960  eps 0.290  reward(100)   56.650  4100s  | td 2.0197  acc 0.0432  mi 0.7695  coh 0.5002
+it   1790  step   2077560  eps 0.288  reward(100)   55.230  4123s  | td 2.3936  acc 0.0467  mi 0.8169  coh 0.4634
+it   1800  step   2089160  eps 0.286  reward(100)   52.120  4145s  | td 1.7665  acc 0.0427  mi 0.7963  coh 0.4658
+it   1810  step   2100760  eps 0.284  reward(100)   54.220  4167s  | td 1.8582  acc 0.0417  mi 0.7528  coh 0.3524
+it   1820  step   2112360  eps 0.282  reward(100)   57.840  4192s  | td 1.5639  acc 0.0424  mi 0.7670  coh 0.2890
+[checkpoint] step 2100760  Val M1 67.690  best 74.465 @ 1900080
+it   1830  step   2123960  eps 0.280  reward(100)   53.850  4218s  | td 1.5473  acc 0.0389  mi 0.7380  coh 0.4622
+it   1840  step   2135560  eps 0.278  reward(100)   56.620  4242s  | td 1.7224  acc 0.0437  mi 0.7939  coh 0.3264
+it   1850  step   2147160  eps 0.276  reward(100)   59.660  4265s  | td 1.3577  acc 0.0407  mi 0.7328  coh 0.3814
+it   1860  step   2158760  eps 0.274  reward(100)   57.500  4287s  | td 1.4643  acc 0.0419  mi 0.7177  coh 0.4794
+it   1870  step   2170360  eps 0.273  reward(100)   67.740  4310s  | td 1.9762  acc 0.0522  mi 0.7183  coh 0.4515
+it   1880  step   2181960  eps 0.271  reward(100)   63.270  4334s  | td 1.5742  acc 0.0472  mi 0.7355  coh 0.3584
+it   1890  step   2193560  eps 0.269  reward(100)   58.690  4356s  | td 1.8235  acc 0.0423  mi 0.6948  coh 0.4143
+it   1900  step   2205160  eps 0.267  reward(100)   63.540  4379s  | td 1.8239  acc 0.0389  mi 0.7147  coh 0.3426
+it   1910  step   2216760  eps 0.265  reward(100)   61.430  4405s  | td 1.7333  acc 0.0433  mi 0.7812  coh 0.4114
+[checkpoint] step 2200520  Val M1 73.215  best 74.465 @ 1900080
+it   1920  step   2228360  eps 0.263  reward(100)   63.420  4431s  | td 1.9783  acc 0.0478  mi 0.6952  coh 0.5070
+it   1930  step   2239960  eps 0.261  reward(100)   63.600  4454s  | td 1.8449  acc 0.0403  mi 0.7163  coh 0.3754
+it   1940  step   2251560  eps 0.260  reward(100)   59.590  4476s  | td 2.1019  acc 0.0507  mi 0.7158  coh 0.4289
+it   1950  step   2263160  eps 0.258  reward(100)   65.010  4499s  | td 1.8113  acc 0.0373  mi 0.6843  coh 0.4502
+it   1960  step   2274760  eps 0.256  reward(100)   66.680  4521s  | td 2.0923  acc 0.0467  mi 0.7113  coh 0.4197
+it   1970  step   2286360  eps 0.254  reward(100)   64.450  4544s  | td 2.1841  acc 0.0521  mi 0.6895  coh 0.4045
+it   1980  step   2297960  eps 0.253  reward(100)   64.280  4568s  | td 1.9146  acc 0.0393  mi 0.6260  coh 0.4343
+it   1990  step   2309560  eps 0.251  reward(100)   60.680  4593s  | td 2.3047  acc 0.0434  mi 0.6792  coh 0.4076
+[checkpoint] step 2300280  Val M1 70.620  best 74.465 @ 1900080
+it   2000  step   2321160  eps 0.249  reward(100)   62.330  4619s  | td 1.8788  acc 0.0444  mi 0.6757  coh 0.5110
+it   2010  step   2332760  eps 0.247  reward(100)   56.650  4643s  | td 1.8068  acc 0.0538  mi 0.6622  coh 0.5336
+it   2020  step   2344360  eps 0.246  reward(100)   57.170  4666s  | td 2.0913  acc 0.0442  mi 0.7050  coh 0.4462
+it   2030  step   2355960  eps 0.244  reward(100)   61.770  4688s  | td 2.2582  acc 0.0376  mi 0.6550  coh 0.4575
+it   2040  step   2367560  eps 0.242  reward(100)   65.840  4711s  | td 1.6349  acc 0.0442  mi 0.6475  coh 0.4596
+it   2050  step   2379160  eps 0.241  reward(100)   62.700  4733s  | td 1.7463  acc 0.0425  mi 0.6466  coh 0.4793
+it   2060  step   2390760  eps 0.239  reward(100)   65.780  4755s  | td 1.6530  acc 0.0448  mi 0.6900  coh 0.5742
+it   2070  step   2402360  eps 0.237  reward(100)   62.070  4778s  | td 2.0297  acc 0.0452  mi 0.6004  coh 0.4021
+it   2080  step   2413960  eps 0.236  reward(100)   57.550  4805s  | td 1.8806  acc 0.0484  mi 0.6668  coh 0.4188
+[checkpoint] step 2400040  Val M1 74.275  best 74.465 @ 1900080
+it   2090  step   2425560  eps 0.234  reward(100)   57.890  4832s  | td 2.2872  acc 0.0396  mi 0.6407  coh 0.4720
+it   2100  step   2437160  eps 0.232  reward(100)   64.950  4856s  | td 1.9210  acc 0.0471  mi 0.6543  coh 0.5010
+it   2110  step   2448760  eps 0.231  reward(100)   68.070  4878s  | td 1.9726  acc 0.0444  mi 0.6201  coh 0.4016
+it   2120  step   2460360  eps 0.229  reward(100)   66.250  4900s  | td 1.9905  acc 0.0389  mi 0.6651  coh 0.5443
+it   2130  step   2471960  eps 0.228  reward(100)   68.960  4923s  | td 1.9262  acc 0.0481  mi 0.6195  coh 0.5690
+it   2140  step   2483560  eps 0.226  reward(100)   64.000  4945s  | td 2.3227  acc 0.0404  mi 0.6160  coh 0.5196
+it   2150  step   2495160  eps 0.224  reward(100)   60.740  4968s  | td 1.6187  acc 0.0351  mi 0.6117  coh 0.4570
+it   2160  step   2506760  eps 0.223  reward(100)   70.550  4991s  | td 2.1879  acc 0.0454  mi 0.6338  coh 0.4779
+it   2170  step   2518360  eps 0.221  reward(100)   66.670  5017s  | td 1.8769  acc 0.0464  mi 0.6856  coh 0.5369
+[checkpoint] step 2500960  Val M1 79.290  best 79.290 @ 2500960
+it   2180  step   2529960  eps 0.220  reward(100)   68.740  5044s  | td 1.8257  acc 0.0432  mi 0.6205  coh 0.5069
+it   2190  step   2541560  eps 0.218  reward(100)   70.670  5069s  | td 1.9629  acc 0.0418  mi 0.5964  coh 0.5438
+it   2200  step   2553160  eps 0.217  reward(100)   67.520  5092s  | td 1.8843  acc 0.0409  mi 0.5875  coh 0.4239
+it   2210  step   2564760  eps 0.215  reward(100)   64.440  5114s  | td 1.9513  acc 0.0387  mi 0.6427  coh 0.5023
+it   2220  step   2576360  eps 0.214  reward(100)   61.650  5137s  | td 1.8955  acc 0.0396  mi 0.5778  coh 0.4418
+it   2230  step   2587960  eps 0.212  reward(100)   61.370  5159s  | td 2.1082  acc 0.0363  mi 0.6232  coh 0.5329
+it   2240  step   2599560  eps 0.211  reward(100)   66.450  5181s  | td 1.8883  acc 0.0354  mi 0.6293  coh 0.4227
+it   2250  step   2611160  eps 0.209  reward(100)   67.910  5206s  | td 2.0566  acc 0.0360  mi 0.6257  coh 0.5273
+[checkpoint] step 2600720  Val M1 74.050  best 79.290 @ 2500960
+it   2260  step   2622760  eps 0.208  reward(100)   62.630  5232s  | td 1.9528  acc 0.0330  mi 0.6032  coh 0.5373
+it   2270  step   2634360  eps 0.206  reward(100)   67.510  5256s  | td 1.8784  acc 0.0398  mi 0.5797  coh 0.6058
+it   2280  step   2645960  eps 0.205  reward(100)   71.600  5280s  | td 1.8924  acc 0.0433  mi 0.6554  coh 0.5683
+it   2290  step   2657560  eps 0.204  reward(100)   70.370  5304s  | td 2.3318  acc 0.0394  mi 0.6539  coh 0.5588
+it   2300  step   2669160  eps 0.202  reward(100)   68.270  5327s  | td 1.9346  acc 0.0340  mi 0.5910  coh 0.4729
+it   2310  step   2680760  eps 0.201  reward(100)   67.780  5349s  | td 1.9792  acc 0.0368  mi 0.5894  coh 0.5913
+it   2320  step   2692360  eps 0.199  reward(100)   68.630  5372s  | td 2.0495  acc 0.0391  mi 0.6166  coh 0.5052
+it   2330  step   2703960  eps 0.198  reward(100)   68.040  5394s  | td 2.0711  acc 0.0333  mi 0.6294  coh 0.4049
+it   2340  step   2715560  eps 0.197  reward(100)   66.850  5420s  | td 2.0386  acc 0.0413  mi 0.5865  coh 0.5748
+[checkpoint] step 2700480  Val M1 76.930  best 79.290 @ 2500960
+it   2350  step   2727160  eps 0.195  reward(100)   68.840  5445s  | td 2.1331  acc 0.0402  mi 0.6271  coh 0.4658
+it   2360  step   2738760  eps 0.194  reward(100)   68.020  5469s  | td 2.1856  acc 0.0368  mi 0.6022  coh 0.5630
+it   2370  step   2750360  eps 0.193  reward(100)   67.030  5491s  | td 2.2694  acc 0.0440  mi 0.6729  coh 0.5605
+it   2380  step   2761960  eps 0.191  reward(100)   65.710  5514s  | td 1.7357  acc 0.0390  mi 0.6247  coh 0.5240
+it   2390  step   2773560  eps 0.190  reward(100)   66.120  5538s  | td 2.3788  acc 0.0435  mi 0.6552  coh 0.5199
+it   2400  step   2785160  eps 0.189  reward(100)   67.020  5562s  | td 2.0600  acc 0.0434  mi 0.6436  coh 0.6284
+it   2410  step   2796760  eps 0.187  reward(100)   63.290  5584s  | td 2.0192  acc 0.0492  mi 0.6805  coh 0.5896
+it   2420  step   2808360  eps 0.186  reward(100)   63.540  5608s  | td 1.9528  acc 0.0490  mi 0.6610  coh 0.6627
+[checkpoint] step 2800240  Val M1 78.050  best 79.290 @ 2500960
+it   2430  step   2819960  eps 0.185  reward(100)   71.490  5634s  | td 2.0475  acc 0.0463  mi 0.6609  coh 0.5373
+it   2440  step   2831560  eps 0.183  reward(100)   69.570  5658s  | td 2.0765  acc 0.0390  mi 0.5910  coh 0.5538
+it   2450  step   2843160  eps 0.182  reward(100)   63.490  5682s  | td 1.9543  acc 0.0441  mi 0.6545  coh 0.6119
+it   2460  step   2854760  eps 0.181  reward(100)   60.540  5704s  | td 1.9166  acc 0.0437  mi 0.6154  coh 0.4829
+it   2470  step   2866360  eps 0.180  reward(100)   66.140  5727s  | td 1.9561  acc 0.0428  mi 0.6278  coh 0.5852
+it   2480  step   2877960  eps 0.178  reward(100)   69.720  5749s  | td 1.9641  acc 0.0422  mi 0.6249  coh 0.4974
+it   2490  step   2889560  eps 0.177  reward(100)   70.790  5773s  | td 1.9231  acc 0.0363  mi 0.6604  coh 0.5055
+it   2500  step   2901160  eps 0.176  reward(100)   68.230  5797s  | td 1.7393  acc 0.0475  mi 0.6083  coh 0.5075
+it   2510  step   2912760  eps 0.175  reward(100)   67.060  5823s  | td 1.9828  acc 0.0412  mi 0.6431  coh 0.5825
+[checkpoint] step 2900000  Val M1 74.240  best 79.290 @ 2500960
+it   2520  step   2924360  eps 0.174  reward(100)   70.560  5849s  | td 2.1050  acc 0.0428  mi 0.6160  coh 0.5599
+it   2530  step   2935960  eps 0.172  reward(100)   70.930  5874s  | td 1.8543  acc 0.0428  mi 0.6857  coh 0.6961
+it   2540  step   2947560  eps 0.171  reward(100)   73.210  5897s  | td 2.4794  acc 0.0494  mi 0.6587  coh 0.7101
+it   2550  step   2959160  eps 0.170  reward(100)   74.310  5920s  | td 2.0170  acc 0.0420  mi 0.6347  coh 0.5896
+it   2560  step   2970760  eps 0.169  reward(100)   72.480  5942s  | td 1.7050  acc 0.0380  mi 0.6536  coh 0.4931
+it   2570  step   2982360  eps 0.168  reward(100)   73.160  5965s  | td 1.5804  acc 0.0452  mi 0.5792  coh 0.5156
+it   2580  step   2993960  eps 0.166  reward(100)   70.320  5988s  | td 1.8862  acc 0.0422  mi 0.5451  coh 0.6351
+it   2590  step   3005560  eps 0.165  reward(100)   74.120  6013s  | td 1.9865  acc 0.0441  mi 0.5921  coh 0.5828
+it   2600  step   3017160  eps 0.164  reward(100)   69.160  6041s  | td 1.6886  acc 0.0363  mi 0.6257  coh 0.6635
+[checkpoint] step 3000920  Val M1 82.860  best 82.860 @ 3000920
+it   2610  step   3028760  eps 0.163  reward(100)   76.500  6065s  | td 2.1204  acc 0.0438  mi 0.6228  coh 0.6081
+it   2620  step   3040360  eps 0.162  reward(100)   74.810  6089s  | td 2.0449  acc 0.0487  mi 0.5988  coh 0.6787
+it   2630  step   3051960  eps 0.161  reward(100)   71.630  6112s  | td 1.9057  acc 0.0474  mi 0.6650  coh 0.6201
+it   2640  step   3063560  eps 0.160  reward(100)   65.640  6135s  | td 1.8827  acc 0.0422  mi 0.5896  coh 0.4642
+it   2650  step   3075160  eps 0.159  reward(100)   69.840  6157s  | td 1.7039  acc 0.0435  mi 0.6539  coh 0.7051
+it   2660  step   3086760  eps 0.157  reward(100)   67.630  6180s  | td 2.3424  acc 0.0614  mi 0.6732  coh 0.6937
+it   2670  step   3098360  eps 0.156  reward(100)   66.110  6203s  | td 1.9771  acc 0.0439  mi 0.6317  coh 0.6123
+it   2680  step   3109960  eps 0.155  reward(100)   72.140  6228s  | td 2.3634  acc 0.0474  mi 0.6180  coh 0.7227
+[checkpoint] step 3100680  Val M1 81.580  best 82.860 @ 3000920
+it   2690  step   3121560  eps 0.154  reward(100)   75.470  6256s  | td 2.4351  acc 0.0493  mi 0.6365  coh 0.6052
+it   2700  step   3133160  eps 0.153  reward(100)   69.730  6284s  | td 2.1625  acc 0.0522  mi 0.6187  coh 0.6319
+it   2710  step   3144760  eps 0.152  reward(100)   63.650  6308s  | td 2.1563  acc 0.0449  mi 0.5966  coh 0.5954
+it   2720  step   3156360  eps 0.151  reward(100)   72.960  6331s  | td 2.3060  acc 0.0470  mi 0.6116  coh 0.5581
+it   2730  step   3167960  eps 0.150  reward(100)   71.000  6356s  | td 2.0750  acc 0.0403  mi 0.5751  coh 0.5604
+it   2740  step   3179560  eps 0.149  reward(100)   70.030  6380s  | td 2.2611  acc 0.0478  mi 0.5786  coh 0.7609
+it   2750  step   3191160  eps 0.148  reward(100)   71.600  6404s  | td 2.8149  acc 0.0517  mi 0.6315  coh 0.7240
+it   2760  step   3202760  eps 0.147  reward(100)   72.070  6427s  | td 1.9380  acc 0.0478  mi 0.6000  coh 0.6324
+it   2770  step   3214360  eps 0.146  reward(100)   79.190  6453s  | td 2.2815  acc 0.0471  mi 0.6572  coh 0.7886
+[checkpoint] step 3200440  Val M1 84.355  best 84.355 @ 3200440
+it   2780  step   3225960  eps 0.145  reward(100)   74.770  6479s  | td 2.0658  acc 0.0454  mi 0.6033  coh 0.6633
+it   2790  step   3237560  eps 0.144  reward(100)   75.120  6504s  | td 1.9714  acc 0.0492  mi 0.5547  coh 0.7339
+it   2800  step   3249160  eps 0.143  reward(100)   74.590  6530s  | td 2.1389  acc 0.0434  mi 0.6422  coh 0.8561
+it   2810  step   3260760  eps 0.142  reward(100)   74.960  6554s  | td 2.2845  acc 0.0474  mi 0.6099  coh 0.6784
+it   2820  step   3272360  eps 0.141  reward(100)   74.610  6576s  | td 2.0321  acc 0.0472  mi 0.5791  coh 0.6998
+it   2830  step   3283960  eps 0.140  reward(100)   76.550  6599s  | td 2.0226  acc 0.0476  mi 0.6000  coh 0.6893
+it   2840  step   3295560  eps 0.139  reward(100)   81.950  6622s  | td 2.3499  acc 0.0424  mi 0.5548  coh 0.6821
+it   2850  step   3307160  eps 0.138  reward(100)   79.970  6647s  | td 2.0301  acc 0.0433  mi 0.5343  coh 0.6463
+[checkpoint] step 3300200  Val M1 86.345  best 86.345 @ 3300200
+it   2860  step   3318760  eps 0.137  reward(100)   76.790  6673s  | td 2.2958  acc 0.0445  mi 0.6321  coh 0.6837
+it   2870  step   3330360  eps 0.136  reward(100)   72.070  6698s  | td 2.2512  acc 0.0483  mi 0.5877  coh 0.7276
+it   2880  step   3341960  eps 0.135  reward(100)   70.720  6723s  | td 2.2219  acc 0.0513  mi 0.6478  coh 0.6476
+it   2890  step   3353560  eps 0.134  reward(100)   68.880  6746s  | td 1.8017  acc 0.0428  mi 0.5516  coh 0.5578
+it   2900  step   3365160  eps 0.133  reward(100)   73.530  6770s  | td 2.1137  acc 0.0478  mi 0.5944  coh 0.5128
+it   2910  step   3376760  eps 0.132  reward(100)   76.200  6794s  | td 2.4499  acc 0.0413  mi 0.5907  coh 0.6375
+it   2920  step   3388360  eps 0.131  reward(100)   73.390  6818s  | td 2.0883  acc 0.0384  mi 0.5243  coh 0.5207
+it   2930  step   3399960  eps 0.130  reward(100)   72.750  6840s  | td 2.3205  acc 0.0443  mi 0.5668  coh 0.6276
+it   2940  step   3411560  eps 0.130  reward(100)   74.110  6865s  | td 2.4916  acc 0.0373  mi 0.5124  coh 0.5310
+[checkpoint] step 3401120  Val M1 88.720  best 88.720 @ 3401120
+it   2950  step   3423160  eps 0.129  reward(100)   74.350  6891s  | td 2.5762  acc 0.0517  mi 0.6138  coh 0.7985
+it   2960  step   3434760  eps 0.128  reward(100)   72.150  6916s  | td 2.5511  acc 0.0457  mi 0.5469  coh 0.6081
+it   2970  step   3446360  eps 0.127  reward(100)   71.340  6940s  | td 2.3887  acc 0.0477  mi 0.5526  coh 0.6646
+it   2980  step   3457960  eps 0.126  reward(100)   76.200  6962s  | td 2.0943  acc 0.0500  mi 0.5725  coh 0.7729
+it   2990  step   3469560  eps 0.125  reward(100)   69.960  6985s  | td 2.4568  acc 0.0455  mi 0.5936  coh 0.7455
+it   3000  step   3481160  eps 0.124  reward(100)   72.320  7009s  | td 2.3433  acc 0.0457  mi 0.5724  coh 0.6871
+it   3010  step   3492760  eps 0.123  reward(100)   71.040  7034s  | td 2.2680  acc 0.0552  mi 0.5723  coh 0.7098
+it   3020  step   3504360  eps 0.123  reward(100)   81.600  7057s  | td 2.4457  acc 0.0519  mi 0.5920  coh 0.7470
+it   3030  step   3515960  eps 0.122  reward(100)   83.720  7083s  | td 2.1788  acc 0.0488  mi 0.5016  coh 0.7103
+[checkpoint] step 3500880  Val M1 85.310  best 88.720 @ 3401120
+it   3040  step   3527560  eps 0.121  reward(100)   75.500  7107s  | td 2.4654  acc 0.0442  mi 0.5084  coh 0.6392
+it   3050  step   3539160  eps 0.120  reward(100)   80.380  7132s  | td 2.1837  acc 0.0368  mi 0.5425  coh 0.5021
+it   3060  step   3550760  eps 0.119  reward(100)   73.020  7156s  | td 2.1579  acc 0.0446  mi 0.5226  coh 0.6154
+it   3070  step   3562360  eps 0.118  reward(100)   78.940  7179s  | td 2.6898  acc 0.0460  mi 0.5354  coh 0.5641
+it   3080  step   3573960  eps 0.118  reward(100)   80.270  7202s  | td 2.1453  acc 0.0450  mi 0.5057  coh 0.6096
+it   3090  step   3585560  eps 0.117  reward(100)   82.740  7225s  | td 1.9581  acc 0.0497  mi 0.4983  coh 0.5342
+it   3100  step   3597160  eps 0.116  reward(100)   82.730  7249s  | td 2.1507  acc 0.0392  mi 0.4641  coh 0.4778
+it   3110  step   3608760  eps 0.115  reward(100)   87.480  7275s  | td 2.5187  acc 0.0510  mi 0.5360  coh 0.6539
+[checkpoint] step 3600640  Val M1 91.615  best 91.615 @ 3600640
+it   3120  step   3620360  eps 0.114  reward(100)   80.340  7300s  | td 2.3087  acc 0.0438  mi 0.5053  coh 0.6379
+it   3130  step   3631960  eps 0.114  reward(100)   73.770  7325s  | td 2.1795  acc 0.0540  mi 0.5420  coh 0.7303
+it   3140  step   3643560  eps 0.113  reward(100)   79.680  7349s  | td 2.4638  acc 0.0482  mi 0.5514  coh 0.6997
+it   3150  step   3655160  eps 0.112  reward(100)   79.980  7371s  | td 2.5687  acc 0.0496  mi 0.5114  coh 0.4901
+it   3160  step   3666760  eps 0.111  reward(100)   79.380  7393s  | td 2.5820  acc 0.0466  mi 0.5032  coh 0.6849
+it   3170  step   3678360  eps 0.110  reward(100)   77.650  7415s  | td 2.0142  acc 0.0449  mi 0.5229  coh 0.5368
+it   3180  step   3689960  eps 0.110  reward(100)   69.860  7438s  | td 2.5051  acc 0.0381  mi 0.4632  coh 0.5912
+it   3190  step   3701560  eps 0.109  reward(100)   76.310  7461s  | td 2.3013  acc 0.0499  mi 0.5146  coh 0.6246
+it   3200  step   3713160  eps 0.108  reward(100)   78.520  7487s  | td 2.0139  acc 0.0442  mi 0.4461  coh 0.6200
+[checkpoint] step 3700400  Val M1 85.350  best 91.615 @ 3600640
+it   3210  step   3724760  eps 0.107  reward(100)   76.720  7514s  | td 1.8668  acc 0.0417  mi 0.5352  coh 0.7546
+it   3220  step   3736360  eps 0.107  reward(100)   76.440  7538s  | td 1.9617  acc 0.0492  mi 0.4876  coh 0.7096
+it   3230  step   3747960  eps 0.106  reward(100)   77.330  7562s  | td 2.1298  acc 0.0445  mi 0.4968  coh 0.7523
+it   3240  step   3759560  eps 0.105  reward(100)   73.540  7585s  | td 1.8955  acc 0.0552  mi 0.4760  coh 0.7049
+it   3250  step   3771160  eps 0.104  reward(100)   75.430  7607s  | td 2.0988  acc 0.0407  mi 0.5296  coh 0.7834
+it   3260  step   3782760  eps 0.104  reward(100)   74.850  7630s  | td 2.0008  acc 0.0526  mi 0.4772  coh 0.7147
+it   3270  step   3794360  eps 0.103  reward(100)   69.370  7653s  | td 2.1628  acc 0.0493  mi 0.4554  coh 0.5644
+it   3280  step   3805960  eps 0.102  reward(100)   73.660  7677s  | td 2.1117  acc 0.0522  mi 0.5014  coh 0.7565
+it   3290  step   3817560  eps 0.102  reward(100)   79.760  7703s  | td 1.8888  acc 0.0495  mi 0.4865  coh 0.7686
+[checkpoint] step 3800160  Val M1 80.580  best 91.615 @ 3600640
+it   3300  step   3829160  eps 0.101  reward(100)   85.190  7728s  | td 2.4991  acc 0.0500  mi 0.4802  coh 0.7557
+it   3310  step   3840760  eps 0.100  reward(100)   77.830  7755s  | td 2.3880  acc 0.0529  mi 0.4913  coh 0.7083
+it   3320  step   3852360  eps 0.099  reward(100)   74.560  7779s  | td 2.1743  acc 0.0541  mi 0.4752  coh 0.6845
+it   3330  step   3863960  eps 0.099  reward(100)   75.550  7802s  | td 2.0576  acc 0.0487  mi 0.4557  coh 0.7770
+it   3340  step   3875560  eps 0.098  reward(100)   74.150  7824s  | td 2.0401  acc 0.0510  mi 0.4655  coh 0.6049
+it   3350  step   3887160  eps 0.097  reward(100)   76.180  7847s  | td 2.1688  acc 0.0528  mi 0.4469  coh 0.7598
+it   3360  step   3898760  eps 0.097  reward(100)   71.950  7870s  | td 1.8357  acc 0.0559  mi 0.4838  coh 0.7056
+it   3370  step   3910360  eps 0.096  reward(100)   70.830  7895s  | td 2.2870  acc 0.0567  mi 0.4934  coh 0.8130
+[checkpoint] step 3901080  Val M1 77.775  best 91.615 @ 3600640
+it   3380  step   3921960  eps 0.095  reward(100)   80.270  7923s  | td 2.1673  acc 0.0506  mi 0.4907  coh 0.6433
+it   3390  step   3933560  eps 0.095  reward(100)   82.440  7947s  | td 2.0961  acc 0.0470  mi 0.4735  coh 0.7031
+it   3400  step   3945160  eps 0.094  reward(100)   81.500  7972s  | td 2.5376  acc 0.0457  mi 0.4720  coh 0.7185
+it   3410  step   3956760  eps 0.093  reward(100)   83.410  7997s  | td 2.1342  acc 0.0471  mi 0.4395  coh 0.6504
+it   3420  step   3968360  eps 0.093  reward(100)   82.000  8021s  | td 1.9304  acc 0.0502  mi 0.4819  coh 0.6897
+it   3430  step   3979960  eps 0.092  reward(100)   80.990  8045s  | td 1.7534  acc 0.0472  mi 0.5024  coh 0.5393
+it   3440  step   3991560  eps 0.092  reward(100)   86.290  8068s  | td 2.0815  acc 0.0441  mi 0.4190  coh 0.6091
+it   3450  step   4003160  eps 0.091  reward(100)   78.380  8091s  | td 1.8253  acc 0.0477  mi 0.4922  coh 0.7402
+it   3460  step   4014760  eps 0.090  reward(100)   73.760  8118s  | td 2.1015  acc 0.0468  mi 0.4702  coh 0.6375
+[checkpoint] step 4000840  Val M1 85.540  best 91.615 @ 3600640
+it   3470  step   4026360  eps 0.090  reward(100)   78.840  8143s  | td 1.7791  acc 0.0456  mi 0.4849  coh 0.8401
+it   3480  step   4037960  eps 0.089  reward(100)   83.560  8166s  | td 2.5828  acc 0.0481  mi 0.4649  coh 0.7102
+it   3490  step   4049560  eps 0.088  reward(100)   81.930  8190s  | td 2.3109  acc 0.0541  mi 0.5161  coh 0.7969
+it   3500  step   4061160  eps 0.088  reward(100)   78.510  8213s  | td 2.2881  acc 0.0433  mi 0.4844  coh 0.7210
+it   3510  step   4072760  eps 0.087  reward(100)   79.590  8238s  | td 2.4212  acc 0.0434  mi 0.4437  coh 0.6336
+it   3520  step   4084360  eps 0.087  reward(100)   77.240  8262s  | td 2.3521  acc 0.0451  mi 0.4380  coh 0.6304
+it   3530  step   4095960  eps 0.086  reward(100)   82.320  8285s  | td 2.6885  acc 0.0554  mi 0.4747  coh 0.8404
+it   3540  step   4107560  eps 0.085  reward(100)   86.170  8309s  | td 2.4273  acc 0.0498  mi 0.4661  coh 0.7279
+[checkpoint] step 4100600  Val M1 88.760  best 91.615 @ 3600640
+it   3550  step   4119160  eps 0.085  reward(100)   81.220  8335s  | td 2.1275  acc 0.0451  mi 0.4179  coh 0.6416
+it   3560  step   4130760  eps 0.084  reward(100)   90.310  8359s  | td 2.1549  acc 0.0424  mi 0.4009  coh 0.5468
+it   3570  step   4142360  eps 0.084  reward(100)   74.820  8383s  | td 2.4527  acc 0.0435  mi 0.4595  coh 0.7455
+it   3580  step   4153960  eps 0.083  reward(100)   73.920  8406s  | td 2.6958  acc 0.0383  mi 0.4261  coh 0.5968
+it   3590  step   4165560  eps 0.082  reward(100)   85.480  8429s  | td 2.5859  acc 0.0470  mi 0.4368  coh 0.6960
+it   3600  step   4177160  eps 0.082  reward(100)   80.170  8452s  | td 2.4250  acc 0.0479  mi 0.4641  coh 0.6399
+it   3610  step   4188760  eps 0.081  reward(100)   80.090  8476s  | td 2.2219  acc 0.0467  mi 0.4338  coh 0.5920
+it   3620  step   4200360  eps 0.081  reward(100)   84.060  8500s  | td 2.4243  acc 0.0416  mi 0.4622  coh 0.7974
+it   3630  step   4211960  eps 0.080  reward(100)   80.090  8525s  | td 2.0013  acc 0.0420  mi 0.4216  coh 0.5459
+[checkpoint] step 4200360  Val M1 82.665  best 91.615 @ 3600640
+it   3640  step   4223560  eps 0.080  reward(100)   86.020  8551s  | td 2.4719  acc 0.0435  mi 0.4519  coh 0.6258
+it   3650  step   4235160  eps 0.079  reward(100)   80.990  8574s  | td 2.1631  acc 0.0457  mi 0.4316  coh 0.5938
+it   3660  step   4246760  eps 0.079  reward(100)   84.350  8599s  | td 2.5508  acc 0.0473  mi 0.4390  coh 0.6753
+it   3670  step   4258360  eps 0.078  reward(100)   86.410  8622s  | td 2.4354  acc 0.0481  mi 0.4404  coh 0.7295
+it   3680  step   4269960  eps 0.077  reward(100)   75.850  8645s  | td 2.4046  acc 0.0429  mi 0.4289  coh 0.6079
+it   3690  step   4281560  eps 0.077  reward(100)   73.800  8668s  | td 2.2439  acc 0.0491  mi 0.4477  coh 0.6629
+it   3700  step   4293160  eps 0.076  reward(100)   82.810  8691s  | td 2.4428  acc 0.0474  mi 0.4581  coh 0.8078
+it   3710  step   4304760  eps 0.076  reward(100)   82.100  8717s  | td 2.4781  acc 0.0422  mi 0.4596  coh 0.7834
+it   3720  step   4316360  eps 0.075  reward(100)   79.520  8744s  | td 2.2570  acc 0.0523  mi 0.4630  coh 0.6591
+[checkpoint] step 4300120  Val M1 92.395  best 92.395 @ 4300120
+it   3730  step   4327960  eps 0.075  reward(100)   77.480  8769s  | td 2.5315  acc 0.0478  mi 0.4609  coh 0.7728
+it   3740  step   4339560  eps 0.074  reward(100)   80.100  8792s  | td 2.4685  acc 0.0490  mi 0.4219  coh 0.5286
+it   3750  step   4351160  eps 0.074  reward(100)   87.140  8817s  | td 2.3756  acc 0.0559  mi 0.4788  coh 0.7123
+it   3760  step   4362760  eps 0.073  reward(100)   84.620  8840s  | td 2.0033  acc 0.0514  mi 0.4668  coh 0.6404
+it   3770  step   4374360  eps 0.073  reward(100)   82.810  8863s  | td 2.4220  acc 0.0437  mi 0.4260  coh 0.6123
+it   3780  step   4385960  eps 0.072  reward(100)   87.130  8887s  | td 2.3971  acc 0.0488  mi 0.4254  coh 0.7241
+it   3790  step   4397560  eps 0.072  reward(100)   95.070  8909s  | td 2.3268  acc 0.0428  mi 0.4127  coh 0.5100
+it   3800  step   4409160  eps 0.071  reward(100)   85.290  8933s  | td 2.2477  acc 0.0587  mi 0.4327  coh 0.7385
+[checkpoint] step 4401040  Val M1 93.140  best 93.140 @ 4401040
+it   3810  step   4420760  eps 0.071  reward(100)   81.660  8960s  | td 2.3125  acc 0.0546  mi 0.4466  coh 0.7450
+it   3820  step   4432360  eps 0.070  reward(100)   79.070  8986s  | td 2.2181  acc 0.0473  mi 0.4312  coh 0.7245
+it   3830  step   4443960  eps 0.070  reward(100)   87.640  9010s  | td 2.2598  acc 0.0479  mi 0.4481  coh 0.6693
+it   3840  step   4455560  eps 0.069  reward(100)   85.290  9034s  | td 2.6165  acc 0.0492  mi 0.4044  coh 0.5798
+it   3850  step   4467160  eps 0.069  reward(100)   89.010  9057s  | td 2.3042  acc 0.0449  mi 0.4280  coh 0.5020
+it   3860  step   4478760  eps 0.068  reward(100)   80.040  9080s  | td 2.0769  acc 0.0481  mi 0.4461  coh 0.7212
+it   3870  step   4490360  eps 0.068  reward(100)   78.340  9102s  | td 2.3069  acc 0.0486  mi 0.4087  coh 0.6845
+it   3880  step   4501960  eps 0.067  reward(100)   79.820  9125s  | td 2.2645  acc 0.0631  mi 0.4373  coh 0.7869
+it   3890  step   4513560  eps 0.067  reward(100)   79.350  9151s  | td 2.2249  acc 0.0555  mi 0.4649  coh 0.6261
+[checkpoint] step 4500800  Val M1 86.715  best 93.140 @ 4401040
+it   3900  step   4525160  eps 0.066  reward(100)   78.430  9176s  | td 2.5424  acc 0.0462  mi 0.4306  coh 0.5777
+it   3910  step   4536760  eps 0.066  reward(100)   83.700  9199s  | td 2.0139  acc 0.0517  mi 0.5092  coh 0.8184
+it   3920  step   4548360  eps 0.066  reward(100)   81.960  9224s  | td 2.0742  acc 0.0495  mi 0.3984  coh 0.5855
+it   3930  step   4559960  eps 0.065  reward(100)   88.600  9246s  | td 2.1803  acc 0.0609  mi 0.4054  coh 0.6397
+it   3940  step   4571560  eps 0.065  reward(100)   86.660  9268s  | td 2.2079  acc 0.0565  mi 0.4131  coh 0.8540
+it   3950  step   4583160  eps 0.064  reward(100)   84.350  9290s  | td 2.3653  acc 0.0498  mi 0.4415  coh 0.7254
+it   3960  step   4594760  eps 0.064  reward(100)   85.330  9312s  | td 1.9224  acc 0.0502  mi 0.4090  coh 0.7209
+it   3970  step   4606360  eps 0.063  reward(100)   87.760  9334s  | td 2.1106  acc 0.0585  mi 0.4488  coh 0.8369
+[checkpoint] step 4600560  Val M1 87.780  best 93.140 @ 4401040
+it   3980  step   4617960  eps 0.063  reward(100)   83.880  9358s  | td 2.2366  acc 0.0422  mi 0.3757  coh 0.5391
+it   3990  step   4629560  eps 0.062  reward(100)   80.720  9380s  | td 2.2407  acc 0.0415  mi 0.4127  coh 0.7569
+it   4000  step   4641160  eps 0.062  reward(100)   80.360  9403s  | td 2.1498  acc 0.0523  mi 0.3729  coh 0.7331
+it   4010  step   4652760  eps 0.062  reward(100)   83.600  9425s  | td 1.9977  acc 0.0490  mi 0.4378  coh 0.7206
+it   4020  step   4664360  eps 0.061  reward(100)   89.420  9447s  | td 2.1685  acc 0.0567  mi 0.4138  coh 0.7578
+it   4030  step   4675960  eps 0.061  reward(100)   86.240  9469s  | td 2.4699  acc 0.0520  mi 0.3961  coh 0.7492
+it   4040  step   4687560  eps 0.060  reward(100)   94.530  9491s  | td 2.5276  acc 0.0447  mi 0.4005  coh 0.7617
+it   4050  step   4699160  eps 0.060  reward(100)   91.090  9513s  | td 2.2544  acc 0.0560  mi 0.4165  coh 0.7501
+it   4060  step   4710760  eps 0.059  reward(100)   83.840  9536s  | td 2.1735  acc 0.0465  mi 0.3728  coh 0.7918
+[checkpoint] step 4700320  Val M1 95.355  best 95.355 @ 4700320
+it   4070  step   4722360  eps 0.059  reward(100)   91.810  9559s  | td 2.4032  acc 0.0461  mi 0.3905  coh 0.7806
+it   4080  step   4733960  eps 0.059  reward(100)   86.350  9581s  | td 2.6938  acc 0.0459  mi 0.3611  coh 0.6832
+it   4090  step   4745560  eps 0.058  reward(100)   85.900  9604s  | td 2.1256  acc 0.0544  mi 0.3894  coh 0.7100
+it   4100  step   4757160  eps 0.058  reward(100)   89.410  9626s  | td 2.2834  acc 0.0503  mi 0.3895  coh 0.8042
+it   4110  step   4768760  eps 0.057  reward(100)   90.900  9648s  | td 2.3847  acc 0.0583  mi 0.3948  coh 0.8879
+it   4120  step   4780360  eps 0.057  reward(100)   92.600  9669s  | td 2.1566  acc 0.0444  mi 0.3972  coh 0.9484
+it   4130  step   4791960  eps 0.057  reward(100)   84.940  9691s  | td 2.3035  acc 0.0541  mi 0.3769  coh 0.7319
+it   4140  step   4803560  eps 0.056  reward(100)   87.120  9713s  | td 2.5912  acc 0.0513  mi 0.4355  coh 0.8671
+it   4150  step   4815160  eps 0.056  reward(100)   95.270  9736s  | td 2.5924  acc 0.0509  mi 0.3801  coh 0.8227
+[checkpoint] step 4800080  Val M1 94.360  best 95.355 @ 4700320
+it   4160  step   4826760  eps 0.055  reward(100)   86.520  9759s  | td 2.3828  acc 0.0493  mi 0.3615  coh 0.7409
+it   4170  step   4838360  eps 0.055  reward(100)   85.870  9781s  | td 2.5153  acc 0.0481  mi 0.3874  coh 0.6516
+it   4180  step   4849960  eps 0.055  reward(100)   86.360  9804s  | td 2.6878  acc 0.0405  mi 0.3523  coh 0.5551
+it   4190  step   4861560  eps 0.054  reward(100)   86.910  9826s  | td 2.3051  acc 0.0502  mi 0.3885  coh 0.7449
+it   4200  step   4873160  eps 0.054  reward(100)   90.920  9848s  | td 2.3502  acc 0.0495  mi 0.4053  coh 0.7316
+it   4210  step   4884760  eps 0.054  reward(100)   88.100  9870s  | td 2.7335  acc 0.0506  mi 0.4238  coh 0.8616
+it   4220  step   4896360  eps 0.053  reward(100)   89.240  9891s  | td 2.4714  acc 0.0547  mi 0.4410  coh 0.7252
+it   4230  step   4907960  eps 0.053  reward(100)   85.280  9914s  | td 2.1050  acc 0.0432  mi 0.3819  coh 0.7089
+[checkpoint] step 4901000  Val M1 88.335  best 95.355 @ 4700320
+it   4240  step   4919560  eps 0.052  reward(100)   83.660  9937s  | td 2.2729  acc 0.0467  mi 0.4272  coh 0.6273
+it   4250  step   4931160  eps 0.052  reward(100)   82.730  9960s  | td 2.2533  acc 0.0351  mi 0.3745  coh 0.6082
+it   4260  step   4942760  eps 0.052  reward(100)   81.360  9982s  | td 2.4956  acc 0.0442  mi 0.3923  coh 0.6737
+it   4270  step   4954360  eps 0.051  reward(100)   80.290  10004s  | td 2.7248  acc 0.0447  mi 0.3876  coh 0.8058
+it   4280  step   4965960  eps 0.051  reward(100)   81.760  10026s  | td 2.3562  acc 0.0483  mi 0.3959  coh 0.7581
+it   4290  step   4977560  eps 0.051  reward(100)   82.420  10048s  | td 2.3850  acc 0.0427  mi 0.3773  coh 0.6162
+it   4300  step   4989160  eps 0.050  reward(100)   85.480  10070s  | td 2.7935  acc 0.0485  mi 0.3849  coh 0.7150
+it   4310  step   5000760  eps 0.050  reward(100)   85.450  10092s  | td 2.1799  acc 0.0412  mi 0.3933  coh 0.6664
+it   4320  step   5012360  eps 0.050  reward(100)   86.390  10114s  | td 2.5672  acc 0.0490  mi 0.4216  coh 0.6365
+[checkpoint] step 5000760  Val M1 91.795  best 95.355 @ 4700320
+it   4330  step   5023960  eps 0.050  reward(100)   80.020  10138s  | td 2.7195  acc 0.0427  mi 0.3717  coh 0.7168
+it   4340  step   5035560  eps 0.050  reward(100)   78.100  10160s  | td 3.2354  acc 0.0513  mi 0.3879  coh 0.8678
+it   4350  step   5047160  eps 0.050  reward(100)   81.010  10183s  | td 2.2670  acc 0.0456  mi 0.3993  coh 0.7694
+it   4360  step   5058760  eps 0.050  reward(100)   80.750  10205s  | td 2.4055  acc 0.0479  mi 0.3753  coh 0.6608
+it   4370  step   5070360  eps 0.050  reward(100)   83.910  10227s  | td 2.6195  acc 0.0473  mi 0.3473  coh 0.8172
+it   4380  step   5081960  eps 0.050  reward(100)   79.250  10248s  | td 2.7993  acc 0.0486  mi 0.4302  coh 0.8952
+it   4390  step   5093560  eps 0.050  reward(100)   81.400  10270s  | td 2.6078  acc 0.0425  mi 0.3542  coh 0.6175
+it   4400  step   5105160  eps 0.050  reward(100)   78.520  10292s  | td 2.4996  acc 0.0411  mi 0.4019  coh 0.8077
+it   4410  step   5116760  eps 0.050  reward(100)   77.310  10316s  | td 2.2347  acc 0.0524  mi 0.3727  coh 0.8510
+[checkpoint] step 5100520  Val M1 77.990  best 95.355 @ 4700320
+it   4420  step   5128360  eps 0.050  reward(100)   82.300  10339s  | td 2.1732  acc 0.0409  mi 0.3976  coh 0.7671
+it   4430  step   5139960  eps 0.050  reward(100)   83.760  10361s  | td 3.0014  acc 0.0450  mi 0.3551  coh 0.8382
+it   4440  step   5151560  eps 0.050  reward(100)   80.420  10383s  | td 2.8790  acc 0.0508  mi 0.3789  coh 0.7626
+it   4450  step   5163160  eps 0.050  reward(100)   79.990  10405s  | td 2.2606  acc 0.0412  mi 0.3075  coh 0.7274
+it   4460  step   5174760  eps 0.050  reward(100)   80.960  10427s  | td 2.5738  acc 0.0476  mi 0.4164  coh 0.7454
+it   4470  step   5186360  eps 0.050  reward(100)   84.130  10449s  | td 2.1015  acc 0.0483  mi 0.3691  coh 0.6858
+it   4480  step   5197960  eps 0.050  reward(100)   78.950  10471s  | td 2.4266  acc 0.0407  mi 0.3857  coh 0.7063
+it   4490  step   5209560  eps 0.050  reward(100)   73.620  10493s  | td 2.6894  acc 0.0472  mi 0.4103  coh 0.9105
+[checkpoint] step 5200280  Val M1 83.445  best 95.355 @ 4700320
+it   4500  step   5221160  eps 0.050  reward(100)   68.980  10517s  | td 2.4072  acc 0.0435  mi 0.3768  coh 0.8223
+it   4510  step   5232760  eps 0.050  reward(100)   73.610  10539s  | td 2.6379  acc 0.0542  mi 0.3777  coh 1.0047
+it   4520  step   5244360  eps 0.050  reward(100)   79.080  10561s  | td 2.4689  acc 0.0451  mi 0.3906  coh 0.8093
+it   4530  step   5255960  eps 0.050  reward(100)   81.400  10584s  | td 2.0965  acc 0.0454  mi 0.3930  coh 0.7416
+it   4540  step   5267560  eps 0.050  reward(100)   79.030  10606s  | td 2.0671  acc 0.0458  mi 0.3574  coh 0.7138
+it   4550  step   5279160  eps 0.050  reward(100)   84.170  10628s  | td 2.3382  acc 0.0428  mi 0.4083  coh 0.8551
+it   4560  step   5290760  eps 0.050  reward(100)   73.700  10650s  | td 2.2615  acc 0.0345  mi 0.3769  coh 0.5117
+it   4570  step   5302360  eps 0.050  reward(100)   76.410  10672s  | td 2.4197  acc 0.0369  mi 0.3767  coh 0.7415
+it   4580  step   5313960  eps 0.050  reward(100)   89.110  10695s  | td 2.4168  acc 0.0447  mi 0.3639  coh 0.8775
+[checkpoint] step 5300040  Val M1 85.775  best 95.355 @ 4700320
+it   4590  step   5325560  eps 0.050  reward(100)   81.340  10718s  | td 2.6786  acc 0.0383  mi 0.4098  coh 0.8810
+it   4600  step   5337160  eps 0.050  reward(100)   78.580  10740s  | td 2.2294  acc 0.0352  mi 0.3688  coh 0.8041
+it   4610  step   5348760  eps 0.050  reward(100)   85.210  10763s  | td 2.3624  acc 0.0362  mi 0.3762  coh 0.7072
+it   4620  step   5360360  eps 0.050  reward(100)   83.440  10785s  | td 2.5811  acc 0.0457  mi 0.3725  coh 0.7996
+it   4630  step   5371960  eps 0.050  reward(100)   84.990  10807s  | td 2.3087  acc 0.0368  mi 0.3767  coh 0.6887
+it   4640  step   5383560  eps 0.050  reward(100)   84.920  10829s  | td 2.5703  acc 0.0468  mi 0.4336  coh 0.9663
+it   4650  step   5395160  eps 0.050  reward(100)   87.670  10851s  | td 2.4351  acc 0.0402  mi 0.4246  coh 0.7272
+it   4660  step   5406760  eps 0.050  reward(100)   78.860  10873s  | td 2.9357  acc 0.0346  mi 0.3350  coh 0.6574
+[checkpoint] step 5400960  Val M1 87.440  best 95.355 @ 4700320
+it   4670  step   5418360  eps 0.050  reward(100)   79.460  10896s  | td 2.7200  acc 0.0455  mi 0.4242  coh 0.8658
+it   4680  step   5429960  eps 0.050  reward(100)   78.970  10919s  | td 2.7616  acc 0.0468  mi 0.4015  coh 0.9397
+it   4690  step   5441560  eps 0.050  reward(100)   82.660  10941s  | td 2.1333  acc 0.0419  mi 0.4492  coh 0.8247
+it   4700  step   5453160  eps 0.050  reward(100)   75.590  10964s  | td 2.5800  acc 0.0409  mi 0.3930  coh 0.8066
+it   4710  step   5464760  eps 0.050  reward(100)   82.400  10986s  | td 2.6345  acc 0.0355  mi 0.3844  coh 0.7956
+it   4720  step   5476360  eps 0.050  reward(100)   74.750  11008s  | td 2.2825  acc 0.0421  mi 0.4229  coh 0.8090
+it   4730  step   5487960  eps 0.050  reward(100)   73.360  11030s  | td 2.7291  acc 0.0446  mi 0.4113  coh 0.7386
+it   4740  step   5499560  eps 0.050  reward(100)   75.430  11052s  | td 2.4661  acc 0.0382  mi 0.3938  coh 0.7159
+it   4750  step   5511160  eps 0.050  reward(100)   81.170  11074s  | td 2.2731  acc 0.0423  mi 0.4232  coh 0.8069
+[checkpoint] step 5500720  Val M1 77.550  best 95.355 @ 4700320
+it   4760  step   5522760  eps 0.050  reward(100)   73.870  11098s  | td 2.5444  acc 0.0366  mi 0.3816  coh 0.7414
+it   4770  step   5534360  eps 0.050  reward(100)   74.040  11120s  | td 2.1609  acc 0.0323  mi 0.3920  coh 0.8005
+it   4780  step   5545960  eps 0.050  reward(100)   70.340  11143s  | td 2.4530  acc 0.0476  mi 0.4184  coh 0.9242
+it   4790  step   5557560  eps 0.050  reward(100)   77.070  11166s  | td 2.6276  acc 0.0486  mi 0.4030  coh 0.7707
+it   4800  step   5569160  eps 0.050  reward(100)   77.240  11188s  | td 2.0696  acc 0.0508  mi 0.4302  coh 0.8586
+it   4810  step   5580760  eps 0.050  reward(100)   76.740  11211s  | td 2.2737  acc 0.0425  mi 0.3815  coh 0.7910
+it   4820  step   5592360  eps 0.050  reward(100)   75.980  11232s  | td 2.5137  acc 0.0429  mi 0.3558  coh 0.8111
+it   4830  step   5603960  eps 0.050  reward(100)   80.570  11256s  | td 2.5772  acc 0.0588  mi 0.3890  coh 0.8569
+it   4840  step   5615560  eps 0.050  reward(100)   80.060  11280s  | td 2.3511  acc 0.0570  mi 0.4260  coh 0.9096
+[checkpoint] step 5600480  Val M1 84.505  best 95.355 @ 4700320
+it   4850  step   5627160  eps 0.050  reward(100)   76.720  11304s  | td 2.1727  acc 0.0517  mi 0.3924  coh 0.8335
+it   4860  step   5638760  eps 0.050  reward(100)   83.070  11328s  | td 2.3871  acc 0.0494  mi 0.4385  coh 0.8667
+it   4870  step   5650360  eps 0.050  reward(100)   80.730  11353s  | td 2.2665  acc 0.0462  mi 0.4351  coh 0.8353
+it   4880  step   5661960  eps 0.050  reward(100)   81.610  11377s  | td 2.4621  acc 0.0380  mi 0.3970  coh 0.7049
+it   4890  step   5673560  eps 0.050  reward(100)   81.690  11401s  | td 2.4249  acc 0.0467  mi 0.4525  coh 0.7657
+it   4900  step   5685160  eps 0.050  reward(100)   75.200  11425s  | td 2.5844  acc 0.0466  mi 0.4146  coh 0.7420
+it   4910  step   5696760  eps 0.050  reward(100)   78.760  11448s  | td 2.3424  acc 0.0516  mi 0.4693  coh 0.8744
+it   4920  step   5708360  eps 0.050  reward(100)   80.230  11473s  | td 2.4740  acc 0.0369  mi 0.4475  coh 0.6658
+[checkpoint] step 5700240  Val M1 83.305  best 95.355 @ 4700320
+it   4930  step   5719960  eps 0.050  reward(100)   75.810  11498s  | td 2.3990  acc 0.0462  mi 0.4743  coh 0.8292
+it   4940  step   5731560  eps 0.050  reward(100)   85.250  11524s  | td 2.2564  acc 0.0453  mi 0.4355  coh 0.7840
+it   4950  step   5743160  eps 0.050  reward(100)   80.060  11547s  | td 2.6357  acc 0.0532  mi 0.4276  coh 0.9307
+it   4960  step   5754760  eps 0.050  reward(100)   71.750  11572s  | td 2.6670  acc 0.0436  mi 0.5035  coh 0.8549
+it   4970  step   5766360  eps 0.050  reward(100)   78.380  11597s  | td 2.5197  acc 0.0470  mi 0.4708  coh 0.7309
+it   4980  step   5777960  eps 0.050  reward(100)   81.340  11620s  | td 2.3208  acc 0.0526  mi 0.5146  coh 0.9263
+it   4990  step   5789560  eps 0.050  reward(100)   85.950  11644s  | td 2.7471  acc 0.0541  mi 0.4895  coh 0.9761
+it   5000  step   5801160  eps 0.050  reward(100)   88.170  11667s  | td 2.7320  acc 0.0462  mi 0.4849  coh 0.7627
+it   5010  step   5812760  eps 0.050  reward(100)   74.280  11693s  | td 1.9411  acc 0.0564  mi 0.4469  coh 0.7630
+[checkpoint] step 5800000  Val M1 89.365  best 95.355 @ 4700320
+it   5020  step   5824360  eps 0.050  reward(100)   83.320  11719s  | td 2.5030  acc 0.0519  mi 0.4605  coh 0.8856
+it   5030  step   5835960  eps 0.050  reward(100)   85.780  11743s  | td 2.5330  acc 0.0526  mi 0.4573  coh 0.7099
+it   5040  step   5847560  eps 0.050  reward(100)   82.330  11769s  | td 2.4633  acc 0.0584  mi 0.5044  coh 0.8403
+it   5050  step   5859160  eps 0.050  reward(100)   84.730  11795s  | td 2.2891  acc 0.0525  mi 0.5057  coh 0.8389
+it   5060  step   5870760  eps 0.050  reward(100)   86.770  11819s  | td 2.2725  acc 0.0505  mi 0.4056  coh 0.8453
+it   5070  step   5882360  eps 0.050  reward(100)   87.880  11843s  | td 2.6475  acc 0.0552  mi 0.5147  coh 0.7612
+it   5080  step   5893960  eps 0.050  reward(100)   84.000  11866s  | td 2.5438  acc 0.0529  mi 0.5406  coh 0.9257
+it   5090  step   5905560  eps 0.050  reward(100)   95.000  11891s  | td 2.0829  acc 0.0616  mi 0.5345  coh 0.8414
+it   5100  step   5917160  eps 0.050  reward(100)   90.280  11916s  | td 2.5262  acc 0.0573  mi 0.5198  coh 0.8466
+[checkpoint] step 5900920  Val M1 96.430  best 96.430 @ 5900920
+it   5110  step   5928760  eps 0.050  reward(100)   89.960  11943s  | td 2.4955  acc 0.0552  mi 0.4637  coh 0.7391
+it   5120  step   5940360  eps 0.050  reward(100)   88.850  11966s  | td 2.5679  acc 0.0642  mi 0.4597  coh 0.8720
+it   5130  step   5951960  eps 0.050  reward(100)   94.730  11991s  | td 2.8693  acc 0.0639  mi 0.5104  coh 0.8841
+it   5140  step   5963560  eps 0.050  reward(100)   85.820  12016s  | td 2.3657  acc 0.0573  mi 0.5268  coh 0.9166
+it   5150  step   5975160  eps 0.050  reward(100)   87.680  12039s  | td 2.5722  acc 0.0703  mi 0.5614  coh 0.9399
+it   5160  step   5986760  eps 0.050  reward(100)   85.020  12063s  | td 2.1714  acc 0.0593  mi 0.5067  coh 0.8313
+it   5170  step   5998360  eps 0.050  reward(100)   92.580  12086s  | td 2.5059  acc 0.0528  mi 0.5063  coh 0.7775
+it   5180  step   6009960  eps 0.050  reward(100)   92.180  12111s  | td 2.5806  acc 0.0520  mi 0.4823  coh 0.7718
+[checkpoint] step 6000680  Val M1 86.910  best 96.430 @ 5900920
+it   5190  step   6021560  eps 0.050  reward(100)   90.470  12138s  | td 2.3864  acc 0.0539  mi 0.5054  coh 1.0393
+it   5200  step   6033160  eps 0.050  reward(100)   91.920  12161s  | td 2.5229  acc 0.0610  mi 0.5285  coh 0.8735
+it   5210  step   6044760  eps 0.050  reward(100)   90.140  12185s  | td 2.4256  acc 0.0636  mi 0.5022  coh 0.8860
+it   5220  step   6056360  eps 0.050  reward(100)   89.820  12210s  | td 2.2604  acc 0.0688  mi 0.5301  coh 0.8787
+it   5230  step   6067960  eps 0.050  reward(100)   81.920  12234s  | td 2.6150  acc 0.0634  mi 0.5189  coh 0.8546
+it   5240  step   6079560  eps 0.050  reward(100)   80.700  12258s  | td 2.3526  acc 0.0583  mi 0.5105  coh 0.9514
+it   5250  step   6091160  eps 0.050  reward(100)   85.430  12281s  | td 2.5261  acc 0.0609  mi 0.5253  coh 0.8287
+it   5260  step   6102760  eps 0.050  reward(100)   89.920  12305s  | td 2.3516  acc 0.0528  mi 0.4825  coh 0.7813
+it   5270  step   6114360  eps 0.050  reward(100)   90.780  12331s  | td 2.6092  acc 0.0585  mi 0.4667  coh 0.8573
+[checkpoint] step 6100440  Val M1 94.970  best 96.430 @ 5900920
+it   5280  step   6125960  eps 0.050  reward(100)   86.140  12357s  | td 2.3262  acc 0.0577  mi 0.4930  coh 0.7911
+it   5290  step   6137560  eps 0.050  reward(100)   84.620  12381s  | td 2.2847  acc 0.0730  mi 0.5342  coh 0.9946
+it   5300  step   6149160  eps 0.050  reward(100)   86.990  12405s  | td 2.4911  acc 0.0639  mi 0.4922  coh 0.9341
+it   5310  step   6160760  eps 0.050  reward(100)   83.510  12431s  | td 2.4882  acc 0.0701  mi 0.5196  coh 0.9358
+it   5320  step   6172360  eps 0.050  reward(100)   86.940  12454s  | td 2.3759  acc 0.0652  mi 0.5235  coh 0.9070
+it   5330  step   6183960  eps 0.050  reward(100)   95.250  12477s  | td 2.5066  acc 0.0642  mi 0.4971  coh 0.8995
+it   5340  step   6195560  eps 0.050  reward(100)   94.440  12501s  | td 2.8247  acc 0.0635  mi 0.4694  coh 0.8606
+it   5350  step   6207160  eps 0.050  reward(100)   84.790  12525s  | td 2.6660  acc 0.0668  mi 0.4979  coh 0.9721
+[checkpoint] step 6200200  Val M1 94.970  best 96.430 @ 5900920
+it   5360  step   6218760  eps 0.050  reward(100)   84.420  12552s  | td 2.4961  acc 0.0617  mi 0.5089  coh 0.9361
+it   5370  step   6230360  eps 0.050  reward(100)   87.870  12576s  | td 2.5737  acc 0.0723  mi 0.5344  coh 1.0927
+it   5380  step   6241960  eps 0.050  reward(100)   90.530  12600s  | td 3.2358  acc 0.0681  mi 0.5010  coh 0.9251
+it   5390  step   6253560  eps 0.050  reward(100)   91.330  12626s  | td 2.7145  acc 0.0708  mi 0.5293  coh 1.0425
+it   5400  step   6265160  eps 0.050  reward(100)   97.480  12650s  | td 2.5144  acc 0.0594  mi 0.4888  coh 0.9429
+it   5410  step   6276760  eps 0.050  reward(100)   94.100  12674s  | td 2.2057  acc 0.0620  mi 0.5413  coh 0.9668
+it   5420  step   6288360  eps 0.050  reward(100)   93.580  12697s  | td 2.4015  acc 0.0713  mi 0.4702  coh 0.8755
+it   5430  step   6299960  eps 0.050  reward(100)   92.290  12721s  | td 2.3866  acc 0.0656  mi 0.5054  coh 1.1099
+it   5440  step   6311560  eps 0.050  reward(100)   93.320  12746s  | td 2.2675  acc 0.0619  mi 0.4749  coh 0.8150
+[checkpoint] step 6301120  Val M1 91.795  best 96.430 @ 5900920
+it   5450  step   6323160  eps 0.050  reward(100)   82.470  12772s  | td 2.3035  acc 0.0663  mi 0.4903  coh 0.9901
+it   5460  step   6334760  eps 0.050  reward(100)   89.470  12797s  | td 2.3007  acc 0.0689  mi 0.5365  coh 0.8879
+it   5470  step   6346360  eps 0.050  reward(100)   88.880  12820s  | td 2.1856  acc 0.0657  mi 0.5226  coh 0.9056
+it   5480  step   6357960  eps 0.050  reward(100)   88.570  12846s  | td 2.2057  acc 0.0607  mi 0.5400  coh 0.8952
+it   5490  step   6369560  eps 0.050  reward(100)   93.630  12870s  | td 2.0798  acc 0.0633  mi 0.5046  coh 0.8880
+it   5500  step   6381160  eps 0.050  reward(100)   92.420  12894s  | td 2.1267  acc 0.0657  mi 0.5482  coh 0.8941
+it   5510  step   6392760  eps 0.050  reward(100)   83.730  12917s  | td 2.0187  acc 0.0624  mi 0.5469  coh 0.9489
+it   5520  step   6404360  eps 0.050  reward(100)   87.650  12941s  | td 2.1315  acc 0.0641  mi 0.5548  coh 0.9144
+it   5530  step   6415960  eps 0.050  reward(100)   88.440  12968s  | td 2.0981  acc 0.0708  mi 0.5394  coh 0.9141
+[checkpoint] step 6400880  Val M1 97.710  best 97.710 @ 6400880
+it   5540  step   6427560  eps 0.050  reward(100)   92.860  12993s  | td 2.1582  acc 0.0661  mi 0.5348  coh 0.8776
+it   5550  step   6439160  eps 0.050  reward(100)   98.090  13017s  | td 1.9526  acc 0.0724  mi 0.5326  coh 0.8867
+it   5560  step   6450760  eps 0.050  reward(100)   95.060  13042s  | td 2.2848  acc 0.0645  mi 0.5251  coh 0.9775
+it   5570  step   6462360  eps 0.050  reward(100)   85.310  13066s  | td 2.1474  acc 0.0584  mi 0.5539  coh 0.8779
+it   5580  step   6473960  eps 0.050  reward(100)   85.370  13090s  | td 2.0865  acc 0.0659  mi 0.5804  coh 0.8425
+it   5590  step   6485560  eps 0.050  reward(100)   90.890  13113s  | td 2.0151  acc 0.0628  mi 0.5624  coh 0.9348
+it   5600  step   6497160  eps 0.050  reward(100)   89.590  13137s  | td 2.2512  acc 0.0629  mi 0.5151  coh 0.8728
+it   5610  step   6508760  eps 0.050  reward(100)   88.220  13162s  | td 2.0680  acc 0.0613  mi 0.5064  coh 0.8265
+[checkpoint] step 6500640  Val M1 94.035  best 97.710 @ 6400880
+it   5620  step   6520360  eps 0.050  reward(100)   90.030  13188s  | td 2.1870  acc 0.0609  mi 0.5147  coh 0.9025
+it   5630  step   6531960  eps 0.050  reward(100)   87.590  13213s  | td 1.9956  acc 0.0610  mi 0.5236  coh 0.8753
+it   5640  step   6543560  eps 0.050  reward(100)   80.170  13236s  | td 2.0871  acc 0.0655  mi 0.5304  coh 0.9166
+it   5650  step   6555160  eps 0.050  reward(100)   87.930  13262s  | td 1.9582  acc 0.0625  mi 0.5093  coh 0.9077
+it   5660  step   6566760  eps 0.050  reward(100)   92.410  13286s  | td 2.6517  acc 0.0702  mi 0.4964  coh 0.8865
+it   5670  step   6578360  eps 0.050  reward(100)   94.360  13310s  | td 2.3631  acc 0.0656  mi 0.5213  coh 1.1142
+it   5680  step   6589960  eps 0.050  reward(100)   98.010  13333s  | td 1.8461  acc 0.0578  mi 0.5157  coh 0.9156
+it   5690  step   6601560  eps 0.050  reward(100)   92.920  13357s  | td 2.1383  acc 0.0677  mi 0.5418  coh 0.9899
+it   5700  step   6613160  eps 0.050  reward(100)   95.490  13383s  | td 2.2528  acc 0.0667  mi 0.5385  coh 0.9184
+[checkpoint] step 6600400  Val M1 93.440  best 97.710 @ 6400880
+it   5710  step   6624760  eps 0.050  reward(100)   87.890  13408s  | td 2.0644  acc 0.0627  mi 0.4840  coh 0.8980
+it   5720  step   6636360  eps 0.050  reward(100)   89.640  13433s  | td 2.4240  acc 0.0620  mi 0.5235  coh 0.9847
+it   5730  step   6647960  eps 0.050  reward(100)   93.800  13458s  | td 2.1604  acc 0.0639  mi 0.4930  coh 0.7764
+it   5740  step   6659560  eps 0.050  reward(100)   91.310  13482s  | td 2.2345  acc 0.0606  mi 0.5397  coh 0.8244
+it   5750  step   6671160  eps 0.050  reward(100)   96.220  13506s  | td 1.9554  acc 0.0685  mi 0.5291  coh 0.8324
+it   5760  step   6682760  eps 0.050  reward(100)   92.650  13529s  | td 2.1725  acc 0.0616  mi 0.4799  coh 0.7936
+it   5770  step   6694360  eps 0.050  reward(100)   86.180  13553s  | td 2.1115  acc 0.0589  mi 0.4740  coh 0.8590
+it   5780  step   6705960  eps 0.050  reward(100)   89.580  13577s  | td 2.3352  acc 0.0596  mi 0.4863  coh 0.7743
+it   5790  step   6717560  eps 0.050  reward(100)   80.940  13603s  | td 2.0972  acc 0.0630  mi 0.4963  coh 0.7817
+[checkpoint] step 6700160  Val M1 90.115  best 97.710 @ 6400880
+it   5800  step   6729160  eps 0.050  reward(100)   82.960  13629s  | td 2.0291  acc 0.0595  mi 0.5262  coh 0.7499
+it   5810  step   6740760  eps 0.050  reward(100)   89.290  13652s  | td 2.6387  acc 0.0639  mi 0.5569  coh 0.9292
+it   5820  step   6752360  eps 0.050  reward(100)   80.650  13677s  | td 2.2957  acc 0.0555  mi 0.5715  coh 0.8788
+it   5830  step   6763960  eps 0.050  reward(100)   83.230  13702s  | td 2.0448  acc 0.0662  mi 0.5092  coh 0.8528
+it   5840  step   6775560  eps 0.050  reward(100)   80.410  13725s  | td 2.1173  acc 0.0471  mi 0.4909  coh 0.7364
+it   5850  step   6787160  eps 0.050  reward(100)   82.460  13749s  | td 2.2629  acc 0.0589  mi 0.5234  coh 0.7797
+it   5860  step   6798760  eps 0.050  reward(100)   82.550  13773s  | td 2.2390  acc 0.0588  mi 0.5366  coh 0.7507
+it   5870  step   6810360  eps 0.050  reward(100)   80.530  13797s  | td 2.4015  acc 0.0603  mi 0.5386  coh 0.8410
+[checkpoint] step 6801080  Val M1 83.570  best 97.710 @ 6400880
+it   5880  step   6821960  eps 0.050  reward(100)   88.760  13824s  | td 2.0371  acc 0.0564  mi 0.5099  coh 0.8911
+it   5890  step   6833560  eps 0.050  reward(100)   86.860  13848s  | td 2.2092  acc 0.0566  mi 0.5052  coh 0.7426
+it   5900  step   6845160  eps 0.050  reward(100)   83.320  13872s  | td 2.0131  acc 0.0500  mi 0.5345  coh 0.8100
+it   5910  step   6856760  eps 0.050  reward(100)   85.900  13896s  | td 2.3906  acc 0.0542  mi 0.4895  coh 0.7162
+it   5920  step   6868360  eps 0.050  reward(100)   90.720  13920s  | td 2.2762  acc 0.0457  mi 0.4667  coh 0.7316
+it   5930  step   6879960  eps 0.050  reward(100)   81.160  13945s  | td 2.3259  acc 0.0575  mi 0.4353  coh 0.5668
+it   5940  step   6891560  eps 0.050  reward(100)   87.250  13968s  | td 2.0644  acc 0.0429  mi 0.4346  coh 0.6104
+it   5950  step   6903160  eps 0.050  reward(100)   80.910  13992s  | td 2.2908  acc 0.0552  mi 0.4571  coh 0.7149
+it   5960  step   6914760  eps 0.050  reward(100)   81.300  14018s  | td 2.4915  acc 0.0433  mi 0.4327  coh 0.6772
+[checkpoint] step 6900840  Val M1 91.765  best 97.710 @ 6400880
+it   5970  step   6926360  eps 0.050  reward(100)   85.500  14043s  | td 2.3095  acc 0.0489  mi 0.4160  coh 0.6141
+it   5980  step   6937960  eps 0.050  reward(100)   83.390  14067s  | td 2.0283  acc 0.0479  mi 0.4378  coh 0.5972
+it   5990  step   6949560  eps 0.050  reward(100)   78.940  14091s  | td 2.6029  acc 0.0520  mi 0.4713  coh 0.7326
+it   6000  step   6961160  eps 0.050  reward(100)   77.750  14117s  | td 2.3228  acc 0.0441  mi 0.4082  coh 0.5467
+it   6010  step   6972760  eps 0.050  reward(100)   81.000  14141s  | td 2.1759  acc 0.0411  mi 0.4188  coh 0.6213
+it   6020  step   6984360  eps 0.050  reward(100)   79.790  14165s  | td 2.2722  acc 0.0473  mi 0.4335  coh 0.6480
+it   6030  step   6995960  eps 0.050  reward(100)   83.940  14189s  | td 2.1345  acc 0.0456  mi 0.4054  coh 0.6224
+it   6040  step   7007560  eps 0.050  reward(100)   78.590  14213s  | td 2.5479  acc 0.0403  mi 0.4564  coh 0.5976
+[checkpoint] step 7000600  Val M1 81.785  best 97.710 @ 6400880
+it   6050  step   7019160  eps 0.050  reward(100)   81.920  14240s  | td 2.2821  acc 0.0477  mi 0.4165  coh 0.7476
+it   6060  step   7030760  eps 0.050  reward(100)   83.030  14265s  | td 2.1442  acc 0.0442  mi 0.4131  coh 0.5720
+it   6070  step   7042360  eps 0.050  reward(100)   81.750  14289s  | td 2.1172  acc 0.0539  mi 0.5088  coh 0.8565
+it   6080  step   7053960  eps 0.050  reward(100)   86.830  14313s  | td 2.5765  acc 0.0401  mi 0.3987  coh 0.6499
+it   6090  step   7065560  eps 0.050  reward(100)   87.340  14338s  | td 2.2189  acc 0.0411  mi 0.4328  coh 0.6703
+it   6100  step   7077160  eps 0.050  reward(100)   84.690  14362s  | td 2.0977  acc 0.0501  mi 0.4465  coh 0.8255
+it   6110  step   7088760  eps 0.050  reward(100)   87.820  14386s  | td 2.1687  acc 0.0447  mi 0.4526  coh 0.6420
+it   6120  step   7100360  eps 0.050  reward(100)   79.590  14410s  | td 2.5469  acc 0.0430  mi 0.4154  coh 0.6409
+it   6130  step   7111960  eps 0.050  reward(100)   83.330  14435s  | td 2.5721  acc 0.0449  mi 0.4287  coh 0.6656
+[checkpoint] step 7100360  Val M1 91.945  best 97.710 @ 6400880
+it   6140  step   7123560  eps 0.050  reward(100)   84.780  14462s  | td 2.0139  acc 0.0431  mi 0.4004  coh 0.6186
+it   6150  step   7135160  eps 0.050  reward(100)   84.830  14486s  | td 2.4799  acc 0.0470  mi 0.4067  coh 0.7987
+it   6160  step   7146760  eps 0.050  reward(100)   84.860  14510s  | td 2.3187  acc 0.0451  mi 0.3999  coh 0.5907
+it   6170  step   7158360  eps 0.050  reward(100)   83.970  14535s  | td 2.1254  acc 0.0446  mi 0.4926  coh 0.6217
+it   6180  step   7169960  eps 0.050  reward(100)   79.250  14559s  | td 2.1903  acc 0.0508  mi 0.4769  coh 0.7530
+it   6190  step   7181560  eps 0.050  reward(100)   78.600  14583s  | td 2.0191  acc 0.0462  mi 0.4279  coh 0.5392
+it   6200  step   7193160  eps 0.050  reward(100)   75.860  14607s  | td 2.4332  acc 0.0578  mi 0.4686  coh 0.6057
+it   6210  step   7204760  eps 0.050  reward(100)   77.360  14630s  | td 2.3598  acc 0.0544  mi 0.4619  coh 0.6769
+it   6220  step   7216360  eps 0.050  reward(100)   81.460  14658s  | td 2.3548  acc 0.0492  mi 0.4879  coh 0.7300
+[checkpoint] step 7200120  Val M1 81.960  best 97.710 @ 6400880
+it   6230  step   7227960  eps 0.050  reward(100)   72.480  14683s  | td 2.3146  acc 0.0507  mi 0.4479  coh 0.7300
+it   6240  step   7239560  eps 0.050  reward(100)   83.860  14708s  | td 2.3224  acc 0.0463  mi 0.4204  coh 0.6468
+it   6250  step   7251160  eps 0.050  reward(100)   87.510  14732s  | td 2.7130  acc 0.0452  mi 0.4808  coh 0.6804
+it   6260  step   7262760  eps 0.050  reward(100)   79.920  14757s  | td 2.0885  acc 0.0467  mi 0.4788  coh 0.6217
+it   6270  step   7274360  eps 0.050  reward(100)   82.610  14782s  | td 2.0497  acc 0.0459  mi 0.4429  coh 0.6040
+it   6280  step   7285960  eps 0.050  reward(100)   80.820  14805s  | td 2.2451  acc 0.0473  mi 0.4613  coh 0.7423
+it   6290  step   7297560  eps 0.050  reward(100)   84.660  14829s  | td 2.2504  acc 0.0455  mi 0.4407  coh 0.7379
+it   6300  step   7309160  eps 0.050  reward(100)   92.210  14853s  | td 2.2095  acc 0.0465  mi 0.4425  coh 0.7488
+[checkpoint] step 7301040  Val M1 94.075  best 97.710 @ 6400880
+it   6310  step   7320760  eps 0.050  reward(100)   88.390  14879s  | td 2.3679  acc 0.0513  mi 0.4897  coh 0.8337
+it   6320  step   7332360  eps 0.050  reward(100)   87.560  14905s  | td 2.2926  acc 0.0448  mi 0.4317  coh 0.6810
+it   6330  step   7343960  eps 0.050  reward(100)   84.820  14928s  | td 2.4442  acc 0.0438  mi 0.4722  coh 0.6663
+it   6340  step   7355560  eps 0.050  reward(100)   78.330  14954s  | td 2.4209  acc 0.0495  mi 0.4771  coh 0.8262
+it   6350  step   7367160  eps 0.050  reward(100)   78.210  14978s  | td 2.6254  acc 0.0468  mi 0.4793  coh 0.7830
+it   6360  step   7378760  eps 0.050  reward(100)   79.390  15002s  | td 2.4939  acc 0.0489  mi 0.4461  coh 0.7967
+it   6370  step   7390360  eps 0.050  reward(100)   83.020  15026s  | td 2.4711  acc 0.0483  mi 0.4775  coh 0.8221
+it   6380  step   7401960  eps 0.050  reward(100)   82.050  15049s  | td 3.0024  acc 0.0544  mi 0.4833  coh 0.7326
+it   6390  step   7413560  eps 0.050  reward(100)   79.900  15075s  | td 2.3671  acc 0.0514  mi 0.4422  coh 0.8057
+[checkpoint] step 7400800  Val M1 80.850  best 97.710 @ 6400880
+it   6400  step   7425160  eps 0.050  reward(100)   76.070  15102s  | td 2.3879  acc 0.0564  mi 0.5203  coh 0.7718
+it   6410  step   7436760  eps 0.050  reward(100)   77.570  15126s  | td 2.6490  acc 0.0438  mi 0.4592  coh 0.7644
+it   6420  step   7448360  eps 0.050  reward(100)   83.290  15150s  | td 2.4596  acc 0.0482  mi 0.5089  coh 0.8101
+it   6430  step   7459960  eps 0.050  reward(100)   84.940  15176s  | td 2.6760  acc 0.0443  mi 0.4449  coh 0.7596
+it   6440  step   7471560  eps 0.050  reward(100)   85.500  15201s  | td 2.3855  acc 0.0345  mi 0.4177  coh 0.5742
+it   6450  step   7483160  eps 0.050  reward(100)   81.690  15225s  | td 2.5640  acc 0.0418  mi 0.4812  coh 0.7427
+it   6460  step   7494760  eps 0.050  reward(100)   85.600  15248s  | td 2.4616  acc 0.0517  mi 0.4642  coh 0.8192
+[checkpoint] step 7499400  Val M1 86.910  best 97.710 @ 6400880
+TRAINING_COMPLETE dycon 1001 7499400 /root/marl-copa/results/tr_A_old_f5M/dycon/seed1001

@@ -1,0 +1,22 @@
+=== tr_A_mag1: 6 seeds, median 140.09, removed 1003
+  seed 1001  reward  135.96  |r - median|   4.13  kept
+  seed 1003  reward  163.10  |r - median|  23.01  REMOVED
+  seed 1005  reward  135.97  |r - median|   4.12  kept
+  seed 1007  reward  156.85  |r - median|  16.77  kept
+  seed 1009  reward  143.11  |r - median|   3.02  kept
+  seed 1011  reward  137.07  |r - median|   3.02  kept
+written to /root/marl-copa/dycon4/config/excluded_seeds.yaml: {'tr_A_mag1': [1003]}
+=== +mag1A: 12 seeds, median 157.26, removed 1001, 1005
+  seed 1001  reward  135.96  |r - median|  21.30  REMOVED
+  seed 1003  reward  163.10  |r - median|   5.84  kept
+  seed 1005  reward  135.97  |r - median|  21.29  REMOVED
+  seed 1007  reward  156.85  |r - median|   0.40  kept
+  seed 1009  reward  143.11  |r - median|  14.15  kept
+  seed 1011  reward  137.07  |r - median|  20.19  kept
+  seed 1013  reward  158.77  |r - median|   1.51  kept
+  seed 1015  reward  163.84  |r - median|   6.58  kept
+  seed 1017  reward  165.20  |r - median|   7.94  kept
+  seed 1019  reward  162.20  |r - median|   4.94  kept
+  seed 1021  reward  156.81  |r - median|   0.45  kept
+  seed 1023  reward  157.66  |r - median|   0.40  kept
+written to /root/marl-copa/dycon4/config/excluded_seeds.yaml: {'+mag1A': [1001, 1005]}

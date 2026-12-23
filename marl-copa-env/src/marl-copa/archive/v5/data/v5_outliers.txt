@@ -1,0 +1,30 @@
+=== tr_A_v5_eb: 6 seeds, median 135.97, removed 1011
+  seed 1001  reward  142.41  |r - median|   6.43  kept
+  seed 1003  reward  127.30  |r - median|   8.67  kept
+  seed 1005  reward  131.58  |r - median|   4.39  kept
+  seed 1007  reward  148.05  |r - median|  12.08  kept
+  seed 1009  reward  140.36  |r - median|   4.39  kept
+  seed 1011  reward  120.79  |r - median|  15.18  REMOVED
+written to /root/marl-copa/dycon4/config/excluded_seeds.yaml: {'tr_A_v5_eb': [1011]}
+=== tr_A_v5_fl: 6 seeds, median 139.20, removed 1011
+  seed 1001  reward  145.29  |r - median|   6.10  kept
+  seed 1003  reward  162.90  |r - median|  23.70  kept
+  seed 1005  reward  121.68  |r - median|  17.52  kept
+  seed 1007  reward  133.10  |r - median|   6.10  kept
+  seed 1009  reward  157.89  |r - median|  18.69  kept
+  seed 1011  reward  109.68  |r - median|  29.52  REMOVED
+written to /root/marl-copa/dycon4/config/excluded_seeds.yaml: {'tr_A_v5_fl': [1011]}
+=== +v5A_fl: 12 seeds, median 144.16, removed 1005, 1011
+  seed 1001  reward  145.29  |r - median|   1.14  kept
+  seed 1003  reward  162.90  |r - median|  18.74  kept
+  seed 1005  reward  121.68  |r - median|  22.48  REMOVED
+  seed 1007  reward  133.10  |r - median|  11.05  kept
+  seed 1009  reward  157.89  |r - median|  13.73  kept
+  seed 1011  reward  109.68  |r - median|  34.48  REMOVED
+  seed 1013  reward  149.58  |r - median|   5.42  kept
+  seed 1015  reward  132.57  |r - median|  11.59  kept
+  seed 1017  reward  143.02  |r - median|   1.14  kept
+  seed 1019  reward  128.59  |r - median|  15.57  kept
+  seed 1021  reward  149.10  |r - median|   4.94  kept
+  seed 1023  reward  148.58  |r - median|   4.42  kept
+written to /root/marl-copa/dycon4/config/excluded_seeds.yaml: {'+v5A_fl': [1005, 1011]}

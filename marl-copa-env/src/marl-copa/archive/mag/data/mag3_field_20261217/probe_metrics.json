@@ -1,0 +1,38 @@
+{
+ "1001": {
+  "free": {
+   "n": 1185,
+   "option_corr": 0.516941510843456,
+   "option_mae": 9.770717481019256,
+   "option_bias": -9.770717481019256,
+   "home_when_free_max": 0.0,
+   "V_vs_return_corr": -0.16522303939101882,
+   "V_minus_return": 2.009971384459208,
+   "act_eq_field_k3": 0.08438818565400844,
+   "act_eq_field_k6": 0.04388185654008439
+  },
+  "carrying": {
+   "n": 265,
+   "option_corr": -0.1788082332748391,
+   "option_mae": 1.0790107704629088,
+   "option_bias": -1.0790107704629088,
+   "home_when_free_max": null,
+   "V_vs_return_corr": -0.8439403376584304,
+   "V_minus_return": 0.49761299496325473,
+   "act_eq_field_k3": 0.0,
+   "act_eq_field_k6": 0.0
+  },
+  "all": {
+   "n": 1450,
+   "option_corr": 0.4365055143318797,
+   "option_mae": 8.524480121785073,
+   "option_bias": -8.524480121785073,
+   "home_when_free_max": 0.0,
+   "V_vs_return_corr": -0.33159491113220974,
+   "V_minus_return": 1.7335748512064995,
+   "act_eq_field_k3": 0.06896551724137931,
+   "act_eq_field_k6": 0.03586206896551724
+  },
+  "S5_reward": null
+ }
+}

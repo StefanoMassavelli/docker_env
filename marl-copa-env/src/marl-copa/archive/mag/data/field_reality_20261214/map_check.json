@@ -1,0 +1,21 @@
+{
+ "return_mean": 77.47013494449314,
+ "return_sd": 28.59602589889621,
+ "n_ep": 20,
+ "per_episode": {
+  "catch": 3.65,
+  "breach": 2.25,
+  "collect": 11.85,
+  "deliver": 11.1
+ },
+ "free_agent_steps": 11884,
+ "known_resources": 0.44597778525748905,
+ "stale_share": 0.0943615257048093,
+ "pos_err": 0.08028151506581002,
+ "invader_known_when_present": 0.13620339707296228,
+ "no_option_share": 0.6362335913833727,
+ "same_best_as_truth": 0.15272635476270616,
+ "value_believed": 9.002713457040278,
+ "value_obtained": 9.847797494465027,
+ "value_true_best": 30.362359844048388
+}

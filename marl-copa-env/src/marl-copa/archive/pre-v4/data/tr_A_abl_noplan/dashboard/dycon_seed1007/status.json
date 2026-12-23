@@ -1,0 +1,45 @@
+{
+  "run": "dycon/seed1007",
+  "views": {
+    "train": {
+      "render_id": 14,
+      "error": null,
+      "rendered_at": "2026-11-25T14:02:47",
+      "step": 270280,
+      "source": "live",
+      "duration_ms": 5830,
+      "ret": 16.0,
+      "n_start": 5,
+      "n_events": 0,
+      "n_slots": 6,
+      "length": 69
+    },
+    "large": {
+      "render_id": 13,
+      "error": null,
+      "rendered_at": "2026-11-25T14:02:47",
+      "step": 270280,
+      "source": "live",
+      "duration_ms": 5830,
+      "ret": 23.0,
+      "n_start": 8,
+      "n_events": 0,
+      "n_slots": 8,
+      "length": 69
+    },
+    "dynamic": {
+      "render_id": 13,
+      "error": null,
+      "rendered_at": "2026-11-25T14:02:48",
+      "step": 270280,
+      "source": "live",
+      "duration_ms": 5830,
+      "ret": 19.0,
+      "n_start": 5,
+      "n_events": 6,
+      "n_slots": 6,
+      "length": 69
+    }
+  },
+  "updated_epoch": 1795582968.8201938
+}

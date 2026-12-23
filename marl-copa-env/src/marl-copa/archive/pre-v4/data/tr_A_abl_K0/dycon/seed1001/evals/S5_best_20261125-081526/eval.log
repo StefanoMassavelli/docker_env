@@ -1,0 +1,5 @@
+Final evaluation of tr_A_abl_K0/dycon/seed1001: checkpoint best (step 6200200), set S5, 1000 episodes, mode A, device cuda
+Assumptions: eval_bootstrap_resamples = 10000, eval_bootstrap_seed = 0, eval_hist_bins = 30
+[final-eval] tr_A_abl_K0/dycon/seed1001  set S5  ckpt best (step 6200200)  mode A  N 1000  reward 114.493 +/- 28.919  (median 113.549, min 37.731, max 214.138, 95% CI [112.706, 116.315])  2026-11-25T08:17:33+09:00
+Rendering the policy GIF (S5 #0) ...
+Policy GIF: /root/marl-copa/results/tr_A_abl_K0/dashboard/dycon_seed1001/best_policy.gif  [S5 #0 (145 steps, return 109.15)]

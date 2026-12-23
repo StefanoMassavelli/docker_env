@@ -1,0 +1,50 @@
+{
+ "1001": {
+  "free": {
+   "n": 7250,
+   "option_corr": 0.4225033019139029,
+   "option_mae": 0.4969883457143196,
+   "option_bias": -0.49698834475219805,
+   "home_when_free_max": 0.0,
+   "V_vs_return_corr": 0.08959666207208884,
+   "V_minus_return": -0.5952224672929409,
+   "act_eq_field_k3": 0.7161379310344828,
+   "act_eq_field_k6": 0.6565517241379311
+  },
+  "all": {
+   "n": 7250,
+   "option_corr": 0.4225033019139029,
+   "option_mae": 0.4969883457143196,
+   "option_bias": -0.49698834475219805,
+   "home_when_free_max": 0.0,
+   "V_vs_return_corr": 0.08959666207208884,
+   "V_minus_return": -0.5952224672929409,
+   "act_eq_field_k3": 0.7161379310344828,
+   "act_eq_field_k6": 0.6565517241379311
+  }
+ },
+ "1003": {
+  "free": {
+   "n": 7250,
+   "option_corr": 0.10666404653490971,
+   "option_mae": 0.4945693315516072,
+   "option_bias": -0.4945693315516072,
+   "home_when_free_max": 0.0,
+   "V_vs_return_corr": 0.10218699035199603,
+   "V_minus_return": -0.6042124903576869,
+   "act_eq_field_k3": 0.7422068965517241,
+   "act_eq_field_k6": 0.744
+  },
+  "all": {
+   "n": 7250,
+   "option_corr": 0.10666404653490971,
+   "option_mae": 0.4945693315516072,
+   "option_bias": -0.4945693315516072,
+   "home_when_free_max": 0.0,
+   "V_vs_return_corr": 0.10218699035199603,
+   "V_minus_return": -0.6042124903576869,
+   "act_eq_field_k3": 0.7422068965517241,
+   "act_eq_field_k6": 0.744
+  }
+ }
+}

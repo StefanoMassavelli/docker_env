@@ -1,0 +1,16 @@
+{
+  "checkpoint": "/root/marl-copa/results_v5/+v5A_fl/dycon/seed1003/checkpoints/step_007301040",
+  "set": "S5",
+  "format": "gif",
+  "fps": 12,
+  "videos": [
+    {
+      "file": "policy_best_step007301040_S5_0.gif",
+      "scenario_id": 0,
+      "start_n": 5,
+      "n_events": 0,
+      "ret": 167.73210815175054,
+      "frames": 146
+    }
+  ]
+}

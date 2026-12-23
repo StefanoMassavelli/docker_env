@@ -1,0 +1,26 @@
+{
+ "1": {
+  "free": {
+   "n": 1450,
+   "option_corr": null,
+   "option_mae": 0.3633635560131147,
+   "option_bias": -0.3633635560131147,
+   "home_when_free_max": 0.0,
+   "V_vs_return_corr": -0.1716726980023491,
+   "V_minus_return": 7.517676105801233,
+   "act_eq_field_k3": 0.0,
+   "act_eq_field_k6": 0.0
+  },
+  "all": {
+   "n": 1450,
+   "option_corr": null,
+   "option_mae": 0.3633635560131147,
+   "option_bias": -0.3633635560131147,
+   "home_when_free_max": 0.0,
+   "V_vs_return_corr": -0.1716726980023491,
+   "V_minus_return": 7.517676105801233,
+   "act_eq_field_k3": 0.0,
+   "act_eq_field_k6": 0.0
+  }
+ }
+}

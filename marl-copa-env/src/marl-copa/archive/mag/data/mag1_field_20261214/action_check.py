@@ -1,0 +1,120 @@
+"""Who chooses Mag1's action, the field or the residual (user, 2026-12-14). Greedy replays of S5 scenarios, best_val of tr_A_mag1.
+Captures, at the final own-row evaluation of each step, the amplitudes a_ie, the hand-written prior, the importance u,
+the claim mass and the own row; decomposes Phi_i(p_home) into home's own well and the other wells' basins.
+Run inside the container: python3 -B r_evals/mag1_field_20261214/action_check.py
+"""
+import json
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from dycon_mag1.install import install
+install()
+from dycon import paths  # noqa: E402
+paths.setup()
+from dycon.config import load_run_config  # noqa: E402
+from dycon.env.dynamic_env import DynamicResourceEnv  # noqa: E402
+from dycon.env.scenario import load_set  # noqa: E402
+from dycon.env.vec_env import stack  # noqa: E402
+from dycon.methods import build, dims_from_obs  # noqa: E402
+from dycon.rollout import DyConPolicy  # noqa: E402
+from dycon.strategy import isolated_rng  # noqa: E402
+from dycon_mag1 import agent as magent, field  # noqa: E402
+from dycon4 import tasks  # noqa: E402
+
+torch.set_num_threads(2)
+OUT = Path(__file__).resolve().parent
+SEEDS = (1001, 1003, 1005, 1007, 1009, 1011)
+N_EP = 4
+cap = {}
+_amp, _row = magent.Mag1Agent.amplitudes, magent.Mag1Agent.own_row
+
+
+def amp_hook(self, c_raw, hold, phi, prior, u):
+    out = _amp(self, c_raw, hold, phi, prior, u)
+    cap.update(hold=hold, prior=prior, u=u, amp=out)
+    return out
+
+
+def row_hook(self, M, amp, claim, valid):
+    cap.update(M=M, claim=claim, valid=valid, amp_row=amp)
+    return _row(self, M, amp, claim, valid)
+
+
+magent.Mag1Agent.amplitudes = amp_hook
+magent.Mag1Agent.own_row = row_hook
+
+
+def seed_rows(run_dir):
+    ck = run_dir / 'best_val'
+    cfg = load_run_config(ck / 'effective_config.yaml')
+    cfg.device = 'cpu'
+    env = DynamicResourceEnv(cfg)
+    method = build(cfg, dims_from_obs(stack([env.reset()]), cfg), train=False)
+    method.load_for_eval(ck)
+    ag = method.agent
+    ag.residual.register_forward_hook(lambda m, i, o: cap.__setitem__('rho', o))
+    beta = float(torch.nn.functional.softplus(ag.theta_beta))
+    rows = []
+    with isolated_rng(), torch.no_grad():
+        for sc in load_set('S5')[:N_EP]:
+            env = DynamicResourceEnv(cfg)
+            obs1 = env.reset(sc)
+            obs = stack([obs1])
+            pol = DyConPolicy(ag, cfg.obs.mode, torch.device('cpu'), cfg)
+            pol.reset(obs)
+            for _ in range(cfg.env.max_steps):
+                actions, rec = pol.act(obs, 0.0, cfg.consensus.T_r_end)
+                ax = rec['aux']
+                job = np.asarray(ax['job'])[0]
+                dphi = np.asarray(ax['dPhi'])[0]
+                rho = cap['rho'][0].numpy()
+                act = np.asarray(actions[0]).reshape(-1)
+                free = cap['hold'][0][:, 0]
+                home = np.asarray(cap['M'][0][0, 0, tasks.F_X:tasks.F_Y + 1])
+                for i in range(len(job)):
+                    if job[i] < 0 or free[i] < 0.5 or obs1['alive'][i] <= 0:
+                        continue
+                    fq, q = -beta * dphi[i], -beta * dphi[i] + rho[i]
+                    p = np.array(env.world.agents[i].state.p_pos)
+                    v = home - p
+                    dist = float(np.linalg.norm(v))
+                    dirs = np.array([[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]], float)
+                    toward = int(np.argmax(dirs @ (v / max(dist, 1e-6))))
+                    rows.append(dict(job=int(job[i]), a=int(act[i]), a_field=int(np.argmax(fq)),
+                                     a_q=int(np.argmax(q)), spread_field=float(fq.max() - fq.min()),
+                                     spread_rho=float(rho[i].max() - rho[i].min()), dist_home=dist,
+                                     toward=toward))
+                obs1, _, _, _ = env.step(actions[0])
+                obs = stack([obs1])
+    return rows
+
+
+def main():
+    root = Path('results_mag1/tr_A_mag1')
+    allr = []
+    for sd in SEEDS:
+        allr += seed_rows(root / 'dycon' / f'seed{sd}')
+        print(sd, len(allr), flush=True)
+    out = {'n': len(allr)}
+    for name, sel in (('all', lambda x: True), ('job_home', lambda x: x['job'] == 0),
+                      ('job_res', lambda x: 1 <= x['job'] <= 6)):
+        r = [x for x in allr if sel(x)]
+        far = [x for x in r if x['dist_home'] > 0.1]
+        out[name] = dict(
+            n=len(r),
+            act_is_q_argmax=float(np.mean([x['a'] == x['a_q'] for x in r])),
+            act_eq_field_only=float(np.mean([x['a'] == x['a_field'] for x in r])),
+            spread_field=float(np.median([x['spread_field'] for x in r])),
+            spread_residual=float(np.median([x['spread_rho'] for x in r])),
+            dist_home=float(np.median([x['dist_home'] for x in r])),
+            far_field_goes_home=float(np.mean([x['a_field'] == x['toward'] for x in far])) if far else None,
+            far_act_goes_home=float(np.mean([x['a'] == x['toward'] for x in far])) if far else None,
+            far_act_none=float(np.mean([x['a'] == 0 for x in far])) if far else None)
+    json.dump(out, open(OUT / 'action_check.json', 'w'), indent=1, default=float)
+    print(json.dumps(out, indent=1, default=float))
+
+
+if __name__ == '__main__':
+    main()

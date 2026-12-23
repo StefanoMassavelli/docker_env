@@ -1,0 +1,13 @@
+{
+  "status": "finished",
+  "start_local": "2026-11-30T09:34:20+09:00",
+  "timezone": "Asia/Tokyo",
+  "start_utc": "2026-11-30T00:34:20Z",
+  "start_epoch": 1795998860.4714885,
+  "pid": 63126,
+  "host": "msmarl3",
+  "end_local": "2026-11-30T12:09:58+09:00",
+  "end_utc": "2026-11-30T03:09:58Z",
+  "end_epoch": 1796008198.5874,
+  "elapsed_s": 9338.115911483765
+}

@@ -1,0 +1,910 @@
+==============================================================================
+DyCon ASSUMPTIONS (not fixed by the brief; tune on Val only)
+------------------------------------------------------------------------------
+  reconnect.mode           = rule                     # reconnection of isolated agents (off = brief DyCon)
+  loss.use_balance         = True                     # team role balance L_bal (user request; off = brief DyCon)
+  fast                     = True                     # TF32 + torch.compile (not bit-identical to fast = False)
+  obs.mode                 = A                        # A = radius rho_o (nominal); B = onboard cone (--obs-mode B)
+  SENSING                  = A rho=0.1L (0.65 m)      # what each agent senses (all methods)
+  env.rho_o_frac           = 0.1                      # observation radius 0.200 sim units = 0.65 m (--obs-radius)
+  loss.acc_margin          = 0.0                      # L_acc margin delta (0 = brief L_acc)
+  loss.div_form            = sharp                    # sharp = L_div / L_cap on straight-through one-hot rows; hinge = v1
+  loss.lambda_div          = 0                        # role complementarity L_div (0 = off); tau = 0
+  loss.div_temp            = None                     # sharp backward: softmax(L / div_temp) (None = P, i.e. T_r)
+  loss.lambda_cap          = 0                        # role capacity L_cap (0 = off); max share 0.5 of the copy
+  loss.lambda_ent          = 0                        # plan row entropy L_ent (0 = off)
+  loss.div_gate            = invader                  # invader = L_div / L_cap / L_ent only while the invader is active
+  loss.div_warmup_frac     = 0.25                     # warm-up of lambda_div / lambda_cap / lambda_ent: ends at step 1875000
+  loss.coh_reset_on_events = True                     # L_coh off at pick-up / delivery
+  model.agent_id_embed     = False                    # slot-id embedding in the proposal head
+  model.q_read_psi         = True                     # Q-head reads the psi received this step
+  model.invader_psi        = False                    # invader report (seen, position, age) in psi, read by the Q-head
+  training.total_steps     = 7500000                  # environment steps
+  training.freeze_schedules_at = None                     # schedules end at 7500000 steps
+  training.checkpoint_every = 100000                   # checkpoint + Val every N steps
+  training.eval_every      = None                     # periodic evaluation (S5 first 200) every N steps
+  training.train_only      = False                    # no Val process / live snapshots / GIFs (no best_val)
+  training.legacy          = False                    # old training: no plan losses / ratios / role statistics / psi read / coherence reset
+  L_sim                    = 2.0                      # arena side in sim units ([-1,1]^2 of mpe84); makes rho_o = 0.2 = COPA observable_range
+  eps_loc                  = 0.5                      # weight of the local term f_loc(e_i) in the consensus update (same order as eps)
+  d_psi                    = 8                        # size of the observation embedding psi sent in each message (small: radio budget)
+  q_read_dim               = 32                       # --q-read-psi (user, 2026-11-21): size of the read context (split over model.n_head heads)
+  invader_age_scale        = 10                       # --invader-psi (user, 2026-11-23): report age fed as age / 10 (steps); mode-B tracks last <= 5 steps + delay
+  T_r_schedule             = linear                   # linear | exponential anneal of T_r over total_steps
+  modeB_p_d_range          = [0.7, 1.0]               # mode-B detection probability, resampled per episode (to be set from sensor data)
+  modeB_sigma_frac_range   = [0.0, 0.05]              # mode-B position noise std as a fraction of L, resampled per episode
+  modeB_track_ttl          = 5                        # mode-B: a track is kept this many steps after its last detection ("age" feature)
+  modeB_q                  = status                   # mode-B q feature: agent carrying flag / invader alive / 1 for home & resources
+  modeB_heading_min_speed  = 0.05                     # mode-B heading = velocity direction; kept while speed <= this (sim units/s, ~0.16 m/s; max speeds 0.3-0.7)
+  dvar_add_prob            = 0.5                      # mixed events: add or remove 50/50, forced add at n_min and remove at n_max
+  leave_choice             = uniform                  # the leaving agent is chosen uniformly among the active ones
+  join_slot                = least_recently_freed     # slot (= id) given to a joiner; never-used slots first, lowest index first
+  join_position_box        = 0.95                     # joiner placed uniformly in [-box, box]^2
+  row_expiry               = relay_age                # rows carry an age; relays forward age+1; row dropped when age > tau_exp
+  age_bytes_per_row        = 1                        # extra bytes per row for the relayed age (reported separately in M7)
+  adopt_rule               = weighted_average         # a row first heard through a relay is initialised to the attention average of the received copies
+  consensus_query          = e_i                      # attention query = local encoding e_i; key = [c_l; psi_l] of the sender
+  message_age_increment    = 1                        # receiver adds 1 to a relayed age (one hop), independent of the channel delay
+  link_check               = receive_time             # range r_c is checked at receive time; the sender must have been alive at send time
+  role_input               = soft                     # Q-head input z_i = P_i[i,:] (soft); L_MI uses a straight-through Gumbel sample of row i
+  tau_iso                  = 3                        # reconnect rule: an agent that received no message for MORE than this many steps is isolated
+  reconnect_blend          = 0.5                      # reconnect rule: q_a += blend * (max q - min q) * cos(move a, direction to rally point)
+  reconnect_rally_point    = home                     # reconnect rule: static rally point (user choice: the centre, not a moving teammate)
+  reconnect_ghost_decay    = 0.9                      # reconnect obs: weight of the ghost-teammate token = decay ** (steps since last seen)
+  slow_event_interval      = [25, 40]                 # slow-event sets (D3to5_slow, D5to3_slow, Dvar_slow): one event every nu ~ U(25, 40) steps
+  length_T0                = 60                       # episode-length schedule (dashboard GIFs; training only with --length_curriculum): length at step 0
+  length_Tmax              = 300                      # episode-length schedule: length at the end of training (T grows linearly in between)
+  display_timezone         = Asia/Tokyo               # run_meta.json local start / end times use $TZ if set, else this IANA zone (user's machine)
+  strategy_scenario        = 0                        # strategy matrix: index of the fixed val35 scenario replayed at every checkpoint
+  reconnect_shaping_weight = 0.1                      # reconnect shaping: weight w of F = w (gamma Phi(s') - Phi(s)), Phi = -mean nearest-teammate distance
+  role_balance_lambda      = 0.01                     # weight of the team role balance L_bal = -H(mean role) (same order as lambda_a, lambda_c)
+  mi_posterior             = mha_gru                  # q(role | own trajectory t+1..t+T): COPA-style MHA encoder + GRU over the window
+  role_conflict            = copy_argmax              # M3: connected pairs whose argmax role for a shared row differs
+  recovery_window          = 10                       # M6: steps of the rolling reward rate used before/after an event
+  recovery_rule            = rolling_reward           # M6: steps after an event until the rolling reward rate is back to its pre-event level
+  copa_batch_adjustment    = True                     # COPA baselines keep their own batch rule batch*8/centralized_every (as in copa/config)
+  copa_m7                  = coach_downlink           # M7 for COPA = coach broadcasts n_t*(1+dz) floats every centralized_every steps
+  val_metric               = M1                       # checkpoint selection on Val: mean episodic reward
+  eval_episodes            = 1000                     # final evaluation (dycon.evaluate --run): stored scenarios per seed (the whole frozen set)
+  eval_bootstrap_resamples = 10000                    # final evaluation: bootstrap resamples for the 95 % CI of each mean
+  eval_bootstrap_seed      = 0                        # final evaluation: fixed bootstrap RNG seed, so the CI is reproducible
+  eval_hist_bins           = 30                       # final evaluation: histogram bins (integer counts get one bar per value)
+  final_eval_gif_set       = S5                       # user: final_eval.sh renders the evaluated policy (results/<TAG>/dashboard/<method>_seed<N>/best_policy.gif) on this stored set ...
+  final_eval_gif_index     = 0                        # user: ... scenario number (S5 #0: 5 agents, 145 steps; same episode for every seed / run; visual only, never selects a checkpoint)
+  modeB_equal_area_radius_frac = 0.1                      # mode-B default cone (fov_range_m: null) has the area of a disc of this radius (fraction of L): COPA's rho_o = 0.1 L; does NOT follow --obs-radius
+  periodic_eval_set        = S5                       # user: periodic evaluation (--eval-every, dycon.periodic_eval) uses this stored set ... (monitoring only; never selects a checkpoint)
+  periodic_eval_n          = 200                      # user: ... its first N scenarios (fixed, the same at every evaluation point); CLI --eval-n (smoke tests)
+  agent_id_slots           = 16                       # --agent-id-embed: embedding table size (must be >= every n_slots used, incl. dashboard views)
+  agent_id_dim             = 8                        # --agent-id-embed: embedding size
+  lambda_div_A             = 0.087                    # 
+  lambda_cap_A             = 0.024                    # 
+  lambda_ent_A             = 0.031                    # used only with --lambda-ent null (the default lambda_ent is 0: off)
+  lambda_div_B             = 0.1                      # mode B (with or without --ego; measured on B+ego)
+  lambda_cap_B             = 0.029                    # 
+  lambda_ent_B             = 0.033                    # 
+  plan_entropy_warn        = 0.9                      # warn when plan_entropy_frac (mean row H / ln m) stays above this, counted from the end of the warm-up ...
+  plan_entropy_window      = 100000                   # ... for more than this many consecutive environment steps
+  div_min_frac             = 0.01                     # after the warm-up: warn once when lambda_div * L_div < this fraction of |L_TD| (running mean)
+  grad_frac_every          = 100                      # gradient-norm ratios *_grad_frac_td computed every N updates (extra backward passes)
+  drift_min_frac           = 0.01                     # drift check at 1M steps and at the end: an active term outside [min, max] of |L_TD| is flagged
+  drift_max_frac           = 0.3                      # 
+  eval_method_labels       = {'dycon': 'DyCon', 'aqmix': 'A-QMIX', 'aqmix_full': 'A-QMIX-full', 'copa': 'COPA', 'copa_without_vi': 'COPA w/o VI'} # evaluation dashboard: display name per method (edit to B0..B5 names)
+------------------------------------------------------------------------------
+Inherited unchanged from COPA:
+  update_every             = 100
+  mixer_hidden_dim         = 128
+  mixer_embed_dim          = 128
+  coach_hidden_dim         = 128
+  centralized_every        = 4
+  vi_lambda                = 0.001
+  imaginary_lambda         = 0.5
+  agent_start_radius       = 0.12
+------------------------------------------------------------------------------
+Derived geometry: L = 2.000 sim units = 6.5 m (3.250 m/unit); rho_o = 0.200; r_c = 0.800 (2.60 m)
+==============================================================================
+[sensing] A rho=0.1L (0.65 m)   [schedules] epsilon / T_r end at step 7,500,000
+[plan losses] form sharp (tau 0, div_temp None), lambda_div 0, lambda_cap 0, lambda_ent 0 (null = calibrated default of the mode), gate invader, warm-up ends at step 1,875,000, coherence reset on
+[fast] TF32 on; agent step, mixers and role posterior compiled (first iterations compile, ~1 min)
+/usr/local/lib/python3.10/dist-packages/torch/_inductor/lowering.py:7007: UserWarning: 
+Online softmax is disabled on the fly since Inductor decides to
+split the reduction. Cut an issue to PyTorch if this is an
+important use case and you want to speed it up with online
+softmax.
+
+  warnings.warn(
+/usr/local/lib/python3.10/dist-packages/torch/_inductor/lowering.py:7007: UserWarning: 
+Online softmax is disabled on the fly since Inductor decides to
+split the reduction. Cut an issue to PyTorch if this is an
+important use case and you want to speed it up with online
+softmax.
+
+  warnings.warn(
+/usr/local/lib/python3.10/dist-packages/torch/_inductor/lowering.py:7007: UserWarning: 
+Online softmax is disabled on the fly since Inductor decides to
+split the reduction. Cut an issue to PyTorch if this is an
+important use case and you want to speed it up with online
+softmax.
+
+  warnings.warn(
+/usr/local/lib/python3.10/dist-packages/torch/_inductor/lowering.py:7007: UserWarning: 
+Online softmax is disabled on the fly since Inductor decides to
+split the reduction. Cut an issue to PyTorch if this is an
+important use case and you want to speed it up with online
+softmax.
+
+  warnings.warn(
+/usr/local/lib/python3.10/dist-packages/torch/_inductor/lowering.py:7007: UserWarning: 
+Online softmax is disabled on the fly since Inductor decides to
+split the reduction. Cut an issue to PyTorch if this is an
+important use case and you want to speed it up with online
+softmax.
+
+  warnings.warn(
+/usr/local/lib/python3.10/dist-packages/torch/_inductor/lowering.py:7007: UserWarning: 
+Online softmax is disabled on the fly since Inductor decides to
+split the reduction. Cut an issue to PyTorch if this is an
+important use case and you want to speed it up with online
+softmax.
+
+  warnings.warn(
+/usr/local/lib/python3.10/dist-packages/torch/_inductor/lowering.py:7007: UserWarning: 
+Online softmax is disabled on the fly since Inductor decides to
+split the reduction. Cut an issue to PyTorch if this is an
+important use case and you want to speed it up with online
+softmax.
+
+  warnings.warn(
+/usr/local/lib/python3.10/dist-packages/torch/_inductor/lowering.py:7007: UserWarning: 
+Online softmax is disabled on the fly since Inductor decides to
+split the reduction. Cut an issue to PyTorch if this is an
+important use case and you want to speed it up with online
+softmax.
+
+  warnings.warn(
+/usr/local/lib/python3.10/dist-packages/torch/_inductor/lowering.py:7007: UserWarning: 
+Online softmax is disabled on the fly since Inductor decides to
+split the reduction. Cut an issue to PyTorch if this is an
+important use case and you want to speed it up with online
+softmax.
+
+  warnings.warn(
+it      0  step      1160  eps 1.000  reward(100)    0.375  60s  | td 1.1898  acc 0.0000  mi 0.9848  coh 0.1355  div 1.0000  cap 2.5010  ent 0.9950  H/lnm 0.9949  M3 0.0000  same 1.0000  overlap 0.3374  s_r 1.19/1.50/1.20
+/usr/local/lib/python3.10/dist-packages/torch/_inductor/lowering.py:7007: UserWarning: 
+Online softmax is disabled on the fly since Inductor decides to
+split the reduction. Cut an issue to PyTorch if this is an
+important use case and you want to speed it up with online
+softmax.
+
+  warnings.warn(
+it     10  step     12760  eps 0.995  reward(100)    0.386  90s  | td 1.0749  acc 0.0000  mi 0.9885  coh 0.1346  div 0.7049  cap 1.4157  ent 0.9988  H/lnm 0.9988  M3 0.1836  same 0.2549  overlap 0.3337  s_r 1.31/1.31/1.31
+it     20  step     24360  eps 0.991  reward(100)    0.920  112s  | td 0.9843  acc 0.0000  mi 0.9887  coh 0.1122  div 0.7181  cap 1.3573  ent 0.9986  H/lnm 0.9986  M3 0.1297  same 0.2051  overlap 0.3337  s_r 1.31/1.34/1.30
+it     30  step     35960  eps 0.986  reward(100)    1.800  136s  | td 0.6089  acc 0.0000  mi 0.9886  coh 0.0338  div 0.6621  cap 1.1889  ent 0.9986  H/lnm 0.9986  M3 0.1278  same 0.1836  overlap 0.3336  s_r 1.33/1.36/1.35
+it     40  step     47560  eps 0.982  reward(100)    1.420  159s  | td 0.5664  acc 0.0000  mi 0.9879  coh 0.1616  div 0.6796  cap 1.1733  ent 0.9982  H/lnm 0.9982  M3 0.1491  same 0.2090  overlap 0.3338  s_r 1.30/1.36/1.35
+it     50  step     59160  eps 0.977  reward(100)    2.230  182s  | td 0.6953  acc 0.0001  mi 0.9885  coh 0.1032  div 0.6527  cap 1.0852  ent 0.9981  H/lnm 0.9980  M3 0.1479  same 0.2129  overlap 0.3337  s_r 1.32/1.34/1.31
+it     60  step     70760  eps 0.973  reward(100)    2.460  205s  | td 0.5393  acc 0.0001  mi 0.9909  coh 0.1218  div 0.6535  cap 1.2140  ent 0.9981  H/lnm 0.9981  M3 0.1305  same 0.1982  overlap 0.3338  s_r 1.31/1.39/1.37
+it     70  step     82360  eps 0.968  reward(100)    2.580  228s  | td 0.6842  acc 0.0001  mi 0.9890  coh 0.0773  div 0.6664  cap 1.1047  ent 0.9968  H/lnm 0.9969  M3 0.1379  same 0.2266  overlap 0.3340  s_r 1.31/1.36/1.31
+it     80  step     93960  eps 0.964  reward(100)    1.780  252s  | td 0.7086  acc 0.0001  mi 0.9894  coh 0.1342  div 0.5875  cap 0.9342  ent 0.9979  H/lnm 0.9978  M3 0.1610  same 0.1807  overlap 0.3337  s_r 1.28/1.33/1.34
+it     90  step    105560  eps 0.959  reward(100)    0.350  278s  | td 1.6704  acc 0.0002  mi 0.9883  coh 0.1218  div 0.6900  cap 1.2633  ent 0.9959  H/lnm 0.9960  M3 0.1722  same 0.2256  overlap 0.3343  s_r 1.30/1.36/1.28
+it    100  step    117160  eps 0.955  reward(100)    1.080  307s  | td 0.6983  acc 0.0003  mi 0.9891  coh 0.1038  div 0.6246  cap 1.0372  ent 0.9959  H/lnm 0.9957  M3 0.1405  same 0.1465  overlap 0.3336  s_r 1.32/1.33/1.33
+[checkpoint] step 100920  Val M1 -9.505  best -9.505 @ 100920
+it    110  step    128760  eps 0.950  reward(100)    1.240  333s  | td 0.7281  acc 0.0004  mi 0.9890  coh 0.1413  div 0.5765  cap 0.8375  ent 0.9963  H/lnm 0.9964  M3 0.1835  same 0.1670  overlap 0.3333  s_r 1.28/1.28/1.33
+it    120  step    140360  eps 0.946  reward(100)    1.880  356s  | td 0.6675  acc 0.0002  mi 0.9888  coh 0.1438  div 0.6629  cap 1.1580  ent 0.9964  H/lnm 0.9961  M3 0.1322  same 0.1562  overlap 0.3337  s_r 1.33/1.38/1.34
+it    130  step    151960  eps 0.942  reward(100)    0.740  379s  | td 0.7691  acc 0.0002  mi 0.9879  coh 0.1562  div 0.6994  cap 1.2919  ent 0.9953  H/lnm 0.9952  M3 0.1093  same 0.1807  overlap 0.3337  s_r 1.27/1.36/1.32
+it    140  step    163560  eps 0.937  reward(100)    1.120  402s  | td 0.8395  acc 0.0004  mi 0.9890  coh 0.0350  div 0.6372  cap 1.1255  ent 0.9943  H/lnm 0.9945  M3 0.1315  same 0.1338  overlap 0.3333  s_r 1.34/1.35/1.35
+it    150  step    175160  eps 0.933  reward(100)    1.690  426s  | td 1.0860  acc 0.0002  mi 0.9889  coh 0.1228  div 0.7111  cap 1.3262  ent 0.9943  H/lnm 0.9942  M3 0.1006  same 0.2324  overlap 0.3340  s_r 1.26/1.35/1.31
+it    160  step    186760  eps 0.929  reward(100)    1.780  449s  | td 0.8278  acc 0.0002  mi 0.9895  coh 0.2111  div 0.6292  cap 1.0792  ent 0.9952  H/lnm 0.9950  M3 0.1284  same 0.1406  overlap 0.3338  s_r 1.29/1.33/1.35
+it    170  step    198360  eps 0.924  reward(100)    3.110  473s  | td 0.9045  acc 0.0003  mi 0.9887  coh 0.1884  div 0.6770  cap 1.2514  ent 0.9943  H/lnm 0.9943  M3 0.1172  same 0.2002  overlap 0.3339  s_r 1.32/1.37/1.32
+it    180  step    209960  eps 0.920  reward(100)    2.650  500s  | td 0.9663  acc 0.0003  mi 0.9895  coh 0.0514  div 0.5901  cap 0.9973  ent 0.9946  H/lnm 0.9947  M3 0.1809  same 0.1748  overlap 0.3338  s_r 1.38/1.35/1.31
+[checkpoint] step 200680  Val M1 -7.425  best -7.425 @ 200680
+it    190  step    221560  eps 0.916  reward(100)    3.530  529s  | td 1.0550  acc 0.0002  mi 0.9884  coh 0.1071  div 0.6446  cap 1.1378  ent 0.9952  H/lnm 0.9953  M3 0.1537  same 0.1719  overlap 0.3339  s_r 1.31/1.36/1.32
+it    200  step    233160  eps 0.911  reward(100)    4.180  552s  | td 1.1324  acc 0.0002  mi 0.9897  coh 0.1930  div 0.6400  cap 1.1871  ent 0.9952  H/lnm 0.9951  M3 0.1404  same 0.2002  overlap 0.3337  s_r 1.34/1.38/1.34
+it    210  step    244760  eps 0.907  reward(100)    3.100  576s  | td 1.1097  acc 0.0003  mi 0.9891  coh 0.0871  div 0.7102  cap 1.5199  ent 0.9933  H/lnm 0.9932  M3 0.1301  same 0.2109  overlap 0.3345  s_r 1.35/1.46/1.36
+it    220  step    256360  eps 0.903  reward(100)    2.320  599s  | td 1.2339  acc 0.0002  mi 0.9898  coh 0.2041  div 0.6670  cap 1.2252  ent 0.9941  H/lnm 0.9936  M3 0.1438  same 0.2207  overlap 0.3347  s_r 1.29/1.39/1.34
+it    230  step    267960  eps 0.899  reward(100)    0.590  623s  | td 0.8951  acc 0.0003  mi 0.9891  coh 0.0614  div 0.6456  cap 1.1513  ent 0.9942  H/lnm 0.9943  M3 0.1828  same 0.1621  overlap 0.3340  s_r 1.31/1.35/1.31
+it    240  step    279560  eps 0.895  reward(100)    2.410  647s  | td 1.0937  acc 0.0004  mi 0.9877  coh 0.0310  div 0.6572  cap 1.1919  ent 0.9929  H/lnm 0.9929  M3 0.1671  same 0.1396  overlap 0.3336  s_r 1.35/1.36/1.29
+it    250  step    291160  eps 0.891  reward(100)    5.060  670s  | td 0.9299  acc 0.0003  mi 0.9903  coh 0.1491  div 0.6818  cap 1.3323  ent 0.9939  H/lnm 0.9936  M3 0.1231  same 0.1729  overlap 0.3338  s_r 1.31/1.38/1.35
+it    260  step    302760  eps 0.886  reward(100)    5.010  696s  | td 0.9299  acc 0.0003  mi 0.9865  coh 0.1585  div 0.6812  cap 1.2611  ent 0.9934  H/lnm 0.9932  M3 0.1655  same 0.1855  overlap 0.3341  s_r 1.30/1.37/1.32
+it    270  step    314360  eps 0.882  reward(100)    3.530  725s  | td 1.1293  acc 0.0003  mi 0.9876  coh 0.0836  div 0.6429  cap 1.1474  ent 0.9931  H/lnm 0.9929  M3 0.1685  same 0.1689  overlap 0.3343  s_r 1.31/1.34/1.30
+[checkpoint] step 300440  Val M1 -0.105  best -0.105 @ 300440
+it    280  step    325960  eps 0.878  reward(100)    7.630  751s  | td 0.8872  acc 0.0003  mi 0.9891  coh 0.0700  div 0.6225  cap 1.0135  ent 0.9936  H/lnm 0.9934  M3 0.1461  same 0.1562  overlap 0.3344  s_r 1.29/1.34/1.35
+it    290  step    337560  eps 0.874  reward(100)    3.350  775s  | td 0.9558  acc 0.0003  mi 0.9901  coh 0.1184  div 0.6771  cap 1.2201  ent 0.9944  H/lnm 0.9940  M3 0.1638  same 0.2002  overlap 0.3342  s_r 1.31/1.33/1.29
+it    300  step    349160  eps 0.870  reward(100)    6.040  798s  | td 0.7976  acc 0.0003  mi 0.9892  coh 0.1020  div 0.6963  cap 1.2629  ent 0.9917  H/lnm 0.9918  M3 0.1231  same 0.2334  overlap 0.3348  s_r 1.26/1.35/1.28
+it    310  step    360760  eps 0.866  reward(100)    6.030  822s  | td 0.9579  acc 0.0004  mi 0.9868  coh 0.1650  div 0.7573  cap 1.5149  ent 0.9919  H/lnm 0.9919  M3 0.0994  same 0.2891  overlap 0.3346  s_r 1.29/1.39/1.26
+it    320  step    372360  eps 0.862  reward(100)    4.620  846s  | td 1.1243  acc 0.0004  mi 0.9890  coh 0.1410  div 0.6400  cap 1.1288  ent 0.9937  H/lnm 0.9931  M3 0.1515  same 0.1846  overlap 0.3343  s_r 1.35/1.36/1.34
+it    330  step    383960  eps 0.858  reward(100)    6.140  869s  | td 0.8992  acc 0.0004  mi 0.9917  coh 0.1705  div 0.6877  cap 1.2722  ent 0.9926  H/lnm 0.9922  M3 0.1423  same 0.2373  overlap 0.3347  s_r 1.30/1.36/1.28
+it    340  step    395560  eps 0.854  reward(100)    4.240  892s  | td 0.8279  acc 0.0003  mi 0.9885  coh 0.1458  div 0.7123  cap 1.3841  ent 0.9910  H/lnm 0.9911  M3 0.1113  same 0.2354  overlap 0.3350  s_r 1.28/1.39/1.34
+it    350  step    407160  eps 0.850  reward(100)    4.820  919s  | td 1.0696  acc 0.0003  mi 0.9876  coh 0.1445  div 0.7249  cap 1.5273  ent 0.9891  H/lnm 0.9898  M3 0.1186  same 0.2490  overlap 0.3362  s_r 1.30/1.47/1.31
+it    360  step    418760  eps 0.846  reward(100)    5.140  948s  | td 0.9881  acc 0.0004  mi 0.9899  coh 0.1732  div 0.6948  cap 1.2947  ent 0.9920  H/lnm 0.9915  M3 0.1413  same 0.2520  overlap 0.3341  s_r 1.31/1.36/1.31
+[checkpoint] step 400200  Val M1 9.180  best 9.180 @ 400200
+it    370  step    430360  eps 0.842  reward(100)    5.640  973s  | td 1.2257  acc 0.0005  mi 0.9906  coh 0.2453  div 0.6389  cap 1.1846  ent 0.9914  H/lnm 0.9913  M3 0.1586  same 0.2168  overlap 0.3345  s_r 1.36/1.38/1.33
+it    380  step    441960  eps 0.839  reward(100)    6.150  997s  | td 0.9356  acc 0.0005  mi 0.9909  coh 0.1538  div 0.6077  cap 0.9524  ent 0.9922  H/lnm 0.9917  M3 0.1885  same 0.1631  overlap 0.3349  s_r 1.28/1.34/1.31
+it    390  step    453560  eps 0.835  reward(100)    6.040  1022s  | td 1.2556  acc 0.0005  mi 0.9887  coh 0.1270  div 0.6388  cap 1.1549  ent 0.9900  H/lnm 0.9900  M3 0.1800  same 0.1582  overlap 0.3343  s_r 1.32/1.35/1.29
+it    400  step    465160  eps 0.831  reward(100)    6.200  1046s  | td 1.2465  acc 0.0006  mi 0.9900  coh 0.1258  div 0.6701  cap 1.2399  ent 0.9898  H/lnm 0.9900  M3 0.1589  same 0.1553  overlap 0.3348  s_r 1.32/1.38/1.33
+it    410  step    476760  eps 0.827  reward(100)    5.300  1070s  | td 1.1684  acc 0.0005  mi 0.9878  coh 0.1962  div 0.6512  cap 1.1158  ent 0.9885  H/lnm 0.9884  M3 0.1435  same 0.2266  overlap 0.3347  s_r 1.26/1.38/1.31
+it    420  step    488360  eps 0.823  reward(100)    6.450  1095s  | td 1.0887  acc 0.0006  mi 0.9895  coh 0.0444  div 0.6153  cap 1.0652  ent 0.9898  H/lnm 0.9895  M3 0.1665  same 0.1494  overlap 0.3346  s_r 1.36/1.37/1.32
+it    430  step    499960  eps 0.819  reward(100)    5.910  1120s  | td 0.9885  acc 0.0006  mi 0.9895  coh 0.1455  div 0.6346  cap 1.1519  ent 0.9886  H/lnm 0.9884  M3 0.1681  same 0.1963  overlap 0.3350  s_r 1.34/1.33/1.27
+it    440  step    511560  eps 0.816  reward(100)    6.300  1150s  | td 1.0372  acc 0.0007  mi 0.9880  coh 0.1491  div 0.6266  cap 1.1082  ent 0.9897  H/lnm 0.9887  M3 0.1630  same 0.1650  overlap 0.3343  s_r 1.32/1.32/1.33
+[checkpoint] step 501120  Val M1 10.970  best 10.970 @ 501120
+it    450  step    523160  eps 0.812  reward(100)    6.190  1178s  | td 1.0692  acc 0.0008  mi 0.9873  coh 0.1560  div 0.6266  cap 1.1348  ent 0.9868  H/lnm 0.9876  M3 0.1466  same 0.1836  overlap 0.3348  s_r 1.38/1.37/1.39
+it    460  step    534760  eps 0.808  reward(100)    8.330  1203s  | td 1.2113  acc 0.0006  mi 0.9847  coh 0.1221  div 0.6267  cap 1.1258  ent 0.9883  H/lnm 0.9882  M3 0.1648  same 0.1777  overlap 0.3347  s_r 1.31/1.39/1.30
+it    470  step    546360  eps 0.804  reward(100)    8.310  1228s  | td 1.3040  acc 0.0007  mi 0.9841  coh 0.1115  div 0.6307  cap 1.1325  ent 0.9866  H/lnm 0.9866  M3 0.1579  same 0.1934  overlap 0.3352  s_r 1.30/1.37/1.28
+it    480  step    557960  eps 0.801  reward(100)    6.400  1252s  | td 1.3140  acc 0.0010  mi 0.9859  coh 0.1346  div 0.5815  cap 0.9032  ent 0.9864  H/lnm 0.9863  M3 0.1787  same 0.1533  overlap 0.3345  s_r 1.32/1.27/1.31
+it    490  step    569560  eps 0.797  reward(100)    8.640  1276s  | td 1.3946  acc 0.0009  mi 0.9894  coh 0.1972  div 0.5746  cap 0.8926  ent 0.9852  H/lnm 0.9853  M3 0.1958  same 0.1865  overlap 0.3355  s_r 1.38/1.27/1.33
+it    500  step    581160  eps 0.793  reward(100)    6.390  1301s  | td 1.1380  acc 0.0009  mi 0.9917  coh 0.1521  div 0.5828  cap 0.9113  ent 0.9831  H/lnm 0.9839  M3 0.1793  same 0.1357  overlap 0.3351  s_r 1.36/1.34/1.34
+it    510  step    592760  eps 0.790  reward(100)    5.850  1325s  | td 1.2346  acc 0.0007  mi 0.9916  coh 0.1573  div 0.6153  cap 1.0788  ent 0.9864  H/lnm 0.9864  M3 0.1674  same 0.1621  overlap 0.3358  s_r 1.35/1.32/1.32
+it    520  step    604360  eps 0.786  reward(100)    7.440  1350s  | td 1.2128  acc 0.0008  mi 0.9904  coh 0.1630  div 0.6102  cap 1.0104  ent 0.9857  H/lnm 0.9853  M3 0.1685  same 0.1768  overlap 0.3359  s_r 1.26/1.30/1.30
+it    530  step    615960  eps 0.782  reward(100)    6.810  1381s  | td 1.1581  acc 0.0009  mi 0.9835  coh 0.1880  div 0.5820  cap 1.0066  ent 0.9867  H/lnm 0.9856  M3 0.1681  same 0.1875  overlap 0.3354  s_r 1.33/1.39/1.28
+[checkpoint] step 600880  Val M1 8.130  best 10.970 @ 501120
+it    540  step    627560  eps 0.779  reward(100)    6.710  1407s  | td 1.6275  acc 0.0008  mi 0.9884  coh 0.0882  div 0.5973  cap 1.1032  ent 0.9835  H/lnm 0.9830  M3 0.1510  same 0.1338  overlap 0.3352  s_r 1.29/1.37/1.39
+it    550  step    639160  eps 0.775  reward(100)    7.840  1432s  | td 1.1122  acc 0.0008  mi 0.9845  coh 0.1131  div 0.5750  cap 0.9381  ent 0.9847  H/lnm 0.9843  M3 0.1843  same 0.1631  overlap 0.3357  s_r 1.32/1.29/1.30
+it    560  step    650760  eps 0.771  reward(100)    7.650  1456s  | td 1.2280  acc 0.0009  mi 0.9884  coh 0.0343  div 0.6061  cap 1.0658  ent 0.9853  H/lnm 0.9850  M3 0.1780  same 0.1660  overlap 0.3353  s_r 1.33/1.31/1.32
+it    570  step    662360  eps 0.768  reward(100)   10.160  1481s  | td 1.0141  acc 0.0008  mi 0.9871  coh 0.1266  div 0.5989  cap 1.0314  ent 0.9855  H/lnm 0.9854  M3 0.1808  same 0.1621  overlap 0.3343  s_r 1.33/1.34/1.34
+it    580  step    673960  eps 0.764  reward(100)    9.430  1505s  | td 1.2615  acc 0.0008  mi 0.9875  coh 0.1436  div 0.6461  cap 1.2743  ent 0.9805  H/lnm 0.9813  M3 0.1529  same 0.1357  overlap 0.3366  s_r 1.26/1.38/1.39
+it    590  step    685560  eps 0.761  reward(100)    8.620  1529s  | td 0.8166  acc 0.0007  mi 0.9843  coh 0.1063  div 0.6222  cap 1.1050  ent 0.9835  H/lnm 0.9835  M3 0.1450  same 0.1572  overlap 0.3363  s_r 1.27/1.36/1.35
+it    600  step    697160  eps 0.757  reward(100)   10.910  1554s  | td 0.8994  acc 0.0010  mi 0.9856  coh 0.1148  div 0.5874  cap 1.0266  ent 0.9840  H/lnm 0.9834  M3 0.1726  same 0.1445  overlap 0.3350  s_r 1.31/1.36/1.34
+it    610  step    708760  eps 0.754  reward(100)   10.610  1581s  | td 1.0622  acc 0.0010  mi 0.9874  coh 0.1238  div 0.5759  cap 1.0430  ent 0.9851  H/lnm 0.9845  M3 0.1997  same 0.1934  overlap 0.3360  s_r 1.36/1.37/1.29
+[checkpoint] step 700640  Val M1 23.225  best 23.225 @ 700640
+it    620  step    720360  eps 0.750  reward(100)   12.190  1611s  | td 1.0478  acc 0.0011  mi 0.9856  coh 0.0485  div 0.5788  cap 0.9936  ent 0.9817  H/lnm 0.9814  M3 0.1583  same 0.1709  overlap 0.3367  s_r 1.31/1.33/1.35
+it    630  step    731960  eps 0.747  reward(100)   11.870  1638s  | td 0.7448  acc 0.0009  mi 0.9918  coh 0.0823  div 0.5731  cap 1.0509  ent 0.9840  H/lnm 0.9838  M3 0.1763  same 0.1846  overlap 0.3358  s_r 1.31/1.32/1.31
+it    640  step    743560  eps 0.743  reward(100)   12.500  1662s  | td 1.0857  acc 0.0010  mi 0.9889  coh 0.1248  div 0.6192  cap 1.0648  ent 0.9812  H/lnm 0.9820  M3 0.1522  same 0.1680  overlap 0.3367  s_r 1.28/1.37/1.35
+it    650  step    755160  eps 0.740  reward(100)   14.320  1686s  | td 0.7642  acc 0.0013  mi 0.9914  coh 0.1686  div 0.5986  cap 1.0247  ent 0.9775  H/lnm 0.9776  M3 0.1312  same 0.1680  overlap 0.3368  s_r 1.27/1.36/1.36
+it    660  step    766760  eps 0.737  reward(100)   15.980  1711s  | td 0.9922  acc 0.0012  mi 0.9919  coh 0.1858  div 0.6007  cap 1.1202  ent 0.9805  H/lnm 0.9804  M3 0.1540  same 0.1484  overlap 0.3355  s_r 1.30/1.43/1.34
+it    670  step    778360  eps 0.733  reward(100)   14.030  1735s  | td 1.0085  acc 0.0016  mi 0.9894  coh 0.1329  div 0.6194  cap 1.2075  ent 0.9799  H/lnm 0.9793  M3 0.1495  same 0.1660  overlap 0.3353  s_r 1.38/1.33/1.36
+it    680  step    789960  eps 0.730  reward(100)   14.260  1759s  | td 0.8740  acc 0.0015  mi 0.9897  coh 0.1178  div 0.5951  cap 1.0839  ent 0.9748  H/lnm 0.9744  M3 0.1512  same 0.1816  overlap 0.3378  s_r 1.28/1.42/1.32
+it    690  step    801560  eps 0.726  reward(100)   17.320  1784s  | td 1.0526  acc 0.0013  mi 0.9863  coh 0.0721  div 0.6033  cap 1.0777  ent 0.9760  H/lnm 0.9755  M3 0.1557  same 0.1611  overlap 0.3374  s_r 1.23/1.41/1.31
+it    700  step    813160  eps 0.723  reward(100)   16.370  1813s  | td 1.1646  acc 0.0021  mi 0.9924  coh 0.0440  div 0.5200  cap 0.8116  ent 0.9746  H/lnm 0.9759  M3 0.1850  same 0.1240  overlap 0.3353  s_r 1.34/1.37/1.27
+[checkpoint] step 800400  Val M1 33.180  best 33.180 @ 800400
+it    710  step    824760  eps 0.720  reward(100)   19.700  1841s  | td 1.0163  acc 0.0015  mi 0.9901  coh 0.1122  div 0.5938  cap 1.0962  ent 0.9755  H/lnm 0.9756  M3 0.1678  same 0.1377  overlap 0.3368  s_r 1.31/1.39/1.37
+it    720  step    836360  eps 0.716  reward(100)   20.060  1865s  | td 1.0610  acc 0.0015  mi 0.9877  coh 0.1221  div 0.6347  cap 1.2249  ent 0.9760  H/lnm 0.9758  M3 0.1439  same 0.2002  overlap 0.3383  s_r 1.34/1.27/1.41
+it    730  step    847960  eps 0.713  reward(100)   19.010  1890s  | td 0.9401  acc 0.0015  mi 0.9932  coh 0.1019  div 0.5886  cap 1.0417  ent 0.9745  H/lnm 0.9751  M3 0.1491  same 0.2080  overlap 0.3384  s_r 1.23/1.48/1.33
+it    740  step    859560  eps 0.710  reward(100)   20.050  1914s  | td 1.0427  acc 0.0015  mi 0.9909  coh 0.0910  div 0.6015  cap 1.1690  ent 0.9768  H/lnm 0.9770  M3 0.1551  same 0.1504  overlap 0.3361  s_r 1.31/1.41/1.38
+it    750  step    871160  eps 0.706  reward(100)   20.090  1939s  | td 0.9681  acc 0.0012  mi 0.9856  coh 0.0363  div 0.6006  cap 1.1145  ent 0.9734  H/lnm 0.9737  M3 0.1471  same 0.1680  overlap 0.3373  s_r 1.25/1.43/1.42
+it    760  step    882760  eps 0.703  reward(100)   22.070  1963s  | td 1.0612  acc 0.0016  mi 0.9896  coh 0.1515  div 0.5889  cap 1.0552  ent 0.9726  H/lnm 0.9720  M3 0.1588  same 0.1768  overlap 0.3377  s_r 1.21/1.36/1.36
+it    770  step    894360  eps 0.700  reward(100)   21.080  1988s  | td 1.0554  acc 0.0016  mi 0.9879  coh 0.2062  div 0.5998  cap 1.0618  ent 0.9725  H/lnm 0.9712  M3 0.1549  same 0.1973  overlap 0.3396  s_r 1.20/1.43/1.36
+it    780  step    905960  eps 0.697  reward(100)   20.040  2014s  | td 1.3214  acc 0.0017  mi 0.9892  coh 0.1464  div 0.6116  cap 1.2025  ent 0.9715  H/lnm 0.9706  M3 0.1522  same 0.2051  overlap 0.3393  s_r 1.23/1.45/1.31
+it    790  step    917560  eps 0.693  reward(100)   22.450  2044s  | td 1.3901  acc 0.0021  mi 0.9933  coh 0.1227  div 0.5945  cap 1.1850  ent 0.9732  H/lnm 0.9734  M3 0.1810  same 0.1348  overlap 0.3370  s_r 1.33/1.41/1.36
+[checkpoint] step 900160  Val M1 32.740  best 33.180 @ 800400
+it    800  step    929160  eps 0.690  reward(100)   23.980  2070s  | td 1.1994  acc 0.0019  mi 0.9935  coh 0.2245  div 0.6292  cap 1.2152  ent 0.9651  H/lnm 0.9635  M3 0.1531  same 0.2188  overlap 0.3425  s_r 1.25/1.46/1.34
+it    810  step    940760  eps 0.687  reward(100)   21.070  2095s  | td 1.1611  acc 0.0018  mi 0.9933  coh 0.0535  div 0.6041  cap 1.1212  ent 0.9735  H/lnm 0.9739  M3 0.1789  same 0.1494  overlap 0.3367  s_r 1.27/1.34/1.34
+it    820  step    952360  eps 0.684  reward(100)   20.740  2120s  | td 1.1444  acc 0.0021  mi 0.9909  coh 0.1905  div 0.6299  cap 1.2742  ent 0.9663  H/lnm 0.9660  M3 0.1733  same 0.1816  overlap 0.3387  s_r 1.29/1.35/1.39
+it    830  step    963960  eps 0.681  reward(100)   24.580  2145s  | td 1.2339  acc 0.0028  mi 0.9902  coh 0.1148  div 0.5851  cap 1.1115  ent 0.9667  H/lnm 0.9666  M3 0.1794  same 0.1084  overlap 0.3361  s_r 1.34/1.41/1.36
+it    840  step    975560  eps 0.678  reward(100)   19.310  2169s  | td 0.9460  acc 0.0027  mi 0.9920  coh 0.0900  div 0.5542  cap 0.9633  ent 0.9660  H/lnm 0.9661  M3 0.1861  same 0.1143  overlap 0.3369  s_r 1.25/1.44/1.33
+it    850  step    987160  eps 0.674  reward(100)   18.090  2194s  | td 0.9906  acc 0.0027  mi 0.9901  coh 0.1281  div 0.5727  cap 1.0763  ent 0.9663  H/lnm 0.9664  M3 0.1834  same 0.1367  overlap 0.3375  s_r 1.34/1.33/1.35
+it    860  step    998760  eps 0.671  reward(100)   20.340  2218s  | td 1.0519  acc 0.0038  mi 0.9870  coh 0.1207  div 0.5474  cap 0.9429  ent 0.9568  H/lnm 0.9570  M3 0.1925  same 0.1348  overlap 0.3386  s_r 1.35/1.40/1.29
+[plan drift] at 1M steps (step 1,000,064; running mean of the last 100 updates; % of |L_TD|; band 1-30 %)
+  L_div value   2.285 %  grad   4.097 %  (off: would-be ratio at the calibrated weight)
+  L_cap value   1.102 %  grad   7.262 %  (off: would-be ratio at the calibrated weight)
+  L_ent value   1.412 %  grad   0.642 %  (off: would-be ratio at the calibrated weight)
+it    870  step   1010360  eps 0.668  reward(100)   22.690  2246s  | td 0.8506  acc 0.0036  mi 0.9916  coh 0.1233  div 0.5524  cap 0.9745  ent 0.9591  H/lnm 0.9594  M3 0.2018  same 0.1475  overlap 0.3378  s_r 1.32/1.41/1.30
+[checkpoint] step 1001080  Val M1 40.345  best 40.345 @ 1001080
+it    880  step   1021960  eps 0.665  reward(100)   22.440  2275s  | td 1.0469  acc 0.0037  mi 0.9871  coh 0.1702  div 0.5212  cap 0.8111  ent 0.9619  H/lnm 0.9598  M3 0.2032  same 0.1729  overlap 0.3379  s_r 1.44/1.27/1.23
+it    890  step   1033560  eps 0.662  reward(100)   25.910  2300s  | td 1.2756  acc 0.0035  mi 0.9881  coh 0.1692  div 0.5419  cap 0.8802  ent 0.9514  H/lnm 0.9524  M3 0.1788  same 0.1279  overlap 0.3381  s_r 1.24/1.39/1.33
+it    900  step   1045160  eps 0.659  reward(100)   23.690  2325s  | td 1.1543  acc 0.0036  mi 0.9908  coh 0.1465  div 0.5401  cap 0.9100  ent 0.9592  H/lnm 0.9581  M3 0.1814  same 0.1230  overlap 0.3363  s_r 1.25/1.36/1.33
+it    910  step   1056760  eps 0.656  reward(100)   25.670  2349s  | td 1.3187  acc 0.0035  mi 0.9890  coh 0.1118  div 0.5744  cap 1.0386  ent 0.9536  H/lnm 0.9531  M3 0.1609  same 0.1260  overlap 0.3400  s_r 1.25/1.56/1.23
+it    920  step   1068360  eps 0.653  reward(100)   21.390  2374s  | td 1.1633  acc 0.0039  mi 0.9862  coh 0.0760  div 0.5238  cap 0.8753  ent 0.9565  H/lnm 0.9572  M3 0.1858  same 0.0859  overlap 0.3369  s_r 1.36/1.32/1.28
+it    930  step   1079960  eps 0.650  reward(100)   23.760  2399s  | td 1.0876  acc 0.0032  mi 0.9960  coh 0.1930  div 0.5658  cap 1.0700  ent 0.9614  H/lnm 0.9583  M3 0.1735  same 0.1367  overlap 0.3378  s_r 1.34/1.34/1.33
+it    940  step   1091560  eps 0.647  reward(100)   23.900  2423s  | td 1.1562  acc 0.0033  mi 0.9953  coh 0.1059  div 0.5664  cap 1.0525  ent 0.9587  H/lnm 0.9581  M3 0.1734  same 0.1367  overlap 0.3374  s_r 1.38/1.32/1.33
+it    950  step   1103160  eps 0.644  reward(100)   26.530  2448s  | td 1.1584  acc 0.0042  mi 0.9946  coh 0.1010  div 0.5463  cap 0.9560  ent 0.9497  H/lnm 0.9503  M3 0.1682  same 0.1367  overlap 0.3359  s_r 1.34/1.39/1.27
+it    960  step   1114760  eps 0.641  reward(100)   27.340  2477s  | td 1.1541  acc 0.0033  mi 0.9871  coh 0.1533  div 0.5774  cap 1.1080  ent 0.9509  H/lnm 0.9509  M3 0.1491  same 0.1748  overlap 0.3386  s_r 1.28/1.39/1.29
+[checkpoint] step 1100840  Val M1 37.335  best 40.345 @ 1001080
+it    970  step   1126360  eps 0.638  reward(100)   26.810  2505s  | td 1.2802  acc 0.0036  mi 0.9896  coh 0.1106  div 0.5581  cap 1.0139  ent 0.9521  H/lnm 0.9516  M3 0.1726  same 0.1143  overlap 0.3369  s_r 1.26/1.39/1.30
+it    980  step   1137960  eps 0.635  reward(100)   26.830  2530s  | td 1.2994  acc 0.0045  mi 0.9868  coh 0.1253  div 0.5605  cap 1.0093  ent 0.9559  H/lnm 0.9549  M3 0.1696  same 0.1875  overlap 0.3405  s_r 1.45/1.25/1.28
+it    990  step   1149560  eps 0.632  reward(100)   25.150  2555s  | td 1.2938  acc 0.0044  mi 0.9847  coh 0.0869  div 0.5254  cap 0.9148  ent 0.9580  H/lnm 0.9547  M3 0.1721  same 0.1221  overlap 0.3383  s_r 1.46/1.30/1.27
+it   1000  step   1161160  eps 0.629  reward(100)   27.010  2580s  | td 1.2927  acc 0.0041  mi 0.9873  coh 0.1723  div 0.5604  cap 1.0210  ent 0.9534  H/lnm 0.9524  M3 0.1931  same 0.1797  overlap 0.3392  s_r 1.41/1.28/1.29
+it   1010  step   1172760  eps 0.626  reward(100)   22.720  2604s  | td 1.3884  acc 0.0054  mi 0.9876  coh 0.1597  div 0.5340  cap 0.9595  ent 0.9450  H/lnm 0.9438  M3 0.1748  same 0.1172  overlap 0.3411  s_r 1.42/1.34/1.26
+it   1020  step   1184360  eps 0.623  reward(100)   26.240  2628s  | td 1.1696  acc 0.0050  mi 0.9815  coh 0.2164  div 0.5447  cap 0.9307  ent 0.9492  H/lnm 0.9454  M3 0.1739  same 0.1299  overlap 0.3384  s_r 1.41/1.35/1.27
+it   1030  step   1195960  eps 0.620  reward(100)   23.910  2652s  | td 1.4308  acc 0.0051  mi 0.9768  coh 0.1237  div 0.5288  cap 0.9307  ent 0.9447  H/lnm 0.9458  M3 0.1738  same 0.0947  overlap 0.3391  s_r 1.41/1.23/1.37
+it   1040  step   1207560  eps 0.618  reward(100)   23.340  2679s  | td 1.5776  acc 0.0051  mi 0.9789  coh 0.1364  div 0.5619  cap 0.9434  ent 0.9376  H/lnm 0.9356  M3 0.1632  same 0.1348  overlap 0.3393  s_r 1.36/1.26/1.36
+[checkpoint] step 1200600  Val M1 45.570  best 45.570 @ 1200600
+it   1050  step   1219160  eps 0.615  reward(100)   24.220  2708s  | td 1.8243  acc 0.0050  mi 0.9743  coh 0.1185  div 0.5166  cap 0.8247  ent 0.9415  H/lnm 0.9420  M3 0.1749  same 0.1162  overlap 0.3420  s_r 1.44/1.19/1.35
+it   1060  step   1230760  eps 0.612  reward(100)   23.740  2734s  | td 1.6080  acc 0.0049  mi 0.9815  coh 0.1062  div 0.5170  cap 0.8559  ent 0.9274  H/lnm 0.9278  M3 0.1645  same 0.1104  overlap 0.3452  s_r 1.36/1.16/1.40
+it   1070  step   1242360  eps 0.609  reward(100)   21.730  2759s  | td 1.6959  acc 0.0051  mi 0.9778  coh 0.2017  div 0.5198  cap 0.8095  ent 0.9350  H/lnm 0.9340  M3 0.1618  same 0.1045  overlap 0.3411  s_r 1.38/1.18/1.40
+it   1080  step   1253960  eps 0.606  reward(100)   20.450  2783s  | td 1.6356  acc 0.0050  mi 0.9839  coh 0.1515  div 0.5402  cap 0.9104  ent 0.9338  H/lnm 0.9323  M3 0.1489  same 0.1279  overlap 0.3441  s_r 1.48/1.09/1.36
+it   1090  step   1265560  eps 0.603  reward(100)   21.180  2808s  | td 1.3601  acc 0.0067  mi 0.9806  coh 0.2491  div 0.4757  cap 0.6385  ent 0.9338  H/lnm 0.9322  M3 0.1850  same 0.0967  overlap 0.3403  s_r 1.38/1.23/1.35
+it   1100  step   1277160  eps 0.601  reward(100)   18.980  2832s  | td 1.7793  acc 0.0059  mi 0.9741  coh 0.2446  div 0.5081  cap 0.7828  ent 0.9247  H/lnm 0.9253  M3 0.1650  same 0.1162  overlap 0.3439  s_r 1.29/1.29/1.47
+it   1110  step   1288760  eps 0.598  reward(100)   18.230  2857s  | td 1.5552  acc 0.0058  mi 0.9759  coh 0.2652  div 0.5086  cap 0.7560  ent 0.9280  H/lnm 0.9289  M3 0.1735  same 0.1104  overlap 0.3411  s_r 1.38/1.24/1.34
+it   1120  step   1300360  eps 0.595  reward(100)   18.230  2881s  | td 1.7163  acc 0.0051  mi 0.9787  coh 0.1516  div 0.4895  cap 0.7247  ent 0.9309  H/lnm 0.9282  M3 0.1740  same 0.1025  overlap 0.3410  s_r 1.46/1.20/1.30
+it   1130  step   1311960  eps 0.592  reward(100)   18.920  2909s  | td 2.2471  acc 0.0053  mi 0.9721  coh 0.1090  div 0.4958  cap 0.7154  ent 0.9295  H/lnm 0.9264  M3 0.1826  same 0.1162  overlap 0.3422  s_r 1.41/1.16/1.44
+[checkpoint] step 1300360  Val M1 24.310  best 45.570 @ 1200600
+it   1140  step   1323560  eps 0.590  reward(100)   18.520  2938s  | td 2.2301  acc 0.0053  mi 0.9714  coh 0.1987  div 0.5759  cap 1.0784  ent 0.9294  H/lnm 0.9259  M3 0.1473  same 0.1875  overlap 0.3482  s_r 1.37/1.26/1.39
+it   1150  step   1335160  eps 0.587  reward(100)   16.350  2963s  | td 1.7430  acc 0.0054  mi 0.9627  coh 0.1216  div 0.5110  cap 0.8510  ent 0.9292  H/lnm 0.9258  M3 0.1696  same 0.1152  overlap 0.3432  s_r 1.48/1.27/1.35
+it   1160  step   1346760  eps 0.584  reward(100)   14.730  2987s  | td 2.0010  acc 0.0059  mi 0.9594  coh 0.1605  div 0.5400  cap 0.9141  ent 0.9164  H/lnm 0.9167  M3 0.1614  same 0.1357  overlap 0.3494  s_r 1.40/1.15/1.31
+it   1170  step   1358360  eps 0.581  reward(100)   18.570  3013s  | td 2.1839  acc 0.0058  mi 0.9599  coh 0.1717  div 0.5327  cap 0.8296  ent 0.9147  H/lnm 0.9109  M3 0.1517  same 0.1367  overlap 0.3456  s_r 1.45/1.25/1.26
+it   1180  step   1369960  eps 0.579  reward(100)   17.940  3038s  | td 1.4577  acc 0.0058  mi 0.9717  coh 0.1665  div 0.5131  cap 0.8295  ent 0.9174  H/lnm 0.9141  M3 0.1552  same 0.1367  overlap 0.3440  s_r 1.38/1.28/1.32
+it   1190  step   1381560  eps 0.576  reward(100)   19.330  3062s  | td 2.0692  acc 0.0055  mi 0.9740  coh 0.2120  div 0.5754  cap 0.9973  ent 0.8965  H/lnm 0.8951  M3 0.1313  same 0.1572  overlap 0.3529  s_r 1.31/1.44/1.23
+it   1200  step   1393160  eps 0.573  reward(100)   19.730  3087s  | td 2.1558  acc 0.0051  mi 0.9535  coh 0.1272  div 0.5385  cap 0.9033  ent 0.9076  H/lnm 0.9078  M3 0.1425  same 0.1309  overlap 0.3464  s_r 1.27/1.38/1.32
+it   1210  step   1404760  eps 0.571  reward(100)   20.880  3112s  | td 1.7423  acc 0.0057  mi 0.9714  coh 0.1780  div 0.5021  cap 0.7665  ent 0.9031  H/lnm 0.9028  M3 0.1615  same 0.1240  overlap 0.3453  s_r 1.37/1.37/1.33
+it   1220  step   1416360  eps 0.568  reward(100)   18.340  3140s  | td 1.9095  acc 0.0066  mi 0.9491  coh 0.1423  div 0.5077  cap 0.7864  ent 0.8932  H/lnm 0.8904  M3 0.1387  same 0.1543  overlap 0.3474  s_r 1.27/1.31/1.31
+[checkpoint] step 1400120  Val M1 35.565  best 45.570 @ 1200600
+it   1230  step   1427960  eps 0.566  reward(100)   20.990  3169s  | td 1.7824  acc 0.0065  mi 0.9508  coh 0.1170  div 0.5563  cap 0.9221  ent 0.8903  H/lnm 0.8917  M3 0.1441  same 0.1924  overlap 0.3582  s_r 1.57/1.23/1.24
+it   1240  step   1439560  eps 0.563  reward(100)   20.140  3193s  | td 2.4073  acc 0.0058  mi 0.9450  coh 0.1059  div 0.5154  cap 0.8056  ent 0.8845  H/lnm 0.8817  M3 0.1483  same 0.1582  overlap 0.3543  s_r 1.43/1.27/1.26
+it   1250  step   1451160  eps 0.560  reward(100)   21.000  3218s  | td 2.3963  acc 0.0062  mi 0.9613  coh 0.1853  div 0.5530  cap 1.0354  ent 0.8908  H/lnm 0.8920  M3 0.1479  same 0.1934  overlap 0.3554  s_r 1.49/1.23/1.33
+it   1260  step   1462760  eps 0.558  reward(100)   21.600  3243s  | td 1.8474  acc 0.0056  mi 0.9459  coh 0.1688  div 0.5555  cap 0.9770  ent 0.8788  H/lnm 0.8788  M3 0.1361  same 0.1758  overlap 0.3563  s_r 1.60/1.19/1.19
+it   1270  step   1474360  eps 0.555  reward(100)   24.720  3267s  | td 2.2592  acc 0.0064  mi 0.9363  coh 0.1485  div 0.5120  cap 0.7673  ent 0.8869  H/lnm 0.8847  M3 0.1549  same 0.1455  overlap 0.3462  s_r 1.40/1.17/1.44
+it   1280  step   1485960  eps 0.553  reward(100)   25.910  3292s  | td 2.0763  acc 0.0061  mi 0.9309  coh 0.1394  div 0.4998  cap 0.6965  ent 0.8836  H/lnm 0.8830  M3 0.1578  same 0.1182  overlap 0.3523  s_r 1.37/1.19/1.43
+it   1290  step   1497560  eps 0.550  reward(100)   27.000  3316s  | td 2.1025  acc 0.0058  mi 0.9357  coh 0.2184  div 0.5055  cap 0.8029  ent 0.8876  H/lnm 0.8855  M3 0.1398  same 0.1270  overlap 0.3495  s_r 1.44/1.25/1.35
+it   1300  step   1509160  eps 0.548  reward(100)   27.560  3343s  | td 1.4265  acc 0.0064  mi 0.9437  coh 0.1572  div 0.4945  cap 0.6960  ent 0.8810  H/lnm 0.8807  M3 0.1505  same 0.1035  overlap 0.3440  s_r 1.35/1.28/1.33
+[checkpoint] step 1501040  Val M1 36.420  best 45.570 @ 1200600
+it   1310  step   1520760  eps 0.545  reward(100)   26.290  3372s  | td 1.9519  acc 0.0064  mi 0.9388  coh 0.1261  div 0.4993  cap 0.7615  ent 0.8844  H/lnm 0.8834  M3 0.1432  same 0.1328  overlap 0.3500  s_r 1.43/1.07/1.39
+it   1320  step   1532360  eps 0.542  reward(100)   27.010  3398s  | td 1.8059  acc 0.0068  mi 0.9352  coh 0.1975  div 0.4962  cap 0.6913  ent 0.8702  H/lnm 0.8687  M3 0.1441  same 0.1016  overlap 0.3480  s_r 1.26/1.43/1.32
+it   1330  step   1543960  eps 0.540  reward(100)   27.930  3422s  | td 1.7414  acc 0.0061  mi 0.9223  coh 0.0900  div 0.5184  cap 0.7844  ent 0.8739  H/lnm 0.8736  M3 0.1310  same 0.1328  overlap 0.3483  s_r 1.32/1.31/1.36
+it   1340  step   1555560  eps 0.537  reward(100)   29.180  3447s  | td 1.8250  acc 0.0052  mi 0.9370  coh 0.1032  div 0.4752  cap 0.6893  ent 0.8777  H/lnm 0.8786  M3 0.1456  same 0.1025  overlap 0.3465  s_r 1.38/1.28/1.37
+it   1350  step   1567160  eps 0.535  reward(100)   33.320  3471s  | td 2.3052  acc 0.0059  mi 0.9527  coh 0.1890  div 0.5024  cap 0.7266  ent 0.8871  H/lnm 0.8848  M3 0.1575  same 0.1133  overlap 0.3496  s_r 1.45/1.25/1.24
+it   1360  step   1578760  eps 0.532  reward(100)   32.690  3496s  | td 1.8392  acc 0.0063  mi 0.9354  coh 0.1961  div 0.5171  cap 0.8524  ent 0.8869  H/lnm 0.8847  M3 0.1504  same 0.1387  overlap 0.3462  s_r 1.47/1.22/1.28
+it   1370  step   1590360  eps 0.530  reward(100)   31.220  3521s  | td 1.9125  acc 0.0057  mi 0.9536  coh 0.1830  div 0.4833  cap 0.6128  ent 0.8922  H/lnm 0.8880  M3 0.1530  same 0.1250  overlap 0.3414  s_r 1.23/1.36/1.35
+it   1380  step   1601960  eps 0.528  reward(100)   32.990  3546s  | td 2.0084  acc 0.0066  mi 0.9505  coh 0.2075  div 0.5058  cap 0.7063  ent 0.8795  H/lnm 0.8799  M3 0.1617  same 0.0928  overlap 0.3428  s_r 1.38/1.23/1.37
+it   1390  step   1613560  eps 0.525  reward(100)   29.900  3574s  | td 1.6093  acc 0.0060  mi 0.9498  coh 0.1488  div 0.5050  cap 0.7380  ent 0.8991  H/lnm 0.8980  M3 0.1588  same 0.0850  overlap 0.3467  s_r 1.44/1.27/1.34
+[checkpoint] step 1600800  Val M1 55.175  best 55.175 @ 1600800
+it   1400  step   1625160  eps 0.523  reward(100)   29.210  3603s  | td 1.7340  acc 0.0060  mi 0.9441  coh 0.1604  div 0.5165  cap 0.7918  ent 0.8783  H/lnm 0.8777  M3 0.1486  same 0.1396  overlap 0.3474  s_r 1.39/1.29/1.24
+it   1410  step   1636760  eps 0.520  reward(100)   32.610  3628s  | td 1.3804  acc 0.0085  mi 0.9355  coh 0.1696  div 0.5044  cap 0.7388  ent 0.8757  H/lnm 0.8740  M3 0.1617  same 0.1123  overlap 0.3464  s_r 1.23/1.48/1.28
+it   1420  step   1648360  eps 0.518  reward(100)   31.130  3652s  | td 1.4313  acc 0.0068  mi 0.9400  coh 0.2067  div 0.4810  cap 0.6642  ent 0.8798  H/lnm 0.8788  M3 0.1625  same 0.1104  overlap 0.3440  s_r 1.34/1.34/1.30
+it   1430  step   1659960  eps 0.515  reward(100)   38.210  3677s  | td 1.3622  acc 0.0072  mi 0.9459  coh 0.0839  div 0.4981  cap 0.6848  ent 0.8783  H/lnm 0.8704  M3 0.1588  same 0.1152  overlap 0.3459  s_r 1.25/1.39/1.22
+it   1440  step   1671560  eps 0.513  reward(100)   35.470  3701s  | td 1.7375  acc 0.0079  mi 0.9376  coh 0.1549  div 0.5194  cap 0.7711  ent 0.8703  H/lnm 0.8678  M3 0.1483  same 0.1191  overlap 0.3484  s_r 1.54/1.25/1.22
+it   1450  step   1683160  eps 0.511  reward(100)   39.960  3726s  | td 1.7489  acc 0.0087  mi 0.9586  coh 0.1647  div 0.4902  cap 0.7087  ent 0.8802  H/lnm 0.8793  M3 0.1715  same 0.1191  overlap 0.3484  s_r 1.60/1.12/1.22
+it   1460  step   1694760  eps 0.508  reward(100)   40.490  3750s  | td 1.6675  acc 0.0085  mi 0.9485  coh 0.2022  div 0.5240  cap 0.7965  ent 0.8746  H/lnm 0.8712  M3 0.1519  same 0.1152  overlap 0.3476  s_r 1.43/1.37/1.19
+it   1470  step   1706360  eps 0.506  reward(100)   41.490  3776s  | td 1.3519  acc 0.0080  mi 0.9533  coh 0.1870  div 0.5615  cap 0.9543  ent 0.8657  H/lnm 0.8643  M3 0.1476  same 0.1592  overlap 0.3571  s_r 1.49/1.24/1.27
+[checkpoint] step 1700560  Val M1 55.490  best 55.490 @ 1700560
+it   1480  step   1717960  eps 0.504  reward(100)   41.110  3805s  | td 1.5652  acc 0.0089  mi 0.9456  coh 0.1463  div 0.5505  cap 0.8978  ent 0.8724  H/lnm 0.8674  M3 0.1520  same 0.1514  overlap 0.3493  s_r 1.34/1.47/1.15
+it   1490  step   1729560  eps 0.501  reward(100)   41.990  3833s  | td 1.8997  acc 0.0091  mi 0.9273  coh 0.1376  div 0.5717  cap 1.0229  ent 0.8680  H/lnm 0.8648  M3 0.1581  same 0.1445  overlap 0.3549  s_r 1.52/1.36/1.20
+it   1500  step   1741160  eps 0.499  reward(100)   42.230  3857s  | td 1.6514  acc 0.0080  mi 0.9577  coh 0.2204  div 0.5714  cap 0.9913  ent 0.8745  H/lnm 0.8715  M3 0.1628  same 0.1445  overlap 0.3539  s_r 1.44/1.28/1.32
+it   1510  step   1752760  eps 0.497  reward(100)   41.700  3882s  | td 1.6875  acc 0.0089  mi 0.9525  coh 0.2006  div 0.5551  cap 0.9800  ent 0.8667  H/lnm 0.8593  M3 0.1635  same 0.1504  overlap 0.3528  s_r 1.33/1.32/1.28
+it   1520  step   1764360  eps 0.494  reward(100)   38.450  3906s  | td 1.4483  acc 0.0079  mi 0.9438  coh 0.1415  div 0.5458  cap 0.9134  ent 0.8686  H/lnm 0.8673  M3 0.1607  same 0.1387  overlap 0.3525  s_r 1.58/1.14/1.35
+it   1530  step   1775960  eps 0.492  reward(100)   40.900  3931s  | td 1.4715  acc 0.0082  mi 0.9522  coh 0.1388  div 0.5153  cap 0.8044  ent 0.8627  H/lnm 0.8634  M3 0.1610  same 0.0938  overlap 0.3435  s_r 1.43/1.37/1.25
+it   1540  step   1787560  eps 0.490  reward(100)   36.070  3957s  | td 1.4955  acc 0.0089  mi 0.9285  coh 0.1134  div 0.5926  cap 1.0799  ent 0.8631  H/lnm 0.8574  M3 0.1478  same 0.1348  overlap 0.3579  s_r 1.61/1.09/1.26
+it   1550  step   1799160  eps 0.488  reward(100)   38.860  3981s  | td 1.6553  acc 0.0089  mi 0.9445  coh 0.1480  div 0.5697  cap 1.0767  ent 0.8737  H/lnm 0.8673  M3 0.1562  same 0.1094  overlap 0.3535  s_r 1.53/1.32/1.31
+it   1560  step   1810760  eps 0.485  reward(100)   42.890  4008s  | td 1.5268  acc 0.0104  mi 0.9369  coh 0.1623  div 0.5548  cap 0.9010  ent 0.8599  H/lnm 0.8567  M3 0.1703  same 0.1055  overlap 0.3489  s_r 1.44/1.26/1.22
+[checkpoint] step 1800320  Val M1 51.150  best 55.490 @ 1700560
+it   1570  step   1822360  eps 0.483  reward(100)   38.180  4037s  | td 1.5776  acc 0.0108  mi 0.9496  coh 0.1566  div 0.5486  cap 0.9706  ent 0.8615  H/lnm 0.8552  M3 0.1768  same 0.1162  overlap 0.3483  s_r 1.50/1.32/1.24
+it   1580  step   1833960  eps 0.481  reward(100)   37.460  4063s  | td 1.6469  acc 0.0102  mi 0.9572  coh 0.1351  div 0.5426  cap 0.9583  ent 0.8554  H/lnm 0.8523  M3 0.1682  same 0.1055  overlap 0.3509  s_r 1.52/1.25/1.29
+it   1590  step   1845560  eps 0.479  reward(100)   36.090  4087s  | td 1.4110  acc 0.0104  mi 0.9613  coh 0.1504  div 0.5432  cap 0.8992  ent 0.8496  H/lnm 0.8519  M3 0.1766  same 0.1260  overlap 0.3486  s_r 1.40/1.30/1.28
+it   1600  step   1857160  eps 0.476  reward(100)   42.010  4112s  | td 1.7358  acc 0.0110  mi 0.9327  coh 0.2096  div 0.5372  cap 0.8919  ent 0.8633  H/lnm 0.8581  M3 0.1796  same 0.1035  overlap 0.3517  s_r 1.46/1.33/1.31
+it   1610  step   1868760  eps 0.474  reward(100)   44.590  4137s  | td 1.4421  acc 0.0095  mi 0.9365  coh 0.2018  div 0.5919  cap 1.1003  ent 0.8617  H/lnm 0.8609  M3 0.1573  same 0.1689  overlap 0.3617  s_r 1.55/1.01/1.41
+it   1620  step   1880360  eps 0.472  reward(100)   42.430  4161s  | td 1.5379  acc 0.0093  mi 0.9238  coh 0.1330  div 0.5160  cap 0.8058  ent 0.8631  H/lnm 0.8588  M3 0.1742  same 0.0947  overlap 0.3500  s_r 1.42/1.21/1.35
+it   1630  step   1891960  eps 0.470  reward(100)   39.900  4186s  | td 1.4688  acc 0.0113  mi 0.9518  coh 0.1430  div 0.5220  cap 0.7970  ent 0.8584  H/lnm 0.8517  M3 0.1748  same 0.1133  overlap 0.3461  s_r 1.25/1.36/1.29
+it   1640  step   1903560  eps 0.468  reward(100)   41.960  4211s  | td 1.4919  acc 0.0107  mi 0.9317  coh 0.1010  div 0.5518  cap 0.9187  ent 0.8557  H/lnm 0.8509  M3 0.1669  same 0.1465  overlap 0.3576  s_r 1.40/1.33/1.26
+it   1650  step   1915160  eps 0.466  reward(100)   40.070  4238s  | td 1.3138  acc 0.0090  mi 0.9430  coh 0.1169  div 0.5794  cap 1.0626  ent 0.8649  H/lnm 0.8588  M3 0.1619  same 0.1641  overlap 0.3556  s_r 1.46/1.14/1.37
+[checkpoint] step 1900080  Val M1 49.325  best 55.490 @ 1700560
+it   1660  step   1926760  eps 0.463  reward(100)   41.750  4267s  | td 1.4610  acc 0.0091  mi 0.9515  coh 0.2289  div 0.5382  cap 0.8871  ent 0.8694  H/lnm 0.8662  M3 0.1641  same 0.1045  overlap 0.3523  s_r 1.37/1.16/1.37
+it   1670  step   1938360  eps 0.461  reward(100)   47.800  4292s  | td 1.4583  acc 0.0097  mi 0.9431  coh 0.1158  div 0.5542  cap 0.9344  ent 0.8665  H/lnm 0.8626  M3 0.1611  same 0.1055  overlap 0.3473  s_r 1.34/1.43/1.23
+it   1680  step   1949960  eps 0.459  reward(100)   43.590  4317s  | td 1.5883  acc 0.0097  mi 0.9473  coh 0.2280  div 0.5450  cap 0.9389  ent 0.8573  H/lnm 0.8459  M3 0.1650  same 0.1172  overlap 0.3554  s_r 1.38/1.16/1.38
+it   1690  step   1961560  eps 0.457  reward(100)   43.060  4341s  | td 1.5659  acc 0.0107  mi 0.9458  coh 0.2232  div 0.5487  cap 0.9543  ent 0.8617  H/lnm 0.8582  M3 0.1748  same 0.0791  overlap 0.3476  s_r 1.53/1.31/1.17
+it   1700  step   1973160  eps 0.455  reward(100)   47.660  4366s  | td 1.4234  acc 0.0098  mi 0.9339  coh 0.1454  div 0.5255  cap 0.8626  ent 0.8555  H/lnm 0.8536  M3 0.1695  same 0.1152  overlap 0.3484  s_r 1.35/1.28/1.31
+it   1710  step   1984760  eps 0.453  reward(100)   42.060  4390s  | td 1.9673  acc 0.0088  mi 0.9422  coh 0.1373  div 0.6057  cap 1.1907  ent 0.8347  H/lnm 0.8326  M3 0.1533  same 0.1377  overlap 0.3633  s_r 1.64/1.04/1.27
+it   1720  step   1996360  eps 0.451  reward(100)   47.110  4415s  | td 1.5734  acc 0.0100  mi 0.9381  coh 0.1439  div 0.5280  cap 0.8123  ent 0.8536  H/lnm 0.8460  M3 0.1705  same 0.1025  overlap 0.3574  s_r 1.40/1.20/1.27
+it   1730  step   2007960  eps 0.449  reward(100)   48.320  4442s  | td 1.6786  acc 0.0098  mi 0.9482  coh 0.2325  div 0.5403  cap 0.9074  ent 0.8563  H/lnm 0.8503  M3 0.1820  same 0.1250  overlap 0.3525  s_r 1.41/1.24/1.28
+[checkpoint] step 2001000  Val M1 65.465  best 65.465 @ 2001000
+it   1740  step   2019560  eps 0.447  reward(100)   48.260  4470s  | td 2.0490  acc 0.0089  mi 0.9208  coh 0.1825  div 0.5769  cap 1.0120  ent 0.8418  H/lnm 0.8415  M3 0.1595  same 0.1201  overlap 0.3521  s_r 1.53/1.19/1.33
+it   1750  step   2031160  eps 0.444  reward(100)   48.260  4498s  | td 1.9402  acc 0.0119  mi 0.9375  coh 0.1378  div 0.5457  cap 0.9390  ent 0.8444  H/lnm 0.8434  M3 0.1835  same 0.1104  overlap 0.3496  s_r 1.42/1.30/1.38
+it   1760  step   2042760  eps 0.442  reward(100)   45.740  4523s  | td 1.9433  acc 0.0115  mi 0.9429  coh 0.2107  div 0.5353  cap 0.8969  ent 0.8517  H/lnm 0.8461  M3 0.1820  same 0.1191  overlap 0.3510  s_r 1.40/1.24/1.35
+it   1770  step   2054360  eps 0.440  reward(100)   49.780  4548s  | td 1.8595  acc 0.0119  mi 0.9371  coh 0.1675  div 0.5257  cap 0.7776  ent 0.8425  H/lnm 0.8365  M3 0.1821  same 0.0781  overlap 0.3475  s_r 1.33/1.25/1.30
+it   1780  step   2065960  eps 0.438  reward(100)   50.740  4572s  | td 1.7271  acc 0.0090  mi 0.9253  coh 0.3044  div 0.5514  cap 0.9413  ent 0.8497  H/lnm 0.8485  M3 0.1549  same 0.1328  overlap 0.3522  s_r 1.55/1.11/1.34
+it   1790  step   2077560  eps 0.436  reward(100)   54.100  4597s  | td 1.7915  acc 0.0107  mi 0.9414  coh 0.2206  div 0.5001  cap 0.7649  ent 0.8622  H/lnm 0.8543  M3 0.1851  same 0.1377  overlap 0.3542  s_r 1.26/1.43/1.37
+it   1800  step   2089160  eps 0.434  reward(100)   48.490  4621s  | td 2.2073  acc 0.0120  mi 0.9339  coh 0.2594  div 0.5389  cap 0.8602  ent 0.8423  H/lnm 0.8374  M3 0.1838  same 0.1230  overlap 0.3482  s_r 1.45/1.20/1.29
+it   1810  step   2100760  eps 0.432  reward(100)   44.760  4646s  | td 2.1252  acc 0.0120  mi 0.9338  coh 0.1839  div 0.5006  cap 0.7725  ent 0.8386  H/lnm 0.8368  M3 0.1893  same 0.0889  overlap 0.3479  s_r 1.29/1.28/1.41
+it   1820  step   2112360  eps 0.430  reward(100)   48.970  4673s  | td 2.0251  acc 0.0121  mi 0.9517  coh 0.1030  div 0.5203  cap 0.8807  ent 0.8413  H/lnm 0.8352  M3 0.1880  same 0.0840  overlap 0.3440  s_r 1.38/1.33/1.27
+[checkpoint] step 2100760  Val M1 74.520  best 74.520 @ 2100760
+it   1830  step   2123960  eps 0.428  reward(100)   50.370  4701s  | td 2.0309  acc 0.0110  mi 0.9215  coh 0.2786  div 0.5025  cap 0.7277  ent 0.8385  H/lnm 0.8344  M3 0.1675  same 0.1035  overlap 0.3411  s_r 1.44/1.26/1.21
+it   1840  step   2135560  eps 0.426  reward(100)   51.170  4728s  | td 2.0928  acc 0.0102  mi 0.9243  coh 0.1104  div 0.5677  cap 1.0556  ent 0.8268  H/lnm 0.8201  M3 0.1436  same 0.1191  overlap 0.3572  s_r 1.64/1.06/1.26
+it   1850  step   2147160  eps 0.424  reward(100)   53.760  4753s  | td 1.6741  acc 0.0132  mi 0.9134  coh 0.1955  div 0.5469  cap 0.9385  ent 0.8277  H/lnm 0.8220  M3 0.1787  same 0.0908  overlap 0.3455  s_r 1.48/1.25/1.26
+it   1860  step   2158760  eps 0.422  reward(100)   47.170  4777s  | td 2.2466  acc 0.0107  mi 0.9155  coh 0.3084  div 0.5691  cap 1.0060  ent 0.8115  H/lnm 0.8072  M3 0.1518  same 0.1143  overlap 0.3515  s_r 1.52/1.19/1.30
+it   1870  step   2170360  eps 0.420  reward(100)   50.910  4802s  | td 2.2533  acc 0.0125  mi 0.9082  coh 0.1839  div 0.4636  cap 0.5990  ent 0.8370  H/lnm 0.8321  M3 0.1944  same 0.0850  overlap 0.3428  s_r 1.28/1.26/1.46
+it   1880  step   2181960  eps 0.418  reward(100)   52.790  4827s  | td 1.9110  acc 0.0105  mi 0.9044  coh 0.1220  div 0.4895  cap 0.7248  ent 0.8218  H/lnm 0.8179  M3 0.1581  same 0.0566  overlap 0.3420  s_r 1.42/1.12/1.40
+it   1890  step   2193560  eps 0.417  reward(100)   46.690  4852s  | td 2.2402  acc 0.0131  mi 0.9065  coh 0.1864  div 0.4701  cap 0.6660  ent 0.8392  H/lnm 0.8337  M3 0.1937  same 0.0762  overlap 0.3407  s_r 1.39/1.21/1.38
+it   1900  step   2205160  eps 0.415  reward(100)   53.280  4877s  | td 2.0750  acc 0.0095  mi 0.9166  coh 0.1702  div 0.5220  cap 0.8318  ent 0.8230  H/lnm 0.8214  M3 0.1557  same 0.0859  overlap 0.3538  s_r 1.59/1.04/1.40
+it   1910  step   2216760  eps 0.413  reward(100)   50.020  4906s  | td 2.0526  acc 0.0113  mi 0.9092  coh 0.1708  div 0.4889  cap 0.6788  ent 0.8254  H/lnm 0.8248  M3 0.1708  same 0.0752  overlap 0.3372  s_r 1.36/1.22/1.35
+[checkpoint] step 2200520  Val M1 66.225  best 74.520 @ 2100760
+it   1920  step   2228360  eps 0.411  reward(100)   50.420  4934s  | td 2.3340  acc 0.0139  mi 0.9068  coh 0.2763  div 0.4590  cap 0.5876  ent 0.8281  H/lnm 0.8258  M3 0.1859  same 0.0986  overlap 0.3427  s_r 1.33/1.29/1.34
+it   1930  step   2239960  eps 0.409  reward(100)   51.670  4960s  | td 2.2128  acc 0.0105  mi 0.9075  coh 0.1543  div 0.4818  cap 0.7437  ent 0.8298  H/lnm 0.8268  M3 0.1609  same 0.0762  overlap 0.3427  s_r 1.50/1.08/1.35
+it   1940  step   2251560  eps 0.407  reward(100)   48.070  4984s  | td 2.4104  acc 0.0108  mi 0.8976  coh 0.1709  div 0.4834  cap 0.6812  ent 0.8293  H/lnm 0.8237  M3 0.1569  same 0.0703  overlap 0.3393  s_r 1.46/1.14/1.39
+it   1950  step   2263160  eps 0.405  reward(100)   52.730  5009s  | td 1.9277  acc 0.0126  mi 0.9292  coh 0.2426  div 0.5014  cap 0.7408  ent 0.8121  H/lnm 0.8065  M3 0.1670  same 0.0625  overlap 0.3381  s_r 1.35/1.27/1.45
+it   1960  step   2274760  eps 0.403  reward(100)   55.770  5033s  | td 2.0484  acc 0.0114  mi 0.9222  coh 0.1789  div 0.4724  cap 0.6464  ent 0.8356  H/lnm 0.8347  M3 0.1661  same 0.0518  overlap 0.3405  s_r 1.33/1.21/1.49
+it   1970  step   2286360  eps 0.401  reward(100)   54.790  5058s  | td 2.6472  acc 0.0128  mi 0.9182  coh 0.1116  div 0.4758  cap 0.6455  ent 0.8306  H/lnm 0.8244  M3 0.1721  same 0.0635  overlap 0.3434  s_r 1.33/1.20/1.44
+it   1980  step   2297960  eps 0.400  reward(100)   53.490  5083s  | td 1.6883  acc 0.0101  mi 0.9079  coh 0.2154  div 0.4837  cap 0.7137  ent 0.8340  H/lnm 0.8277  M3 0.1748  same 0.0605  overlap 0.3403  s_r 1.44/1.20/1.32
+it   1990  step   2309560  eps 0.398  reward(100)   53.500  5109s  | td 2.5492  acc 0.0108  mi 0.8938  coh 0.1433  div 0.4945  cap 0.7588  ent 0.8357  H/lnm 0.8322  M3 0.1625  same 0.0732  overlap 0.3428  s_r 1.41/1.24/1.37
+[checkpoint] step 2300280  Val M1 67.685  best 74.520 @ 2100760
+it   2000  step   2321160  eps 0.396  reward(100)   58.870  5137s  | td 2.1476  acc 0.0105  mi 0.9290  coh 0.2482  div 0.4721  cap 0.6731  ent 0.8282  H/lnm 0.8185  M3 0.1528  same 0.0586  overlap 0.3399  s_r 1.40/1.10/1.42
+it   2010  step   2332760  eps 0.394  reward(100)   52.860  5165s  | td 2.1906  acc 0.0087  mi 0.8995  coh 0.2167  div 0.4890  cap 0.6702  ent 0.8305  H/lnm 0.8239  M3 0.1463  same 0.0879  overlap 0.3494  s_r 1.56/0.98/1.42
+it   2020  step   2344360  eps 0.392  reward(100)   50.210  5190s  | td 2.3129  acc 0.0110  mi 0.8993  coh 0.1218  div 0.4477  cap 0.5992  ent 0.8345  H/lnm 0.8264  M3 0.1727  same 0.0586  overlap 0.3353  s_r 1.40/1.19/1.40
+it   2030  step   2355960  eps 0.390  reward(100)   52.800  5215s  | td 2.2169  acc 0.0108  mi 0.8992  coh 0.2043  div 0.4902  cap 0.6973  ent 0.8422  H/lnm 0.8393  M3 0.1642  same 0.0654  overlap 0.3426  s_r 1.49/1.15/1.32
+it   2040  step   2367560  eps 0.389  reward(100)   54.020  5239s  | td 1.9093  acc 0.0102  mi 0.9002  coh 0.1770  div 0.5098  cap 0.8349  ent 0.8303  H/lnm 0.8307  M3 0.1628  same 0.0986  overlap 0.3471  s_r 1.40/1.18/1.42
+it   2050  step   2379160  eps 0.387  reward(100)   51.460  5264s  | td 1.8665  acc 0.0094  mi 0.9186  coh 0.1641  div 0.5169  cap 0.8650  ent 0.8122  H/lnm 0.8082  M3 0.1395  same 0.1064  overlap 0.3545  s_r 1.55/1.04/1.41
+it   2060  step   2390760  eps 0.385  reward(100)   50.940  5289s  | td 2.1464  acc 0.0109  mi 0.9168  coh 0.2128  div 0.5122  cap 0.7728  ent 0.8332  H/lnm 0.8275  M3 0.1795  same 0.0996  overlap 0.3404  s_r 1.39/1.21/1.38
+it   2070  step   2402360  eps 0.383  reward(100)   55.160  5313s  | td 2.5898  acc 0.0111  mi 0.9124  coh 0.1632  div 0.5580  cap 0.9831  ent 0.8130  H/lnm 0.8091  M3 0.1477  same 0.1006  overlap 0.3528  s_r 1.46/1.17/1.32
+it   2080  step   2413960  eps 0.381  reward(100)   50.060  5341s  | td 2.0138  acc 0.0125  mi 0.9177  coh 0.1374  div 0.5177  cap 0.9057  ent 0.8266  H/lnm 0.8186  M3 0.1555  same 0.1328  overlap 0.3514  s_r 1.57/1.10/1.36
+[checkpoint] step 2400040  Val M1 73.150  best 74.520 @ 2100760
+it   2090  step   2425560  eps 0.380  reward(100)   53.180  5370s  | td 2.1615  acc 0.0094  mi 0.9095  coh 0.1564  div 0.5175  cap 0.8488  ent 0.8325  H/lnm 0.8273  M3 0.1594  same 0.0820  overlap 0.3441  s_r 1.46/1.21/1.32
+it   2100  step   2437160  eps 0.378  reward(100)   53.640  5396s  | td 1.9855  acc 0.0110  mi 0.9233  coh 0.2112  div 0.4542  cap 0.6170  ent 0.8351  H/lnm 0.8370  M3 0.1736  same 0.0908  overlap 0.3409  s_r 1.37/1.12/1.45
+it   2110  step   2448760  eps 0.376  reward(100)   52.740  5421s  | td 1.8983  acc 0.0120  mi 0.8879  coh 0.1017  div 0.4946  cap 0.7338  ent 0.8313  H/lnm 0.8216  M3 0.1715  same 0.0830  overlap 0.3443  s_r 1.31/1.27/1.36
+it   2120  step   2460360  eps 0.374  reward(100)   53.980  5445s  | td 1.9719  acc 0.0108  mi 0.9086  coh 0.2828  div 0.5299  cap 0.8199  ent 0.8335  H/lnm 0.8284  M3 0.1695  same 0.0918  overlap 0.3498  s_r 1.46/1.13/1.35
+it   2130  step   2471960  eps 0.373  reward(100)   60.440  5470s  | td 1.6779  acc 0.0113  mi 0.9036  coh 0.2363  div 0.4455  cap 0.6126  ent 0.8418  H/lnm 0.8368  M3 0.1885  same 0.0703  overlap 0.3440  s_r 1.19/1.39/1.44
+it   2140  step   2483560  eps 0.371  reward(100)   52.750  5495s  | td 2.0988  acc 0.0105  mi 0.9149  coh 0.1960  div 0.5165  cap 0.8682  ent 0.8432  H/lnm 0.8390  M3 0.1578  same 0.1055  overlap 0.3461  s_r 1.40/1.19/1.44
+it   2150  step   2495160  eps 0.369  reward(100)   50.460  5519s  | td 1.6705  acc 0.0124  mi 0.8997  coh 0.1726  div 0.4645  cap 0.6802  ent 0.8311  H/lnm 0.8266  M3 0.1713  same 0.0947  overlap 0.3441  s_r 1.26/1.29/1.42
+it   2160  step   2506760  eps 0.368  reward(100)   57.110  5545s  | td 1.8035  acc 0.0127  mi 0.8960  coh 0.1339  div 0.4506  cap 0.6319  ent 0.8323  H/lnm 0.8253  M3 0.1760  same 0.0752  overlap 0.3433  s_r 1.26/1.23/1.43
+[checkpoint] step 2500960  Val M1 74.825  best 74.825 @ 2500960
+it   2170  step   2518360  eps 0.366  reward(100)   54.190  5573s  | td 1.7234  acc 0.0114  mi 0.8804  coh 0.1677  div 0.4864  cap 0.6939  ent 0.8327  H/lnm 0.8297  M3 0.1716  same 0.0938  overlap 0.3449  s_r 1.28/1.29/1.41
+it   2180  step   2529960  eps 0.364  reward(100)   54.380  5601s  | td 2.2500  acc 0.0106  mi 0.9032  coh 0.2050  div 0.4854  cap 0.6895  ent 0.8304  H/lnm 0.8246  M3 0.1562  same 0.0781  overlap 0.3442  s_r 1.31/1.23/1.46
+it   2190  step   2541560  eps 0.362  reward(100)   53.210  5626s  | td 2.4406  acc 0.0118  mi 0.9000  coh 0.1834  div 0.4493  cap 0.6219  ent 0.8313  H/lnm 0.8279  M3 0.1606  same 0.0859  overlap 0.3430  s_r 1.36/1.14/1.45
+it   2200  step   2553160  eps 0.361  reward(100)   55.600  5651s  | td 2.1518  acc 0.0131  mi 0.8933  coh 0.1506  div 0.4371  cap 0.5380  ent 0.8291  H/lnm 0.8254  M3 0.1664  same 0.0547  overlap 0.3382  s_r 1.26/1.27/1.46
+it   2210  step   2564760  eps 0.359  reward(100)   53.060  5676s  | td 2.0281  acc 0.0113  mi 0.9136  coh 0.2068  div 0.4968  cap 0.8100  ent 0.8341  H/lnm 0.8321  M3 0.1637  same 0.0625  overlap 0.3405  s_r 1.41/1.25/1.30
+it   2220  step   2576360  eps 0.357  reward(100)   51.210  5701s  | td 1.8381  acc 0.0113  mi 0.9243  coh 0.1501  div 0.4520  cap 0.5508  ent 0.8252  H/lnm 0.8228  M3 0.1699  same 0.0830  overlap 0.3461  s_r 1.30/1.18/1.49
+it   2230  step   2587960  eps 0.356  reward(100)   53.290  5726s  | td 1.5613  acc 0.0105  mi 0.9139  coh 0.1760  div 0.4495  cap 0.5781  ent 0.8373  H/lnm 0.8349  M3 0.1681  same 0.0537  overlap 0.3345  s_r 1.32/1.19/1.45
+it   2240  step   2599560  eps 0.354  reward(100)   63.420  5750s  | td 1.7122  acc 0.0123  mi 0.8829  coh 0.1142  div 0.4223  cap 0.5219  ent 0.8290  H/lnm 0.8237  M3 0.1679  same 0.0547  overlap 0.3391  s_r 1.25/1.22/1.53
+it   2250  step   2611160  eps 0.353  reward(100)   59.380  5777s  | td 1.7862  acc 0.0121  mi 0.9190  coh 0.2253  div 0.4495  cap 0.5772  ent 0.8305  H/lnm 0.8260  M3 0.1884  same 0.0566  overlap 0.3386  s_r 1.36/1.21/1.41
+[checkpoint] step 2600720  Val M1 80.475  best 80.475 @ 2600720
+it   2260  step   2622760  eps 0.351  reward(100)   59.950  5806s  | td 3.0060  acc 0.0093  mi 0.9123  coh 0.2469  div 0.5113  cap 0.7970  ent 0.8371  H/lnm 0.8347  M3 0.1639  same 0.1074  overlap 0.3471  s_r 1.50/1.13/1.33
+it   2270  step   2634360  eps 0.349  reward(100)   60.400  5834s  | td 1.6661  acc 0.0109  mi 0.9042  coh 0.2187  div 0.4612  cap 0.6301  ent 0.8570  H/lnm 0.8525  M3 0.1817  same 0.0762  overlap 0.3396  s_r 1.36/1.18/1.40
+it   2280  step   2645960  eps 0.348  reward(100)   65.410  5858s  | td 1.9902  acc 0.0108  mi 0.9055  coh 0.1822  div 0.4759  cap 0.7096  ent 0.8429  H/lnm 0.8366  M3 0.1776  same 0.0742  overlap 0.3374  s_r 1.40/1.21/1.35
+it   2290  step   2657560  eps 0.346  reward(100)   62.520  5883s  | td 1.8690  acc 0.0110  mi 0.9213  coh 0.1734  div 0.4487  cap 0.6022  ent 0.8491  H/lnm 0.8460  M3 0.1822  same 0.0820  overlap 0.3361  s_r 1.29/1.27/1.41
+it   2300  step   2669160  eps 0.344  reward(100)   60.840  5908s  | td 2.1473  acc 0.0100  mi 0.8935  coh 0.1846  div 0.4635  cap 0.6955  ent 0.8375  H/lnm 0.8367  M3 0.1565  same 0.0908  overlap 0.3434  s_r 1.45/1.16/1.38
+it   2310  step   2680760  eps 0.343  reward(100)   58.360  5933s  | td 1.9203  acc 0.0097  mi 0.9001  coh 0.2189  div 0.4693  cap 0.6708  ent 0.8389  H/lnm 0.8367  M3 0.1631  same 0.0605  overlap 0.3370  s_r 1.45/1.22/1.41
+it   2320  step   2692360  eps 0.341  reward(100)   58.530  5958s  | td 2.2115  acc 0.0119  mi 0.9259  coh 0.1824  div 0.4602  cap 0.6938  ent 0.8416  H/lnm 0.8344  M3 0.1704  same 0.0791  overlap 0.3415  s_r 1.40/1.27/1.42
+it   2330  step   2703960  eps 0.340  reward(100)   58.920  5983s  | td 2.1995  acc 0.0103  mi 0.9181  coh 0.1070  div 0.4619  cap 0.6593  ent 0.8263  H/lnm 0.8265  M3 0.1592  same 0.0625  overlap 0.3400  s_r 1.35/1.20/1.42
+it   2340  step   2715560  eps 0.338  reward(100)   62.100  6010s  | td 1.8306  acc 0.0099  mi 0.8871  coh 0.2411  div 0.4665  cap 0.6130  ent 0.8250  H/lnm 0.8219  M3 0.1573  same 0.0693  overlap 0.3390  s_r 1.52/1.13/1.38
+[checkpoint] step 2700480  Val M1 68.930  best 80.475 @ 2600720
+it   2350  step   2727160  eps 0.337  reward(100)   60.030  6038s  | td 2.0259  acc 0.0114  mi 0.8979  coh 0.1637  div 0.4307  cap 0.4993  ent 0.8314  H/lnm 0.8316  M3 0.1852  same 0.0693  overlap 0.3364  s_r 1.30/1.24/1.47
+it   2360  step   2738760  eps 0.335  reward(100)   58.040  6065s  | td 2.6593  acc 0.0096  mi 0.9097  coh 0.2588  div 0.4421  cap 0.5721  ent 0.8421  H/lnm 0.8374  M3 0.1768  same 0.0693  overlap 0.3425  s_r 1.44/1.07/1.53
+it   2370  step   2750360  eps 0.333  reward(100)   63.270  6089s  | td 2.2504  acc 0.0105  mi 0.8984  coh 0.1614  div 0.4496  cap 0.5934  ent 0.8320  H/lnm 0.8283  M3 0.1695  same 0.0752  overlap 0.3393  s_r 1.41/1.27/1.37
+it   2380  step   2761960  eps 0.332  reward(100)   59.340  6114s  | td 1.9772  acc 0.0114  mi 0.9079  coh 0.2120  div 0.5138  cap 0.8463  ent 0.8377  H/lnm 0.8298  M3 0.1687  same 0.0859  overlap 0.3466  s_r 1.53/1.21/1.27
+it   2390  step   2773560  eps 0.330  reward(100)   60.030  6139s  | td 1.9761  acc 0.0113  mi 0.9240  coh 0.1390  div 0.4435  cap 0.5588  ent 0.8345  H/lnm 0.8329  M3 0.1748  same 0.0664  overlap 0.3407  s_r 1.28/1.40/1.38
+it   2400  step   2785160  eps 0.329  reward(100)   61.500  6163s  | td 2.1432  acc 0.0123  mi 0.9116  coh 0.2389  div 0.4471  cap 0.5942  ent 0.8380  H/lnm 0.8326  M3 0.1728  same 0.0547  overlap 0.3368  s_r 1.38/1.23/1.41
+it   2410  step   2796760  eps 0.327  reward(100)   62.740  6188s  | td 2.1141  acc 0.0101  mi 0.9127  coh 0.1682  div 0.4525  cap 0.5684  ent 0.8434  H/lnm 0.8360  M3 0.1706  same 0.0781  overlap 0.3457  s_r 1.17/1.25/1.49
+it   2420  step   2808360  eps 0.326  reward(100)   64.530  6214s  | td 1.9890  acc 0.0112  mi 0.8995  coh 0.1487  div 0.4385  cap 0.5375  ent 0.8445  H/lnm 0.8416  M3 0.1900  same 0.0918  overlap 0.3388  s_r 1.16/1.34/1.47
+[checkpoint] step 2800240  Val M1 78.705  best 80.475 @ 2600720
+it   2430  step   2819960  eps 0.324  reward(100)   66.430  6242s  | td 2.3630  acc 0.0100  mi 0.9177  coh 0.1208  div 0.4250  cap 0.4743  ent 0.8499  H/lnm 0.8421  M3 0.1751  same 0.0742  overlap 0.3378  s_r 1.27/1.21/1.46
+it   2440  step   2831560  eps 0.323  reward(100)   63.850  6271s  | td 2.3083  acc 0.0108  mi 0.9072  coh 0.2271  div 0.4776  cap 0.6936  ent 0.8409  H/lnm 0.8374  M3 0.1652  same 0.0957  overlap 0.3436  s_r 1.31/1.14/1.60
+it   2450  step   2843160  eps 0.321  reward(100)   54.830  6296s  | td 2.1270  acc 0.0106  mi 0.9143  coh 0.1939  div 0.4488  cap 0.6021  ent 0.8445  H/lnm 0.8423  M3 0.1920  same 0.0664  overlap 0.3408  s_r 1.38/1.19/1.48
+it   2460  step   2854760  eps 0.320  reward(100)   57.110  6320s  | td 1.8532  acc 0.0109  mi 0.8880  coh 0.1778  div 0.4209  cap 0.5072  ent 0.8404  H/lnm 0.8387  M3 0.1834  same 0.0703  overlap 0.3356  s_r 1.38/1.28/1.39
+it   2470  step   2866360  eps 0.318  reward(100)   61.570  6345s  | td 2.0047  acc 0.0109  mi 0.9004  coh 0.1902  div 0.4321  cap 0.5469  ent 0.8396  H/lnm 0.8315  M3 0.1801  same 0.0801  overlap 0.3417  s_r 1.22/1.29/1.48
+it   2480  step   2877960  eps 0.317  reward(100)   66.190  6370s  | td 1.9526  acc 0.0111  mi 0.8993  coh 0.1301  div 0.4295  cap 0.5392  ent 0.8351  H/lnm 0.8343  M3 0.1738  same 0.0576  overlap 0.3384  s_r 1.45/1.21/1.46
+it   2490  step   2889560  eps 0.315  reward(100)   63.400  6395s  | td 1.7574  acc 0.0093  mi 0.8908  coh 0.2120  div 0.4726  cap 0.7362  ent 0.8273  H/lnm 0.8259  M3 0.1601  same 0.0723  overlap 0.3518  s_r 1.41/1.17/1.47
+it   2500  step   2901160  eps 0.314  reward(100)   64.350  6420s  | td 2.0170  acc 0.0112  mi 0.8975  coh 0.1741  div 0.4377  cap 0.5360  ent 0.8406  H/lnm 0.8353  M3 0.1844  same 0.0781  overlap 0.3453  s_r 1.53/1.12/1.37
+it   2510  step   2912760  eps 0.313  reward(100)   65.880  6446s  | td 2.7596  acc 0.0105  mi 0.9030  coh 0.1367  div 0.4330  cap 0.5289  ent 0.8209  H/lnm 0.8187  M3 0.1785  same 0.0938  overlap 0.3457  s_r 1.15/1.30/1.53
+[checkpoint] step 2900000  Val M1 81.120  best 81.120 @ 2900000
+it   2520  step   2924360  eps 0.311  reward(100)   65.980  6475s  | td 1.9321  acc 0.0107  mi 0.9198  coh 0.1859  div 0.4137  cap 0.4425  ent 0.8387  H/lnm 0.8315  M3 0.1752  same 0.0645  overlap 0.3388  s_r 1.34/1.14/1.39
+it   2530  step   2935960  eps 0.310  reward(100)   67.520  6502s  | td 1.7820  acc 0.0106  mi 0.8750  coh 0.2027  div 0.4269  cap 0.5371  ent 0.8244  H/lnm 0.8157  M3 0.1769  same 0.0947  overlap 0.3427  s_r 1.19/1.41/1.41
+it   2540  step   2947560  eps 0.308  reward(100)   67.710  6526s  | td 1.6601  acc 0.0095  mi 0.9088  coh 0.1421  div 0.4401  cap 0.5508  ent 0.8325  H/lnm 0.8288  M3 0.1710  same 0.0537  overlap 0.3427  s_r 1.32/1.18/1.45
+it   2550  step   2959160  eps 0.307  reward(100)   68.890  6552s  | td 1.9953  acc 0.0104  mi 0.8963  coh 0.1979  div 0.4206  cap 0.5039  ent 0.8300  H/lnm 0.8220  M3 0.1689  same 0.0703  overlap 0.3400  s_r 1.29/1.18/1.47
+it   2560  step   2970760  eps 0.305  reward(100)   62.980  6577s  | td 1.9860  acc 0.0111  mi 0.8928  coh 0.1688  div 0.4322  cap 0.5352  ent 0.8323  H/lnm 0.8274  M3 0.1748  same 0.0664  overlap 0.3448  s_r 1.30/1.16/1.53
+it   2570  step   2982360  eps 0.304  reward(100)   67.840  6602s  | td 1.9645  acc 0.0101  mi 0.9173  coh 0.1987  div 0.4430  cap 0.5565  ent 0.8367  H/lnm 0.8318  M3 0.1702  same 0.0703  overlap 0.3477  s_r 1.30/1.12/1.56
+it   2580  step   2993960  eps 0.303  reward(100)   65.670  6627s  | td 1.4795  acc 0.0110  mi 0.8847  coh 0.2006  div 0.4168  cap 0.4688  ent 0.8320  H/lnm 0.8307  M3 0.1745  same 0.0879  overlap 0.3491  s_r 1.45/1.06/1.48
+it   2590  step   3005560  eps 0.301  reward(100)   68.070  6651s  | td 1.9045  acc 0.0093  mi 0.9156  coh 0.1841  div 0.4527  cap 0.5909  ent 0.8198  H/lnm 0.8171  M3 0.1592  same 0.0947  overlap 0.3454  s_r 1.24/1.23/1.51
+it   2600  step   3017160  eps 0.300  reward(100)   64.580  6679s  | td 2.1240  acc 0.0104  mi 0.9122  coh 0.2415  div 0.4344  cap 0.4985  ent 0.8462  H/lnm 0.8398  M3 0.1736  same 0.0693  overlap 0.3428  s_r 1.20/1.30/1.47
+[checkpoint] step 3000920  Val M1 79.340  best 81.120 @ 2900000
+it   2610  step   3028760  eps 0.298  reward(100)   64.070  6707s  | td 1.8920  acc 0.0087  mi 0.9010  coh 0.1535  div 0.4430  cap 0.5794  ent 0.8335  H/lnm 0.8320  M3 0.1642  same 0.0801  overlap 0.3470  s_r 1.21/1.25/1.61
+it   2620  step   3040360  eps 0.297  reward(100)   70.030  6734s  | td 2.3353  acc 0.0104  mi 0.9106  coh 0.2203  div 0.4105  cap 0.5028  ent 0.8415  H/lnm 0.8408  M3 0.1843  same 0.0723  overlap 0.3438  s_r 1.21/1.36/1.51
+it   2630  step   3051960  eps 0.296  reward(100)   65.830  6759s  | td 2.0543  acc 0.0103  mi 0.9039  coh 0.0999  div 0.4034  cap 0.4349  ent 0.8252  H/lnm 0.8247  M3 0.1605  same 0.0586  overlap 0.3415  s_r 1.23/1.19/1.59
+it   2640  step   3063560  eps 0.294  reward(100)   66.600  6784s  | td 2.4214  acc 0.0096  mi 0.9255  coh 0.1100  div 0.4311  cap 0.5048  ent 0.8390  H/lnm 0.8346  M3 0.1557  same 0.0566  overlap 0.3413  s_r 1.25/1.28/1.48
+it   2650  step   3075160  eps 0.293  reward(100)   64.860  6809s  | td 1.7214  acc 0.0099  mi 0.8743  coh 0.1650  div 0.4182  cap 0.4594  ent 0.8172  H/lnm 0.8135  M3 0.1492  same 0.0791  overlap 0.3465  s_r 1.39/1.03/1.55
+it   2660  step   3086760  eps 0.292  reward(100)   59.170  6833s  | td 1.8933  acc 0.0105  mi 0.9168  coh 0.1383  div 0.3835  cap 0.3748  ent 0.8309  H/lnm 0.8324  M3 0.1643  same 0.0469  overlap 0.3355  s_r 1.22/1.27/1.49
+it   2670  step   3098360  eps 0.290  reward(100)   62.520  6858s  | td 1.9349  acc 0.0093  mi 0.8957  coh 0.1823  div 0.4316  cap 0.5090  ent 0.8168  H/lnm 0.8171  M3 0.1642  same 0.0918  overlap 0.3444  s_r 1.41/1.14/1.42
+it   2680  step   3109960  eps 0.289  reward(100)   68.750  6884s  | td 1.9270  acc 0.0102  mi 0.9091  coh 0.2540  div 0.4379  cap 0.5380  ent 0.8344  H/lnm 0.8255  M3 0.1570  same 0.0674  overlap 0.3457  s_r 1.29/1.18/1.52
+[checkpoint] step 3100680  Val M1 82.355  best 82.355 @ 3100680
+it   2690  step   3121560  eps 0.288  reward(100)   69.200  6912s  | td 2.0142  acc 0.0108  mi 0.9014  coh 0.1232  div 0.4509  cap 0.6311  ent 0.8363  H/lnm 0.8320  M3 0.1678  same 0.0742  overlap 0.3445  s_r 1.25/1.16/1.59
+it   2700  step   3133160  eps 0.286  reward(100)   66.140  6939s  | td 1.4994  acc 0.0107  mi 0.9208  coh 0.1418  div 0.4275  cap 0.4960  ent 0.8273  H/lnm 0.8269  M3 0.1719  same 0.0771  overlap 0.3399  s_r 1.32/1.19/1.46
+it   2710  step   3144760  eps 0.285  reward(100)   60.040  6965s  | td 1.8671  acc 0.0107  mi 0.8813  coh 0.1247  div 0.4248  cap 0.4967  ent 0.8206  H/lnm 0.8195  M3 0.1553  same 0.0615  overlap 0.3447  s_r 1.25/1.32/1.43
+it   2720  step   3156360  eps 0.284  reward(100)   67.700  6990s  | td 2.1366  acc 0.0117  mi 0.8987  coh 0.1152  div 0.4356  cap 0.5177  ent 0.8134  H/lnm 0.8155  M3 0.1659  same 0.0625  overlap 0.3400  s_r 1.22/1.31/1.52
+it   2730  step   3167960  eps 0.282  reward(100)   68.360  7014s  | td 1.7581  acc 0.0127  mi 0.8728  coh 0.1317  div 0.3781  cap 0.3504  ent 0.8132  H/lnm 0.8094  M3 0.1804  same 0.0547  overlap 0.3315  s_r 1.30/1.38/1.42
+it   2740  step   3179560  eps 0.281  reward(100)   68.340  7039s  | td 2.0126  acc 0.0128  mi 0.8860  coh 0.2278  div 0.4071  cap 0.4855  ent 0.8194  H/lnm 0.8153  M3 0.1646  same 0.0557  overlap 0.3317  s_r 1.25/1.33/1.44
+it   2750  step   3191160  eps 0.280  reward(100)   67.330  7064s  | td 1.8250  acc 0.0112  mi 0.9057  coh 0.1713  div 0.4186  cap 0.4811  ent 0.8167  H/lnm 0.8094  M3 0.1616  same 0.0703  overlap 0.3372  s_r 1.27/1.30/1.42
+it   2760  step   3202760  eps 0.278  reward(100)   70.760  7089s  | td 2.1055  acc 0.0106  mi 0.8769  coh 0.1618  div 0.4184  cap 0.4599  ent 0.8105  H/lnm 0.8120  M3 0.1548  same 0.0664  overlap 0.3439  s_r 1.21/1.28/1.61
+it   2770  step   3214360  eps 0.277  reward(100)   73.960  7115s  | td 1.9742  acc 0.0108  mi 0.8892  coh 0.2391  div 0.3979  cap 0.3910  ent 0.8118  H/lnm 0.8083  M3 0.1640  same 0.0527  overlap 0.3363  s_r 1.24/1.23/1.54
+[checkpoint] step 3200440  Val M1 86.920  best 86.920 @ 3200440
+it   2780  step   3225960  eps 0.276  reward(100)   63.930  7143s  | td 2.1722  acc 0.0110  mi 0.9032  coh 0.1120  div 0.3740  cap 0.3306  ent 0.8145  H/lnm 0.8102  M3 0.1583  same 0.0674  overlap 0.3391  s_r 1.22/1.23/1.51
+it   2790  step   3237560  eps 0.274  reward(100)   61.680  7170s  | td 2.1350  acc 0.0112  mi 0.8960  coh 0.2126  div 0.3889  cap 0.3774  ent 0.8215  H/lnm 0.8159  M3 0.1689  same 0.0713  overlap 0.3440  s_r 1.13/1.36/1.62
+it   2800  step   3249160  eps 0.273  reward(100)   61.200  7195s  | td 2.1964  acc 0.0123  mi 0.8567  coh 0.3167  div 0.4081  cap 0.4241  ent 0.8165  H/lnm 0.8059  M3 0.1637  same 0.0557  overlap 0.3359  s_r 1.32/1.15/1.54
+it   2810  step   3260760  eps 0.272  reward(100)   64.340  7221s  | td 1.7779  acc 0.0104  mi 0.8697  coh 0.1320  div 0.4001  cap 0.3927  ent 0.8024  H/lnm 0.8044  M3 0.1488  same 0.0420  overlap 0.3419  s_r 1.26/1.31/1.50
+it   2820  step   3272360  eps 0.271  reward(100)   68.800  7246s  | td 2.0019  acc 0.0108  mi 0.8841  coh 0.1453  div 0.4244  cap 0.5116  ent 0.8264  H/lnm 0.8195  M3 0.1703  same 0.0723  overlap 0.3425  s_r 1.30/1.18/1.50
+it   2830  step   3283960  eps 0.269  reward(100)   67.610  7271s  | td 2.0275  acc 0.0124  mi 0.8674  coh 0.1566  div 0.4178  cap 0.4786  ent 0.7989  H/lnm 0.7955  M3 0.1626  same 0.0479  overlap 0.3386  s_r 1.35/1.15/1.50
+it   2840  step   3295560  eps 0.268  reward(100)   67.820  7296s  | td 2.1199  acc 0.0107  mi 0.8520  coh 0.2214  div 0.4186  cap 0.4624  ent 0.7998  H/lnm 0.7966  M3 0.1631  same 0.0508  overlap 0.3404  s_r 1.36/1.17/1.52
+it   2850  step   3307160  eps 0.267  reward(100)   66.860  7321s  | td 1.8969  acc 0.0120  mi 0.8580  coh 0.1882  div 0.4037  cap 0.4523  ent 0.7938  H/lnm 0.7884  M3 0.1569  same 0.0605  overlap 0.3380  s_r 1.44/1.20/1.40
+[checkpoint] step 3300200  Val M1 80.340  best 86.920 @ 3200440
+it   2860  step   3318760  eps 0.266  reward(100)   65.650  7349s  | td 2.2465  acc 0.0131  mi 0.9025  coh 0.1723  div 0.4234  cap 0.4798  ent 0.7984  H/lnm 0.7963  M3 0.1752  same 0.0537  overlap 0.3380  s_r 1.42/1.20/1.40
+it   2870  step   3330360  eps 0.265  reward(100)   58.350  7377s  | td 1.9438  acc 0.0134  mi 0.8438  coh 0.2490  div 0.4041  cap 0.4226  ent 0.7949  H/lnm 0.7938  M3 0.1802  same 0.0664  overlap 0.3382  s_r 1.31/1.18/1.49
+it   2880  step   3341960  eps 0.263  reward(100)   62.040  7404s  | td 2.2255  acc 0.0144  mi 0.8528  coh 0.1525  div 0.3829  cap 0.3712  ent 0.7824  H/lnm 0.7826  M3 0.1710  same 0.0488  overlap 0.3334  s_r 1.37/1.21/1.46
+it   2890  step   3353560  eps 0.262  reward(100)   64.630  7428s  | td 1.9829  acc 0.0118  mi 0.8440  coh 0.0995  div 0.4181  cap 0.4341  ent 0.7959  H/lnm 0.7871  M3 0.1767  same 0.0566  overlap 0.3450  s_r 1.37/1.09/1.48
+it   2900  step   3365160  eps 0.261  reward(100)   69.840  7453s  | td 1.8877  acc 0.0140  mi 0.8921  coh 0.0987  div 0.4251  cap 0.4693  ent 0.7963  H/lnm 0.7939  M3 0.1875  same 0.0459  overlap 0.3376  s_r 1.31/1.26/1.48
+it   2910  step   3376760  eps 0.260  reward(100)   67.050  7478s  | td 2.0745  acc 0.0130  mi 0.8449  coh 0.1334  div 0.4074  cap 0.4130  ent 0.7833  H/lnm 0.7848  M3 0.1759  same 0.0527  overlap 0.3472  s_r 1.21/1.12/1.70
+it   2920  step   3388360  eps 0.258  reward(100)   66.740  7503s  | td 1.8761  acc 0.0139  mi 0.8657  coh 0.2416  div 0.4280  cap 0.4852  ent 0.7982  H/lnm 0.7857  M3 0.1816  same 0.0781  overlap 0.3391  s_r 1.34/1.15/1.47
+it   2930  step   3399960  eps 0.257  reward(100)   65.210  7528s  | td 1.9964  acc 0.0144  mi 0.8641  coh 0.2276  div 0.4294  cap 0.4790  ent 0.7757  H/lnm 0.7716  M3 0.1806  same 0.0664  overlap 0.3496  s_r 1.26/1.12/1.65
+it   2940  step   3411560  eps 0.256  reward(100)   66.630  7554s  | td 2.0231  acc 0.0142  mi 0.8422  coh 0.1477  div 0.4087  cap 0.4044  ent 0.7698  H/lnm 0.7680  M3 0.1703  same 0.0615  overlap 0.3411  s_r 1.28/1.20/1.61
+[checkpoint] step 3401120  Val M1 84.920  best 86.920 @ 3200440
+it   2950  step   3423160  eps 0.255  reward(100)   68.480  7582s  | td 1.9480  acc 0.0144  mi 0.8472  coh 0.2000  div 0.4032  cap 0.4031  ent 0.7616  H/lnm 0.7527  M3 0.1604  same 0.0703  overlap 0.3382  s_r 1.25/1.19/1.47
+it   2960  step   3434760  eps 0.254  reward(100)   65.680  7609s  | td 1.8826  acc 0.0145  mi 0.8624  coh 0.1311  div 0.4228  cap 0.5120  ent 0.7706  H/lnm 0.7726  M3 0.1669  same 0.0518  overlap 0.3352  s_r 1.32/1.22/1.50
+it   2970  step   3446360  eps 0.253  reward(100)   61.670  7635s  | td 1.6781  acc 0.0142  mi 0.8392  coh 0.2132  div 0.4210  cap 0.4387  ent 0.7763  H/lnm 0.7701  M3 0.1711  same 0.0400  overlap 0.3351  s_r 1.36/1.25/1.53
+it   2980  step   3457960  eps 0.251  reward(100)   66.960  7660s  | td 1.6236  acc 0.0134  mi 0.8363  coh 0.1925  div 0.3967  cap 0.3622  ent 0.7747  H/lnm 0.7699  M3 0.1618  same 0.0615  overlap 0.3360  s_r 1.25/1.16/1.46
+it   2990  step   3469560  eps 0.250  reward(100)   67.120  7685s  | td 2.0063  acc 0.0137  mi 0.8606  coh 0.1589  div 0.3977  cap 0.3566  ent 0.7631  H/lnm 0.7586  M3 0.1581  same 0.0547  overlap 0.3377  s_r 1.30/1.08/1.59
+it   3000  step   3481160  eps 0.249  reward(100)   66.320  7710s  | td 2.3116  acc 0.0149  mi 0.8728  coh 0.2569  div 0.4148  cap 0.4245  ent 0.7781  H/lnm 0.7730  M3 0.1786  same 0.0664  overlap 0.3373  s_r 1.21/1.19/1.58
+it   3010  step   3492760  eps 0.248  reward(100)   70.600  7735s  | td 1.6451  acc 0.0167  mi 0.8560  coh 0.2559  div 0.3954  cap 0.3944  ent 0.7648  H/lnm 0.7595  M3 0.1761  same 0.0557  overlap 0.3308  s_r 1.22/1.25/1.48
+it   3020  step   3504360  eps 0.247  reward(100)   77.720  7761s  | td 2.0938  acc 0.0158  mi 0.8248  coh 0.2136  div 0.4049  cap 0.4407  ent 0.7506  H/lnm 0.7465  M3 0.1627  same 0.0596  overlap 0.3340  s_r 1.46/1.17/1.32
+it   3030  step   3515960  eps 0.246  reward(100)   78.550  7787s  | td 2.0343  acc 0.0142  mi 0.8604  coh 0.2295  div 0.4053  cap 0.4134  ent 0.7654  H/lnm 0.7604  M3 0.1717  same 0.0674  overlap 0.3347  s_r 1.30/1.06/1.57
+[checkpoint] step 3500880  Val M1 85.010  best 86.920 @ 3200440
+it   3040  step   3527560  eps 0.244  reward(100)   70.560  7815s  | td 2.2169  acc 0.0139  mi 0.8696  coh 0.2565  div 0.4017  cap 0.4108  ent 0.7621  H/lnm 0.7570  M3 0.1509  same 0.0752  overlap 0.3390  s_r 1.25/1.19/1.54
+it   3050  step   3539160  eps 0.243  reward(100)   75.690  7842s  | td 2.4568  acc 0.0146  mi 0.8538  coh 0.1073  div 0.4036  cap 0.4028  ent 0.7537  H/lnm 0.7513  M3 0.1583  same 0.0381  overlap 0.3311  s_r 1.37/1.14/1.47
+it   3060  step   3550760  eps 0.242  reward(100)   66.400  7867s  | td 1.9367  acc 0.0132  mi 0.8500  coh 0.1581  div 0.4168  cap 0.4867  ent 0.7588  H/lnm 0.7582  M3 0.1626  same 0.0430  overlap 0.3386  s_r 1.43/1.07/1.50
+it   3070  step   3562360  eps 0.241  reward(100)   72.850  7892s  | td 1.8629  acc 0.0127  mi 0.8594  coh 0.1454  div 0.4412  cap 0.5137  ent 0.7561  H/lnm 0.7497  M3 0.1524  same 0.0732  overlap 0.3487  s_r 1.52/0.97/1.48
+it   3080  step   3573960  eps 0.240  reward(100)   74.670  7917s  | td 2.1562  acc 0.0138  mi 0.8364  coh 0.1743  div 0.4174  cap 0.4503  ent 0.7570  H/lnm 0.7561  M3 0.1554  same 0.0557  overlap 0.3335  s_r 1.32/1.16/1.47
+it   3090  step   3585560  eps 0.239  reward(100)   73.730  7942s  | td 2.1192  acc 0.0149  mi 0.8218  coh 0.1300  div 0.4123  cap 0.4351  ent 0.7429  H/lnm 0.7355  M3 0.1618  same 0.0527  overlap 0.3422  s_r 1.27/1.10/1.58
+it   3100  step   3597160  eps 0.238  reward(100)   74.350  7967s  | td 2.6476  acc 0.0159  mi 0.8770  coh 0.1534  div 0.4161  cap 0.4214  ent 0.7522  H/lnm 0.7501  M3 0.1753  same 0.0615  overlap 0.3382  s_r 1.35/1.11/1.50
+it   3110  step   3608760  eps 0.237  reward(100)   77.850  7992s  | td 2.3080  acc 0.0135  mi 0.8394  coh 0.1595  div 0.4170  cap 0.4039  ent 0.7434  H/lnm 0.7400  M3 0.1537  same 0.0469  overlap 0.3477  s_r 1.37/1.06/1.61
+[checkpoint] step 3600640  Val M1 89.580  best 89.580 @ 3600640
+it   3120  step   3620360  eps 0.236  reward(100)   74.450  8020s  | td 2.3280  acc 0.0158  mi 0.8335  coh 0.1495  div 0.3734  cap 0.3137  ent 0.7500  H/lnm 0.7457  M3 0.1554  same 0.0498  overlap 0.3363  s_r 1.25/1.24/1.51
+it   3130  step   3631960  eps 0.234  reward(100)   69.740  8048s  | td 2.3752  acc 0.0157  mi 0.8315  coh 0.1353  div 0.4054  cap 0.3992  ent 0.7479  H/lnm 0.7464  M3 0.1673  same 0.0391  overlap 0.3368  s_r 1.36/1.07/1.58
+it   3140  step   3643560  eps 0.233  reward(100)   67.540  8074s  | td 2.3675  acc 0.0162  mi 0.8661  coh 0.2326  div 0.3730  cap 0.3062  ent 0.7454  H/lnm 0.7445  M3 0.1666  same 0.0576  overlap 0.3426  s_r 1.24/1.17/1.53
+it   3150  step   3655160  eps 0.232  reward(100)   74.690  8099s  | td 2.2453  acc 0.0163  mi 0.8515  coh 0.1569  div 0.3798  cap 0.3213  ent 0.7543  H/lnm 0.7510  M3 0.1762  same 0.0410  overlap 0.3318  s_r 1.32/1.19/1.53
+it   3160  step   3666760  eps 0.231  reward(100)   73.710  8124s  | td 2.5737  acc 0.0150  mi 0.8712  coh 0.1850  div 0.3932  cap 0.3624  ent 0.7423  H/lnm 0.7405  M3 0.1555  same 0.0420  overlap 0.3381  s_r 1.37/1.16/1.52
+it   3170  step   3678360  eps 0.230  reward(100)   76.050  8148s  | td 2.1688  acc 0.0145  mi 0.8767  coh 0.1186  div 0.3833  cap 0.3175  ent 0.7424  H/lnm 0.7389  M3 0.1531  same 0.0479  overlap 0.3342  s_r 1.37/1.12/1.49
+it   3180  step   3689960  eps 0.229  reward(100)   68.970  8173s  | td 2.3610  acc 0.0147  mi 0.8286  coh 0.2223  div 0.3850  cap 0.3322  ent 0.7515  H/lnm 0.7475  M3 0.1742  same 0.0439  overlap 0.3379  s_r 1.32/1.14/1.48
+it   3190  step   3701560  eps 0.228  reward(100)   69.310  8200s  | td 2.2043  acc 0.0170  mi 0.8297  coh 0.0856  div 0.4020  cap 0.3974  ent 0.7296  H/lnm 0.7203  M3 0.1580  same 0.0488  overlap 0.3425  s_r 1.28/1.20/1.53
+it   3200  step   3713160  eps 0.227  reward(100)   71.990  8226s  | td 2.0425  acc 0.0151  mi 0.8309  coh 0.1712  div 0.3754  cap 0.3029  ent 0.7426  H/lnm 0.7358  M3 0.1578  same 0.0488  overlap 0.3327  s_r 1.35/1.17/1.39
+[checkpoint] step 3700400  Val M1 84.340  best 89.580 @ 3600640
+it   3210  step   3724760  eps 0.226  reward(100)   73.130  8254s  | td 2.3532  acc 0.0168  mi 0.8353  coh 0.1730  div 0.3972  cap 0.3762  ent 0.7293  H/lnm 0.7318  M3 0.1667  same 0.0615  overlap 0.3350  s_r 1.29/1.16/1.52
+it   3220  step   3736360  eps 0.225  reward(100)   70.740  8281s  | td 2.4986  acc 0.0140  mi 0.8189  coh 0.1887  div 0.3849  cap 0.3455  ent 0.7346  H/lnm 0.7323  M3 0.1606  same 0.0439  overlap 0.3392  s_r 1.27/1.02/1.58
+it   3230  step   3747960  eps 0.224  reward(100)   71.060  8307s  | td 2.4596  acc 0.0168  mi 0.8301  coh 0.2922  div 0.3687  cap 0.3308  ent 0.7420  H/lnm 0.7352  M3 0.1844  same 0.0508  overlap 0.3315  s_r 1.27/1.24/1.40
+it   3240  step   3759560  eps 0.223  reward(100)   74.260  8332s  | td 2.3185  acc 0.0162  mi 0.8265  coh 0.2069  div 0.3828  cap 0.3531  ent 0.7540  H/lnm 0.7479  M3 0.1838  same 0.0615  overlap 0.3402  s_r 1.14/1.31/1.54
+it   3250  step   3771160  eps 0.222  reward(100)   70.600  8357s  | td 2.3648  acc 0.0129  mi 0.8138  coh 0.2595  div 0.3875  cap 0.3111  ent 0.7264  H/lnm 0.7264  M3 0.1421  same 0.0596  overlap 0.3424  s_r 1.39/1.06/1.54
+it   3260  step   3782760  eps 0.221  reward(100)   67.560  8383s  | td 2.0844  acc 0.0122  mi 0.8441  coh 0.1805  div 0.3812  cap 0.3505  ent 0.7426  H/lnm 0.7401  M3 0.1351  same 0.0537  overlap 0.3403  s_r 1.25/1.12/1.57
+it   3270  step   3794360  eps 0.220  reward(100)   63.840  8407s  | td 2.0147  acc 0.0137  mi 0.8471  coh 0.1415  div 0.3855  cap 0.3619  ent 0.7532  H/lnm 0.7451  M3 0.1668  same 0.0508  overlap 0.3361  s_r 1.21/1.12/1.59
+it   3280  step   3805960  eps 0.219  reward(100)   68.530  8433s  | td 2.3515  acc 0.0106  mi 0.8140  coh 0.1558  div 0.4256  cap 0.4585  ent 0.7362  H/lnm 0.7272  M3 0.1319  same 0.0664  overlap 0.3604  s_r 1.36/0.90/1.70
+[checkpoint] step 3800160  Val M1 79.905  best 89.580 @ 3600640
+it   3290  step   3817560  eps 0.218  reward(100)   73.780  8460s  | td 1.8828  acc 0.0136  mi 0.8496  coh 0.2306  div 0.3716  cap 0.3013  ent 0.7498  H/lnm 0.7469  M3 0.1589  same 0.0459  overlap 0.3325  s_r 1.27/1.23/1.50
+it   3300  step   3829160  eps 0.217  reward(100)   79.960  8488s  | td 2.1395  acc 0.0117  mi 0.8610  coh 0.2211  div 0.4065  cap 0.3820  ent 0.7437  H/lnm 0.7456  M3 0.1450  same 0.0703  overlap 0.3468  s_r 1.27/1.11/1.59
+it   3310  step   3840760  eps 0.216  reward(100)   73.050  8515s  | td 2.2558  acc 0.0152  mi 0.8567  coh 0.2440  div 0.4143  cap 0.4338  ent 0.7356  H/lnm 0.7295  M3 0.1637  same 0.0732  overlap 0.3525  s_r 1.26/1.09/1.65
+it   3320  step   3852360  eps 0.215  reward(100)   73.840  8540s  | td 2.3569  acc 0.0130  mi 0.8296  coh 0.1369  div 0.4034  cap 0.3886  ent 0.7210  H/lnm 0.7121  M3 0.1450  same 0.0723  overlap 0.3491  s_r 1.31/1.03/1.66
+it   3330  step   3863960  eps 0.214  reward(100)   76.470  8565s  | td 2.7184  acc 0.0144  mi 0.8459  coh 0.2490  div 0.4062  cap 0.4181  ent 0.7262  H/lnm 0.7193  M3 0.1507  same 0.0605  overlap 0.3444  s_r 1.28/1.05/1.70
+it   3340  step   3875560  eps 0.213  reward(100)   79.580  8590s  | td 2.2427  acc 0.0128  mi 0.8710  coh 0.1403  div 0.3908  cap 0.3912  ent 0.7403  H/lnm 0.7353  M3 0.1452  same 0.0645  overlap 0.3412  s_r 1.31/1.07/1.64
+it   3350  step   3887160  eps 0.212  reward(100)   76.140  8615s  | td 2.2735  acc 0.0126  mi 0.8347  coh 0.2630  div 0.3989  cap 0.3829  ent 0.7198  H/lnm 0.7185  M3 0.1418  same 0.0557  overlap 0.3452  s_r 1.32/1.05/1.68
+it   3360  step   3898760  eps 0.211  reward(100)   74.560  8640s  | td 1.9947  acc 0.0124  mi 0.8584  coh 0.1937  div 0.4067  cap 0.4085  ent 0.7367  H/lnm 0.7314  M3 0.1581  same 0.0840  overlap 0.3463  s_r 1.27/1.05/1.64
+it   3370  step   3910360  eps 0.210  reward(100)   74.510  8667s  | td 2.1460  acc 0.0145  mi 0.8618  coh 0.2146  div 0.4105  cap 0.4196  ent 0.7440  H/lnm 0.7365  M3 0.1563  same 0.0791  overlap 0.3456  s_r 1.27/1.09/1.63
+[checkpoint] step 3901080  Val M1 91.415  best 91.415 @ 3901080
+it   3380  step   3921960  eps 0.209  reward(100)   80.280  8695s  | td 2.1331  acc 0.0144  mi 0.8127  coh 0.1280  div 0.3899  cap 0.3456  ent 0.7255  H/lnm 0.7199  M3 0.1576  same 0.0537  overlap 0.3385  s_r 1.23/1.15/1.55
+it   3390  step   3933560  eps 0.208  reward(100)   78.990  8723s  | td 2.2614  acc 0.0137  mi 0.8153  coh 0.1957  div 0.3910  cap 0.3413  ent 0.7278  H/lnm 0.7256  M3 0.1434  same 0.0723  overlap 0.3386  s_r 1.24/1.15/1.67
+it   3400  step   3945160  eps 0.207  reward(100)   78.940  8749s  | td 2.1426  acc 0.0141  mi 0.8675  coh 0.2253  div 0.4102  cap 0.3799  ent 0.7310  H/lnm 0.7267  M3 0.1558  same 0.0557  overlap 0.3485  s_r 1.29/1.08/1.61
+it   3410  step   3956760  eps 0.206  reward(100)   79.660  8774s  | td 2.0772  acc 0.0150  mi 0.8355  coh 0.1369  div 0.3658  cap 0.2823  ent 0.7332  H/lnm 0.7328  M3 0.1727  same 0.0654  overlap 0.3350  s_r 1.30/1.07/1.60
+it   3420  step   3968360  eps 0.205  reward(100)   80.200  8799s  | td 2.1427  acc 0.0138  mi 0.8283  coh 0.1497  div 0.3997  cap 0.3720  ent 0.7174  H/lnm 0.7100  M3 0.1512  same 0.0566  overlap 0.3383  s_r 1.23/1.05/1.68
+it   3430  step   3979960  eps 0.204  reward(100)   75.430  8823s  | td 1.8803  acc 0.0137  mi 0.8354  coh 0.1171  div 0.3876  cap 0.3424  ent 0.7273  H/lnm 0.7236  M3 0.1534  same 0.0439  overlap 0.3343  s_r 1.33/1.08/1.53
+it   3440  step   3991560  eps 0.203  reward(100)   77.580  8849s  | td 1.9812  acc 0.0137  mi 0.8273  coh 0.1980  div 0.4215  cap 0.4396  ent 0.7198  H/lnm 0.7154  M3 0.1385  same 0.0625  overlap 0.3508  s_r 1.26/1.00/1.82
+it   3450  step   4003160  eps 0.202  reward(100)   79.110  8874s  | td 2.2557  acc 0.0123  mi 0.8326  coh 0.2363  div 0.3976  cap 0.3922  ent 0.7277  H/lnm 0.7207  M3 0.1474  same 0.0605  overlap 0.3428  s_r 1.33/0.98/1.66
+it   3460  step   4014760  eps 0.201  reward(100)   74.050  8900s  | td 2.5261  acc 0.0139  mi 0.7992  coh 0.1411  div 0.3927  cap 0.3451  ent 0.7385  H/lnm 0.7277  M3 0.1502  same 0.0479  overlap 0.3348  s_r 1.26/1.09/1.66
+[checkpoint] step 4000840  Val M1 87.345  best 91.415 @ 3901080
+it   3470  step   4026360  eps 0.200  reward(100)   77.250  8928s  | td 2.0470  acc 0.0168  mi 0.8241  coh 0.2597  div 0.3799  cap 0.3382  ent 0.7252  H/lnm 0.7242  M3 0.1777  same 0.0449  overlap 0.3302  s_r 1.21/1.19/1.53
+it   3480  step   4037960  eps 0.199  reward(100)   80.640  8955s  | td 1.8096  acc 0.0143  mi 0.8647  coh 0.1673  div 0.4065  cap 0.4075  ent 0.7349  H/lnm 0.7297  M3 0.1585  same 0.0713  overlap 0.3390  s_r 1.26/1.11/1.60
+it   3490  step   4049560  eps 0.198  reward(100)   79.200  8981s  | td 2.1409  acc 0.0148  mi 0.8423  coh 0.2041  div 0.3911  cap 0.4058  ent 0.7359  H/lnm 0.7276  M3 0.1488  same 0.0557  overlap 0.3323  s_r 1.21/1.18/1.65
+it   3500  step   4061160  eps 0.198  reward(100)   73.170  9005s  | td 2.4792  acc 0.0165  mi 0.8176  coh 0.2335  div 0.3794  cap 0.3547  ent 0.7385  H/lnm 0.7318  M3 0.1668  same 0.0557  overlap 0.3346  s_r 1.38/1.18/1.48
+it   3510  step   4072760  eps 0.197  reward(100)   72.060  9031s  | td 2.1745  acc 0.0154  mi 0.8380  coh 0.1626  div 0.3753  cap 0.2928  ent 0.7262  H/lnm 0.7221  M3 0.1554  same 0.0371  overlap 0.3291  s_r 1.35/1.08/1.53
+it   3520  step   4084360  eps 0.196  reward(100)   74.490  9056s  | td 2.4809  acc 0.0163  mi 0.8262  coh 0.1984  div 0.3766  cap 0.3294  ent 0.7344  H/lnm 0.7270  M3 0.1562  same 0.0498  overlap 0.3310  s_r 1.17/1.26/1.52
+it   3530  step   4095960  eps 0.195  reward(100)   78.690  9081s  | td 2.3052  acc 0.0153  mi 0.8454  coh 0.3039  div 0.3884  cap 0.3546  ent 0.7396  H/lnm 0.7308  M3 0.1610  same 0.0508  overlap 0.3348  s_r 1.19/1.15/1.59
+it   3540  step   4107560  eps 0.194  reward(100)   78.860  9107s  | td 2.2888  acc 0.0146  mi 0.7995  coh 0.2257  div 0.3626  cap 0.2803  ent 0.7178  H/lnm 0.7130  M3 0.1539  same 0.0400  overlap 0.3249  s_r 1.18/1.22/1.59
+[checkpoint] step 4100600  Val M1 90.180  best 91.415 @ 3901080
+it   3550  step   4119160  eps 0.193  reward(100)   73.800  9135s  | td 2.2168  acc 0.0143  mi 0.8129  coh 0.1928  div 0.3782  cap 0.3456  ent 0.7282  H/lnm 0.7244  M3 0.1651  same 0.0459  overlap 0.3322  s_r 1.23/1.16/1.72
+it   3560  step   4130760  eps 0.192  reward(100)   80.380  9163s  | td 2.4583  acc 0.0146  mi 0.8387  coh 0.1879  div 0.3793  cap 0.3511  ent 0.7530  H/lnm 0.7489  M3 0.1609  same 0.0361  overlap 0.3342  s_r 1.18/1.24/1.58
+it   3570  step   4142360  eps 0.191  reward(100)   76.680  9189s  | td 2.2442  acc 0.0143  mi 0.8317  coh 0.2575  div 0.3555  cap 0.2794  ent 0.7322  H/lnm 0.7247  M3 0.1599  same 0.0303  overlap 0.3283  s_r 1.09/1.30/1.53
+it   3580  step   4153960  eps 0.190  reward(100)   74.570  9215s  | td 2.1524  acc 0.0151  mi 0.8738  coh 0.1948  div 0.3998  cap 0.3855  ent 0.7403  H/lnm 0.7350  M3 0.1608  same 0.0557  overlap 0.3340  s_r 1.24/1.21/1.60
+it   3590  step   4165560  eps 0.189  reward(100)   83.330  9239s  | td 2.2682  acc 0.0150  mi 0.8696  coh 0.2038  div 0.3709  cap 0.3054  ent 0.7432  H/lnm 0.7311  M3 0.1505  same 0.0293  overlap 0.3361  s_r 1.20/1.25/1.62
+it   3600  step   4177160  eps 0.189  reward(100)   80.890  9265s  | td 2.3640  acc 0.0153  mi 0.8260  coh 0.1835  div 0.3698  cap 0.3348  ent 0.7327  H/lnm 0.7250  M3 0.1542  same 0.0479  overlap 0.3309  s_r 1.19/1.29/1.54
+it   3610  step   4188760  eps 0.188  reward(100)   75.110  9290s  | td 2.3998  acc 0.0142  mi 0.8207  coh 0.1382  div 0.3720  cap 0.2660  ent 0.7276  H/lnm 0.7191  M3 0.1560  same 0.0459  overlap 0.3378  s_r 1.24/1.18/1.72
+it   3620  step   4200360  eps 0.187  reward(100)   78.560  9315s  | td 2.0489  acc 0.0144  mi 0.8184  coh 0.1712  div 0.4070  cap 0.4646  ent 0.7275  H/lnm 0.7254  M3 0.1506  same 0.0576  overlap 0.3397  s_r 1.16/1.16/1.67
+it   3630  step   4211960  eps 0.186  reward(100)   80.450  9341s  | td 2.0641  acc 0.0162  mi 0.8614  coh 0.1765  div 0.3871  cap 0.3842  ent 0.7230  H/lnm 0.7169  M3 0.1603  same 0.0576  overlap 0.3328  s_r 1.14/1.28/1.60
+[checkpoint] step 4200360  Val M1 93.520  best 93.520 @ 4200360
+it   3640  step   4223560  eps 0.185  reward(100)   81.340  9368s  | td 2.3483  acc 0.0164  mi 0.8368  coh 0.2355  div 0.3999  cap 0.4008  ent 0.7297  H/lnm 0.7266  M3 0.1682  same 0.0479  overlap 0.3316  s_r 1.17/1.19/1.57
+it   3650  step   4235160  eps 0.184  reward(100)   78.620  9397s  | td 2.2813  acc 0.0136  mi 0.8387  coh 0.2166  div 0.4015  cap 0.3682  ent 0.7261  H/lnm 0.7217  M3 0.1589  same 0.0459  overlap 0.3413  s_r 1.28/1.07/1.74
+it   3660  step   4246760  eps 0.183  reward(100)   82.320  9422s  | td 1.8783  acc 0.0149  mi 0.8446  coh 0.1766  div 0.3657  cap 0.2582  ent 0.7392  H/lnm 0.7319  M3 0.1598  same 0.0342  overlap 0.3327  s_r 1.34/1.08/1.57
+it   3670  step   4258360  eps 0.183  reward(100)   89.640  9447s  | td 2.1301  acc 0.0130  mi 0.8193  coh 0.2028  div 0.4005  cap 0.4039  ent 0.7371  H/lnm 0.7337  M3 0.1474  same 0.0518  overlap 0.3364  s_r 1.34/1.07/1.66
+it   3680  step   4269960  eps 0.182  reward(100)   84.950  9472s  | td 2.2501  acc 0.0133  mi 0.8402  coh 0.1841  div 0.3820  cap 0.3686  ent 0.7430  H/lnm 0.7325  M3 0.1490  same 0.0430  overlap 0.3370  s_r 1.17/1.11/1.67
+it   3690  step   4281560  eps 0.181  reward(100)   82.810  9497s  | td 1.8557  acc 0.0138  mi 0.8669  coh 0.1630  div 0.3718  cap 0.3050  ent 0.7352  H/lnm 0.7306  M3 0.1545  same 0.0312  overlap 0.3333  s_r 1.28/1.13/1.54
+it   3700  step   4293160  eps 0.180  reward(100)   82.280  9522s  | td 2.4334  acc 0.0149  mi 0.8594  coh 0.2732  div 0.3541  cap 0.2726  ent 0.7367  H/lnm 0.7338  M3 0.1543  same 0.0508  overlap 0.3232  s_r 1.25/1.22/1.45
+it   3710  step   4304760  eps 0.179  reward(100)   77.400  9547s  | td 2.1096  acc 0.0124  mi 0.8472  coh 0.1761  div 0.3781  cap 0.3286  ent 0.7349  H/lnm 0.7309  M3 0.1247  same 0.0342  overlap 0.3294  s_r 1.27/1.13/1.60
+it   3720  step   4316360  eps 0.178  reward(100)   80.760  9575s  | td 2.2070  acc 0.0130  mi 0.8503  coh 0.1081  div 0.4031  cap 0.4100  ent 0.7426  H/lnm 0.7345  M3 0.1431  same 0.0557  overlap 0.3337  s_r 1.26/1.18/1.64
+[checkpoint] step 4300120  Val M1 88.605  best 93.520 @ 4200360
+it   3730  step   4327960  eps 0.178  reward(100)   77.770  9602s  | td 2.1516  acc 0.0131  mi 0.8277  coh 0.2163  div 0.3712  cap 0.3190  ent 0.7405  H/lnm 0.7355  M3 0.1510  same 0.0293  overlap 0.3286  s_r 1.25/1.22/1.53
+it   3740  step   4339560  eps 0.177  reward(100)   76.980  9630s  | td 2.7465  acc 0.0149  mi 0.8202  coh 0.1077  div 0.3719  cap 0.3261  ent 0.7197  H/lnm 0.7123  M3 0.1304  same 0.0400  overlap 0.3266  s_r 1.31/1.20/1.54
+it   3750  step   4351160  eps 0.176  reward(100)   78.670  9656s  | td 2.2562  acc 0.0131  mi 0.8238  coh 0.1686  div 0.3812  cap 0.3963  ent 0.7450  H/lnm 0.7353  M3 0.1506  same 0.0430  overlap 0.3311  s_r 1.38/1.15/1.43
+it   3760  step   4362760  eps 0.175  reward(100)   75.330  9681s  | td 2.1560  acc 0.0147  mi 0.8495  coh 0.2193  div 0.3661  cap 0.3022  ent 0.7372  H/lnm 0.7304  M3 0.1567  same 0.0508  overlap 0.3300  s_r 1.29/1.30/1.37
+it   3770  step   4374360  eps 0.174  reward(100)   78.840  9706s  | td 2.2057  acc 0.0156  mi 0.8319  coh 0.1815  div 0.3596  cap 0.2558  ent 0.7350  H/lnm 0.7285  M3 0.1592  same 0.0420  overlap 0.3313  s_r 1.24/1.36/1.42
+it   3780  step   4385960  eps 0.174  reward(100)   80.050  9731s  | td 2.4476  acc 0.0124  mi 0.8562  coh 0.2624  div 0.3906  cap 0.3630  ent 0.7438  H/lnm 0.7392  M3 0.1469  same 0.0488  overlap 0.3356  s_r 1.21/1.27/1.51
+it   3790  step   4397560  eps 0.173  reward(100)   87.660  9757s  | td 2.2200  acc 0.0122  mi 0.8561  coh 0.1746  div 0.3840  cap 0.3695  ent 0.7404  H/lnm 0.7363  M3 0.1366  same 0.0459  overlap 0.3311  s_r 1.25/1.25/1.50
+it   3800  step   4409160  eps 0.172  reward(100)   80.230  9782s  | td 2.2233  acc 0.0136  mi 0.8752  coh 0.2443  div 0.3902  cap 0.3705  ent 0.7453  H/lnm 0.7406  M3 0.1512  same 0.0439  overlap 0.3334  s_r 1.31/1.20/1.51
+[checkpoint] step 4401040  Val M1 86.960  best 93.520 @ 4200360
+it   3810  step   4420760  eps 0.171  reward(100)   76.550  9809s  | td 1.9433  acc 0.0128  mi 0.8366  coh 0.1669  div 0.3758  cap 0.3337  ent 0.7321  H/lnm 0.7253  M3 0.1385  same 0.0449  overlap 0.3381  s_r 1.32/1.12/1.59
+it   3820  step   4432360  eps 0.170  reward(100)   76.160  9837s  | td 2.0206  acc 0.0117  mi 0.8606  coh 0.2823  div 0.3850  cap 0.3710  ent 0.7487  H/lnm 0.7428  M3 0.1428  same 0.0498  overlap 0.3305  s_r 1.30/1.26/1.52
+it   3830  step   4443960  eps 0.170  reward(100)   82.530  9863s  | td 2.5058  acc 0.0139  mi 0.8521  coh 0.1465  div 0.3687  cap 0.3161  ent 0.7256  H/lnm 0.7216  M3 0.1451  same 0.0527  overlap 0.3364  s_r 1.28/1.19/1.51
+it   3840  step   4455560  eps 0.169  reward(100)   81.160  9888s  | td 2.2711  acc 0.0150  mi 0.8433  coh 0.1781  div 0.3888  cap 0.3962  ent 0.7249  H/lnm 0.7210  M3 0.1457  same 0.0479  overlap 0.3264  s_r 1.28/1.29/1.43
+it   3850  step   4467160  eps 0.168  reward(100)   82.360  9913s  | td 2.0158  acc 0.0124  mi 0.8616  coh 0.1318  div 0.3622  cap 0.2817  ent 0.7239  H/lnm 0.7196  M3 0.1402  same 0.0352  overlap 0.3273  s_r 1.40/1.20/1.36
+it   3860  step   4478760  eps 0.167  reward(100)   74.930  9938s  | td 1.8461  acc 0.0128  mi 0.8502  coh 0.1180  div 0.3782  cap 0.3335  ent 0.7178  H/lnm 0.7186  M3 0.1402  same 0.0498  overlap 0.3321  s_r 1.19/1.35/1.49
+it   3870  step   4490360  eps 0.166  reward(100)   71.780  9963s  | td 2.3083  acc 0.0131  mi 0.8279  coh 0.1703  div 0.3732  cap 0.3300  ent 0.7205  H/lnm 0.7150  M3 0.1352  same 0.0312  overlap 0.3273  s_r 1.36/1.14/1.52
+it   3880  step   4501960  eps 0.166  reward(100)   74.580  9988s  | td 2.5713  acc 0.0146  mi 0.8130  coh 0.2035  div 0.3613  cap 0.3383  ent 0.7174  H/lnm 0.7171  M3 0.1420  same 0.0381  overlap 0.3300  s_r 1.29/1.34/1.44
+it   3890  step   4513560  eps 0.165  reward(100)   77.570  10014s  | td 2.2902  acc 0.0149  mi 0.8227  coh 0.1920  div 0.3761  cap 0.3857  ent 0.7292  H/lnm 0.7197  M3 0.1486  same 0.0410  overlap 0.3310  s_r 1.29/1.26/1.50
+[checkpoint] step 4500800  Val M1 91.130  best 93.520 @ 4200360
+it   3900  step   4525160  eps 0.164  reward(100)   75.400  10041s  | td 2.0636  acc 0.0154  mi 0.8352  coh 0.1177  div 0.3559  cap 0.2933  ent 0.7117  H/lnm 0.7089  M3 0.1428  same 0.0635  overlap 0.3255  s_r 1.25/1.29/1.45
+it   3910  step   4536760  eps 0.163  reward(100)   76.530  10069s  | td 2.0032  acc 0.0175  mi 0.8223  coh 0.3053  div 0.3616  cap 0.3085  ent 0.7217  H/lnm 0.7081  M3 0.1633  same 0.0498  overlap 0.3247  s_r 1.31/1.29/1.29
+it   3920  step   4548360  eps 0.163  reward(100)   78.450  10094s  | td 2.2364  acc 0.0134  mi 0.8467  coh 0.1775  div 0.3787  cap 0.3533  ent 0.7249  H/lnm 0.7188  M3 0.1456  same 0.0547  overlap 0.3369  s_r 1.47/1.15/1.47
+it   3930  step   4559960  eps 0.162  reward(100)   86.160  10120s  | td 2.3556  acc 0.0152  mi 0.8041  coh 0.1244  div 0.3582  cap 0.3013  ent 0.7170  H/lnm 0.7120  M3 0.1396  same 0.0293  overlap 0.3281  s_r 1.33/1.32/1.39
+it   3940  step   4571560  eps 0.161  reward(100)   83.850  10145s  | td 2.0742  acc 0.0152  mi 0.8537  coh 0.3200  div 0.3770  cap 0.3396  ent 0.7422  H/lnm 0.7333  M3 0.1729  same 0.0459  overlap 0.3298  s_r 1.36/1.25/1.45
+it   3950  step   4583160  eps 0.160  reward(100)   83.200  10170s  | td 2.1789  acc 0.0180  mi 0.8244  coh 0.1828  div 0.3529  cap 0.2755  ent 0.7085  H/lnm 0.6954  M3 0.1564  same 0.0605  overlap 0.3276  s_r 1.42/1.21/1.34
+it   3960  step   4594760  eps 0.160  reward(100)   84.370  10195s  | td 2.3631  acc 0.0159  mi 0.8436  coh 0.2333  div 0.3713  cap 0.3411  ent 0.7273  H/lnm 0.7192  M3 0.1582  same 0.0449  overlap 0.3274  s_r 1.42/1.18/1.48
+it   3970  step   4606360  eps 0.159  reward(100)   81.230  10220s  | td 2.2817  acc 0.0152  mi 0.8272  coh 0.2331  div 0.3779  cap 0.3902  ent 0.7173  H/lnm 0.7119  M3 0.1485  same 0.0605  overlap 0.3388  s_r 1.31/1.28/1.42
+[checkpoint] step 4600560  Val M1 94.820  best 94.820 @ 4600560
+it   3980  step   4617960  eps 0.158  reward(100)   83.600  10248s  | td 2.1223  acc 0.0129  mi 0.8231  coh 0.1565  div 0.3804  cap 0.3545  ent 0.7231  H/lnm 0.7181  M3 0.1323  same 0.0527  overlap 0.3305  s_r 1.38/1.15/1.45
+it   3990  step   4629560  eps 0.157  reward(100)   81.140  10274s  | td 2.2966  acc 0.0143  mi 0.8525  coh 0.1583  div 0.3872  cap 0.3873  ent 0.7090  H/lnm 0.7056  M3 0.1519  same 0.0557  overlap 0.3380  s_r 1.50/1.18/1.39
+it   4000  step   4641160  eps 0.157  reward(100)   84.770  10301s  | td 2.4461  acc 0.0156  mi 0.8484  coh 0.2388  div 0.3719  cap 0.3404  ent 0.7269  H/lnm 0.7143  M3 0.1548  same 0.0469  overlap 0.3331  s_r 1.34/1.16/1.46
+it   4010  step   4652760  eps 0.156  reward(100)   84.000  10327s  | td 1.7183  acc 0.0149  mi 0.8341  coh 0.1737  div 0.3630  cap 0.3123  ent 0.7111  H/lnm 0.7070  M3 0.1423  same 0.0723  overlap 0.3361  s_r 1.38/1.24/1.41
+it   4020  step   4664360  eps 0.155  reward(100)   85.730  10352s  | td 2.2884  acc 0.0143  mi 0.8619  coh 0.1244  div 0.3634  cap 0.3213  ent 0.7165  H/lnm 0.7077  M3 0.1480  same 0.0488  overlap 0.3324  s_r 1.26/1.28/1.54
+it   4030  step   4675960  eps 0.155  reward(100)   80.940  10376s  | td 2.2316  acc 0.0131  mi 0.8349  coh 0.1521  div 0.3594  cap 0.3063  ent 0.7220  H/lnm 0.7150  M3 0.1437  same 0.0625  overlap 0.3372  s_r 1.32/1.18/1.48
+it   4040  step   4687560  eps 0.154  reward(100)   88.180  10401s  | td 2.2180  acc 0.0146  mi 0.8302  coh 0.1857  div 0.3629  cap 0.3513  ent 0.7173  H/lnm 0.7100  M3 0.1423  same 0.0586  overlap 0.3362  s_r 1.29/1.36/1.46
+it   4050  step   4699160  eps 0.153  reward(100)   85.760  10426s  | td 2.2480  acc 0.0147  mi 0.8452  coh 0.1881  div 0.3660  cap 0.3180  ent 0.7176  H/lnm 0.7111  M3 0.1536  same 0.0518  overlap 0.3337  s_r 1.31/1.28/1.40
+it   4060  step   4710760  eps 0.152  reward(100)   76.030  10452s  | td 1.9974  acc 0.0133  mi 0.8350  coh 0.2441  div 0.3661  cap 0.3467  ent 0.7258  H/lnm 0.7125  M3 0.1402  same 0.0439  overlap 0.3319  s_r 1.30/1.22/1.52
+[checkpoint] step 4700320  Val M1 92.715  best 94.820 @ 4600560
+it   4070  step   4722360  eps 0.152  reward(100)   83.110  10479s  | td 2.1268  acc 0.0134  mi 0.8142  coh 0.2390  div 0.3506  cap 0.3019  ent 0.7115  H/lnm 0.7048  M3 0.1417  same 0.0566  overlap 0.3271  s_r 1.31/1.20/1.49
+it   4080  step   4733960  eps 0.151  reward(100)   85.820  10506s  | td 2.2194  acc 0.0139  mi 0.8526  coh 0.1764  div 0.3824  cap 0.3593  ent 0.7185  H/lnm 0.7112  M3 0.1337  same 0.0615  overlap 0.3311  s_r 1.40/1.31/1.36
+it   4090  step   4745560  eps 0.150  reward(100)   80.850  10533s  | td 1.9524  acc 0.0134  mi 0.8317  coh 0.1789  div 0.3870  cap 0.3758  ent 0.7092  H/lnm 0.7074  M3 0.1444  same 0.0527  overlap 0.3362  s_r 1.33/1.31/1.41
+it   4100  step   4757160  eps 0.150  reward(100)   83.630  10557s  | td 2.2598  acc 0.0136  mi 0.8541  coh 0.1839  div 0.3791  cap 0.3497  ent 0.6975  H/lnm 0.6975  M3 0.1390  same 0.0547  overlap 0.3331  s_r 1.35/1.35/1.42
+it   4110  step   4768760  eps 0.149  reward(100)   87.550  10582s  | td 2.1227  acc 0.0142  mi 0.8563  coh 0.3182  div 0.3798  cap 0.3505  ent 0.7153  H/lnm 0.7067  M3 0.1527  same 0.0566  overlap 0.3369  s_r 1.39/1.28/1.38
+it   4120  step   4780360  eps 0.148  reward(100)   83.400  10608s  | td 2.2199  acc 0.0135  mi 0.8301  coh 0.2081  div 0.3614  cap 0.3243  ent 0.7083  H/lnm 0.7003  M3 0.1388  same 0.0518  overlap 0.3294  s_r 1.43/1.23/1.34
+it   4130  step   4791960  eps 0.148  reward(100)   80.310  10633s  | td 1.9163  acc 0.0154  mi 0.8377  coh 0.1579  div 0.3812  cap 0.3605  ent 0.7189  H/lnm 0.7083  M3 0.1437  same 0.0576  overlap 0.3338  s_r 1.39/1.25/1.35
+it   4140  step   4803560  eps 0.147  reward(100)   79.010  10658s  | td 2.7260  acc 0.0137  mi 0.8413  coh 0.2044  div 0.3659  cap 0.3811  ent 0.7156  H/lnm 0.7106  M3 0.1434  same 0.0459  overlap 0.3263  s_r 1.29/1.33/1.38
+it   4150  step   4815160  eps 0.146  reward(100)   92.650  10684s  | td 2.2215  acc 0.0133  mi 0.8361  coh 0.1338  div 0.3534  cap 0.3225  ent 0.7140  H/lnm 0.7124  M3 0.1337  same 0.0547  overlap 0.3238  s_r 1.42/1.28/1.28
+[checkpoint] step 4800080  Val M1 95.235  best 95.235 @ 4800080
+it   4160  step   4826760  eps 0.145  reward(100)   83.200  10711s  | td 2.5993  acc 0.0140  mi 0.8239  coh 0.1540  div 0.3337  cap 0.2782  ent 0.7055  H/lnm 0.6974  M3 0.1388  same 0.0430  overlap 0.3232  s_r 1.42/1.31/1.29
+it   4170  step   4838360  eps 0.145  reward(100)   82.860  10739s  | td 2.2004  acc 0.0128  mi 0.8087  coh 0.1714  div 0.3767  cap 0.3938  ent 0.7012  H/lnm 0.6993  M3 0.1210  same 0.0713  overlap 0.3347  s_r 1.46/1.39/1.25
+it   4180  step   4849960  eps 0.144  reward(100)   85.670  10765s  | td 2.6743  acc 0.0149  mi 0.8260  coh 0.1814  div 0.3520  cap 0.2953  ent 0.7078  H/lnm 0.7042  M3 0.1402  same 0.0566  overlap 0.3338  s_r 1.43/1.28/1.36
+it   4190  step   4861560  eps 0.143  reward(100)   78.900  10790s  | td 2.1935  acc 0.0158  mi 0.8056  coh 0.1928  div 0.3726  cap 0.3951  ent 0.6968  H/lnm 0.6924  M3 0.1429  same 0.0918  overlap 0.3376  s_r 1.50/1.19/1.30
+it   4200  step   4873160  eps 0.143  reward(100)   80.620  10814s  | td 2.2502  acc 0.0136  mi 0.8264  coh 0.2705  div 0.3889  cap 0.3786  ent 0.7148  H/lnm 0.7069  M3 0.1421  same 0.0537  overlap 0.3387  s_r 1.45/1.22/1.21
+it   4210  step   4884760  eps 0.142  reward(100)   79.450  10839s  | td 2.4909  acc 0.0132  mi 0.8093  coh 0.2405  div 0.4035  cap 0.4216  ent 0.6905  H/lnm 0.6859  M3 0.1333  same 0.0547  overlap 0.3367  s_r 1.55/1.25/1.17
+it   4220  step   4896360  eps 0.142  reward(100)   82.950  10864s  | td 2.3500  acc 0.0145  mi 0.8520  coh 0.1722  div 0.3601  cap 0.3294  ent 0.6884  H/lnm 0.6824  M3 0.1362  same 0.0469  overlap 0.3317  s_r 1.37/1.32/1.29
+it   4230  step   4907960  eps 0.141  reward(100)   82.130  10890s  | td 2.2854  acc 0.0144  mi 0.7914  coh 0.1388  div 0.3834  cap 0.3909  ent 0.6743  H/lnm 0.6681  M3 0.1240  same 0.0566  overlap 0.3405  s_r 1.38/1.35/1.30
+[checkpoint] step 4901000  Val M1 91.325  best 95.235 @ 4800080
+it   4240  step   4919560  eps 0.140  reward(100)   79.870  10917s  | td 2.4417  acc 0.0142  mi 0.7952  coh 0.1740  div 0.3657  cap 0.3535  ent 0.6846  H/lnm 0.6863  M3 0.1173  same 0.0586  overlap 0.3254  s_r 1.36/1.34/1.27
+it   4250  step   4931160  eps 0.140  reward(100)   80.690  10943s  | td 2.4364  acc 0.0139  mi 0.8050  coh 0.1602  div 0.3587  cap 0.3165  ent 0.6855  H/lnm 0.6771  M3 0.1248  same 0.0488  overlap 0.3358  s_r 1.43/1.27/1.29
+it   4260  step   4942760  eps 0.139  reward(100)   78.230  10971s  | td 2.2804  acc 0.0135  mi 0.7998  coh 0.1642  div 0.3582  cap 0.3181  ent 0.6891  H/lnm 0.6821  M3 0.1254  same 0.0596  overlap 0.3309  s_r 1.42/1.37/1.22
+it   4270  step   4954360  eps 0.138  reward(100)   78.080  10996s  | td 2.6971  acc 0.0131  mi 0.8258  coh 0.2385  div 0.3575  cap 0.2962  ent 0.6977  H/lnm 0.6925  M3 0.1234  same 0.0547  overlap 0.3322  s_r 1.43/1.41/1.30
+it   4280  step   4965960  eps 0.138  reward(100)   80.940  11021s  | td 2.3537  acc 0.0150  mi 0.8112  coh 0.2291  div 0.3651  cap 0.3270  ent 0.7053  H/lnm 0.6977  M3 0.1341  same 0.0527  overlap 0.3387  s_r 1.37/1.33/1.31
+it   4290  step   4977560  eps 0.137  reward(100)   81.640  11046s  | td 2.6671  acc 0.0136  mi 0.7781  coh 0.1570  div 0.3544  cap 0.2765  ent 0.6849  H/lnm 0.6698  M3 0.1217  same 0.0537  overlap 0.3366  s_r 1.37/1.32/1.26
+it   4300  step   4989160  eps 0.136  reward(100)   77.340  11071s  | td 2.7913  acc 0.0133  mi 0.8423  coh 0.1830  div 0.3639  cap 0.3346  ent 0.6997  H/lnm 0.6958  M3 0.1373  same 0.0625  overlap 0.3413  s_r 1.36/1.32/1.32
+it   4310  step   5000760  eps 0.136  reward(100)   78.200  11096s  | td 2.6690  acc 0.0146  mi 0.7943  coh 0.1691  div 0.3737  cap 0.3871  ent 0.6905  H/lnm 0.6870  M3 0.1241  same 0.0596  overlap 0.3367  s_r 1.35/1.32/1.28
+it   4320  step   5012360  eps 0.135  reward(100)   81.380  11122s  | td 2.7247  acc 0.0146  mi 0.8410  coh 0.1411  div 0.3840  cap 0.4143  ent 0.6725  H/lnm 0.6734  M3 0.1270  same 0.0762  overlap 0.3490  s_r 1.39/1.43/1.26
+[checkpoint] step 5000760  Val M1 80.475  best 95.235 @ 4800080
+it   4330  step   5023960  eps 0.134  reward(100)   83.440  11149s  | td 2.4147  acc 0.0130  mi 0.8036  coh 0.1787  div 0.3807  cap 0.3871  ent 0.6829  H/lnm 0.6815  M3 0.1255  same 0.0420  overlap 0.3330  s_r 1.50/1.29/1.25
+it   4340  step   5035560  eps 0.134  reward(100)   73.980  11176s  | td 2.5098  acc 0.0140  mi 0.7782  coh 0.2106  div 0.3645  cap 0.3538  ent 0.6874  H/lnm 0.6782  M3 0.1388  same 0.0928  overlap 0.3442  s_r 1.48/1.21/1.33
+it   4350  step   5047160  eps 0.133  reward(100)   77.760  11203s  | td 2.4747  acc 0.0158  mi 0.8073  coh 0.2923  div 0.3552  cap 0.2668  ent 0.6873  H/lnm 0.6775  M3 0.1358  same 0.0439  overlap 0.3298  s_r 1.43/1.29/1.32
+it   4360  step   5058760  eps 0.133  reward(100)   79.280  11228s  | td 2.3144  acc 0.0145  mi 0.7936  coh 0.2105  div 0.3624  cap 0.3229  ent 0.6704  H/lnm 0.6607  M3 0.1307  same 0.0605  overlap 0.3328  s_r 1.38/1.35/1.30
+it   4370  step   5070360  eps 0.132  reward(100)   82.270  11253s  | td 2.4049  acc 0.0144  mi 0.8081  coh 0.2476  div 0.3733  cap 0.3484  ent 0.6812  H/lnm 0.6731  M3 0.1351  same 0.0576  overlap 0.3292  s_r 1.32/1.37/1.31
+it   4380  step   5081960  eps 0.131  reward(100)   83.050  11278s  | td 2.5070  acc 0.0165  mi 0.7923  coh 0.2378  div 0.3631  cap 0.3435  ent 0.6714  H/lnm 0.6617  M3 0.1274  same 0.0479  overlap 0.3349  s_r 1.31/1.45/1.26
+it   4390  step   5093560  eps 0.131  reward(100)   83.540  11302s  | td 1.9350  acc 0.0163  mi 0.7912  coh 0.1862  div 0.3655  cap 0.3203  ent 0.6450  H/lnm 0.6377  M3 0.1306  same 0.0586  overlap 0.3329  s_r 1.33/1.42/1.29
+it   4400  step   5105160  eps 0.130  reward(100)   82.230  11328s  | td 2.4890  acc 0.0174  mi 0.7547  coh 0.2521  div 0.3764  cap 0.3916  ent 0.6472  H/lnm 0.6469  M3 0.1362  same 0.0684  overlap 0.3334  s_r 1.40/1.48/1.17
+it   4410  step   5116760  eps 0.130  reward(100)   82.910  11354s  | td 2.3066  acc 0.0166  mi 0.7847  coh 0.2483  div 0.3575  cap 0.2737  ent 0.6539  H/lnm 0.6502  M3 0.1313  same 0.0576  overlap 0.3315  s_r 1.44/1.36/1.20
+[checkpoint] step 5100520  Val M1 88.185  best 95.235 @ 4800080
+it   4420  step   5128360  eps 0.129  reward(100)   79.710  11381s  | td 2.1553  acc 0.0155  mi 0.7622  coh 0.1903  div 0.3783  cap 0.4364  ent 0.6520  H/lnm 0.6428  M3 0.1292  same 0.0566  overlap 0.3241  s_r 1.36/1.39/1.18
+it   4430  step   5139960  eps 0.128  reward(100)   76.160  11408s  | td 2.2983  acc 0.0152  mi 0.7848  coh 0.1610  div 0.3549  cap 0.3174  ent 0.6631  H/lnm 0.6503  M3 0.1328  same 0.0518  overlap 0.3333  s_r 1.48/1.25/1.25
+it   4440  step   5151560  eps 0.128  reward(100)   81.500  11434s  | td 2.0483  acc 0.0158  mi 0.7602  coh 0.2070  div 0.3574  cap 0.3068  ent 0.6436  H/lnm 0.6362  M3 0.1324  same 0.0586  overlap 0.3263  s_r 1.46/1.17/1.41
+it   4450  step   5163160  eps 0.127  reward(100)   82.450  11458s  | td 2.2443  acc 0.0157  mi 0.7791  coh 0.2133  div 0.3629  cap 0.3022  ent 0.6410  H/lnm 0.6287  M3 0.1256  same 0.0391  overlap 0.3306  s_r 1.45/1.14/1.43
+it   4460  step   5174760  eps 0.127  reward(100)   84.600  11483s  | td 2.5917  acc 0.0150  mi 0.8089  coh 0.1996  div 0.3570  cap 0.3273  ent 0.6485  H/lnm 0.6426  M3 0.1249  same 0.0488  overlap 0.3311  s_r 1.41/1.13/1.40
+it   4470  step   5186360  eps 0.126  reward(100)   84.040  11508s  | td 2.3662  acc 0.0146  mi 0.7924  coh 0.1955  div 0.3612  cap 0.2732  ent 0.6232  H/lnm 0.6175  M3 0.1189  same 0.0449  overlap 0.3270  s_r 1.25/1.22/1.47
+it   4480  step   5197960  eps 0.125  reward(100)   88.820  11533s  | td 2.5446  acc 0.0161  mi 0.7665  coh 0.2365  div 0.3639  cap 0.2873  ent 0.6315  H/lnm 0.6252  M3 0.1296  same 0.0469  overlap 0.3299  s_r 1.33/1.19/1.44
+it   4490  step   5209560  eps 0.125  reward(100)   79.430  11560s  | td 2.5583  acc 0.0169  mi 0.7457  coh 0.1724  div 0.3866  cap 0.3831  ent 0.6125  H/lnm 0.6102  M3 0.1273  same 0.0566  overlap 0.3383  s_r 1.41/1.19/1.41
+[checkpoint] step 5200280  Val M1 96.485  best 96.485 @ 5200280
+it   4500  step   5221160  eps 0.124  reward(100)   76.570  11587s  | td 1.9954  acc 0.0152  mi 0.7627  coh 0.1704  div 0.3666  cap 0.3078  ent 0.6368  H/lnm 0.6254  M3 0.1317  same 0.0664  overlap 0.3433  s_r 1.47/1.11/1.43
+it   4510  step   5232760  eps 0.124  reward(100)   77.370  11614s  | td 2.6333  acc 0.0146  mi 0.7797  coh 0.3160  div 0.3622  cap 0.3198  ent 0.6137  H/lnm 0.6065  M3 0.1272  same 0.0557  overlap 0.3299  s_r 1.43/1.17/1.31
+it   4520  step   5244360  eps 0.123  reward(100)   79.230  11641s  | td 2.4528  acc 0.0168  mi 0.7690  coh 0.2131  div 0.3625  cap 0.3039  ent 0.6239  H/lnm 0.6161  M3 0.1319  same 0.0488  overlap 0.3358  s_r 1.42/1.13/1.41
+it   4530  step   5255960  eps 0.123  reward(100)   80.200  11666s  | td 2.0667  acc 0.0164  mi 0.7590  coh 0.1837  div 0.3750  cap 0.3652  ent 0.6138  H/lnm 0.6060  M3 0.1345  same 0.0508  overlap 0.3339  s_r 1.44/1.12/1.37
+it   4540  step   5267560  eps 0.122  reward(100)   80.810  11691s  | td 2.2209  acc 0.0146  mi 0.7602  coh 0.1986  div 0.3683  cap 0.3527  ent 0.6153  H/lnm 0.6032  M3 0.1079  same 0.0420  overlap 0.3366  s_r 1.39/1.18/1.40
+it   4550  step   5279160  eps 0.121  reward(100)   84.330  11716s  | td 2.3942  acc 0.0167  mi 0.7447  coh 0.2516  div 0.3796  cap 0.3774  ent 0.6190  H/lnm 0.6091  M3 0.1289  same 0.0508  overlap 0.3386  s_r 1.43/1.15/1.37
+it   4560  step   5290760  eps 0.121  reward(100)   78.320  11741s  | td 2.4741  acc 0.0155  mi 0.7803  coh 0.1077  div 0.3594  cap 0.3206  ent 0.5858  H/lnm 0.5872  M3 0.1152  same 0.0684  overlap 0.3414  s_r 1.45/1.11/1.44
+it   4570  step   5302360  eps 0.120  reward(100)   80.810  11766s  | td 2.3066  acc 0.0142  mi 0.7782  coh 0.2174  div 0.3601  cap 0.3118  ent 0.6065  H/lnm 0.6047  M3 0.1173  same 0.0615  overlap 0.3341  s_r 1.52/1.07/1.36
+it   4580  step   5313960  eps 0.120  reward(100)   91.360  11792s  | td 1.9433  acc 0.0152  mi 0.7527  coh 0.2984  div 0.3650  cap 0.2981  ent 0.6051  H/lnm 0.5958  M3 0.1214  same 0.0605  overlap 0.3311  s_r 1.44/1.08/1.44
+[checkpoint] step 5300040  Val M1 92.410  best 96.485 @ 5200280
+it   4590  step   5325560  eps 0.119  reward(100)   84.960  11819s  | td 2.2612  acc 0.0155  mi 0.7591  coh 0.2486  div 0.3711  cap 0.3164  ent 0.6181  H/lnm 0.6044  M3 0.1358  same 0.0488  overlap 0.3319  s_r 1.44/1.12/1.47
+it   4600  step   5337160  eps 0.119  reward(100)   79.780  11846s  | td 2.3751  acc 0.0151  mi 0.7551  coh 0.1551  div 0.3633  cap 0.2842  ent 0.5867  H/lnm 0.5767  M3 0.1192  same 0.0469  overlap 0.3312  s_r 1.36/1.03/1.61
+it   4610  step   5348760  eps 0.118  reward(100)   86.340  11873s  | td 2.5413  acc 0.0159  mi 0.7786  coh 0.2019  div 0.3901  cap 0.3800  ent 0.5821  H/lnm 0.5806  M3 0.1252  same 0.0459  overlap 0.3336  s_r 1.46/1.04/1.53
+it   4620  step   5360360  eps 0.118  reward(100)   87.360  11898s  | td 2.3938  acc 0.0168  mi 0.7328  coh 0.1659  div 0.3581  cap 0.2652  ent 0.5675  H/lnm 0.5634  M3 0.1150  same 0.0449  overlap 0.3267  s_r 1.46/1.01/1.52
+it   4630  step   5371960  eps 0.117  reward(100)   89.290  11923s  | td 2.3694  acc 0.0162  mi 0.7671  coh 0.1768  div 0.3799  cap 0.3568  ent 0.5825  H/lnm 0.5749  M3 0.1210  same 0.0439  overlap 0.3379  s_r 1.44/1.11/1.48
+it   4640  step   5383560  eps 0.116  reward(100)   87.820  11948s  | td 2.4211  acc 0.0165  mi 0.7648  coh 0.2384  div 0.3591  cap 0.2852  ent 0.5805  H/lnm 0.5646  M3 0.1306  same 0.0381  overlap 0.3295  s_r 1.45/1.06/1.45
+it   4650  step   5395160  eps 0.116  reward(100)   91.560  11973s  | td 2.5646  acc 0.0154  mi 0.7503  coh 0.1743  div 0.3743  cap 0.3093  ent 0.5658  H/lnm 0.5598  M3 0.1122  same 0.0410  overlap 0.3331  s_r 1.41/1.06/1.48
+it   4660  step   5406760  eps 0.115  reward(100)   84.010  11999s  | td 2.3490  acc 0.0154  mi 0.7426  coh 0.2201  div 0.3607  cap 0.2806  ent 0.5703  H/lnm 0.5665  M3 0.1185  same 0.0527  overlap 0.3315  s_r 1.30/1.26/1.54
+[checkpoint] step 5400960  Val M1 97.490  best 97.490 @ 5400960
+it   4670  step   5418360  eps 0.115  reward(100)   83.900  12025s  | td 2.3157  acc 0.0172  mi 0.7752  coh 0.2944  div 0.3610  cap 0.2796  ent 0.5928  H/lnm 0.5739  M3 0.1355  same 0.0381  overlap 0.3260  s_r 1.39/1.11/1.48
+it   4680  step   5429960  eps 0.114  reward(100)   86.360  12053s  | td 2.1950  acc 0.0160  mi 0.7624  coh 0.2115  div 0.3576  cap 0.2988  ent 0.5626  H/lnm 0.5540  M3 0.1203  same 0.0361  overlap 0.3276  s_r 1.45/1.04/1.44
+it   4690  step   5441560  eps 0.114  reward(100)   89.040  12079s  | td 2.6134  acc 0.0154  mi 0.7578  coh 0.2025  div 0.3831  cap 0.3051  ent 0.5714  H/lnm 0.5679  M3 0.1139  same 0.0488  overlap 0.3396  s_r 1.46/0.91/1.60
+it   4700  step   5453160  eps 0.113  reward(100)   87.760  12106s  | td 2.2939  acc 0.0162  mi 0.7700  coh 0.2329  div 0.3450  cap 0.2211  ent 0.5554  H/lnm 0.5467  M3 0.1200  same 0.0312  overlap 0.3252  s_r 1.44/1.02/1.51
+it   4710  step   5464760  eps 0.113  reward(100)   91.980  12131s  | td 2.3868  acc 0.0202  mi 0.7788  coh 0.2139  div 0.3766  cap 0.3297  ent 0.5593  H/lnm 0.5527  M3 0.1294  same 0.0508  overlap 0.3298  s_r 1.42/1.12/1.55
+it   4720  step   5476360  eps 0.112  reward(100)   84.890  12156s  | td 2.4897  acc 0.0168  mi 0.7818  coh 0.2402  div 0.3616  cap 0.2516  ent 0.5593  H/lnm 0.5488  M3 0.1283  same 0.0410  overlap 0.3183  s_r 1.43/1.05/1.55
+it   4730  step   5487960  eps 0.112  reward(100)   80.760  12181s  | td 2.3181  acc 0.0169  mi 0.7494  coh 0.2270  div 0.3718  cap 0.3186  ent 0.5604  H/lnm 0.5551  M3 0.1170  same 0.0518  overlap 0.3331  s_r 1.49/0.99/1.54
+it   4740  step   5499560  eps 0.111  reward(100)   93.080  12205s  | td 2.2562  acc 0.0173  mi 0.7603  coh 0.1505  div 0.3738  cap 0.3178  ent 0.5395  H/lnm 0.5334  M3 0.1190  same 0.0449  overlap 0.3230  s_r 1.48/1.05/1.53
+it   4750  step   5511160  eps 0.111  reward(100)   86.910  12232s  | td 2.1304  acc 0.0171  mi 0.7182  coh 0.2030  div 0.3686  cap 0.3007  ent 0.5449  H/lnm 0.5301  M3 0.1218  same 0.0293  overlap 0.3291  s_r 1.46/1.01/1.52
+[checkpoint] step 5500720  Val M1 95.970  best 97.490 @ 5400960
+it   4760  step   5522760  eps 0.110  reward(100)   83.660  12258s  | td 2.3520  acc 0.0130  mi 0.7163  coh 0.1905  div 0.3733  cap 0.2948  ent 0.5235  H/lnm 0.5046  M3 0.0902  same 0.0273  overlap 0.3379  s_r 1.40/0.95/1.71
+it   4770  step   5534360  eps 0.110  reward(100)   91.650  12285s  | td 2.3315  acc 0.0147  mi 0.7419  coh 0.1993  div 0.3573  cap 0.2504  ent 0.5443  H/lnm 0.5375  M3 0.1172  same 0.0352  overlap 0.3262  s_r 1.42/0.98/1.54
+it   4780  step   5545960  eps 0.109  reward(100)   92.870  12311s  | td 2.3356  acc 0.0163  mi 0.7415  coh 0.1925  div 0.3681  cap 0.2829  ent 0.5229  H/lnm 0.5233  M3 0.1199  same 0.0547  overlap 0.3314  s_r 1.40/0.99/1.58
+it   4790  step   5557560  eps 0.109  reward(100)   88.880  12337s  | td 3.0000  acc 0.0150  mi 0.7994  coh 0.2501  div 0.3662  cap 0.3504  ent 0.5580  H/lnm 0.5438  M3 0.1128  same 0.0488  overlap 0.3282  s_r 1.41/0.98/1.60
+it   4800  step   5569160  eps 0.108  reward(100)   88.660  12362s  | td 2.1648  acc 0.0169  mi 0.7497  coh 0.2661  div 0.3749  cap 0.2905  ent 0.5426  H/lnm 0.5452  M3 0.1159  same 0.0488  overlap 0.3326  s_r 1.44/0.97/1.58
+it   4810  step   5580760  eps 0.108  reward(100)   82.180  12386s  | td 2.2674  acc 0.0159  mi 0.7803  coh 0.3144  div 0.3785  cap 0.3123  ent 0.5620  H/lnm 0.5572  M3 0.1273  same 0.0430  overlap 0.3327  s_r 1.46/1.07/1.52
+it   4820  step   5592360  eps 0.107  reward(100)   81.050  12411s  | td 2.6037  acc 0.0173  mi 0.7824  coh 0.2173  div 0.3571  cap 0.2780  ent 0.5500  H/lnm 0.5429  M3 0.1180  same 0.0488  overlap 0.3297  s_r 1.36/1.06/1.60
+it   4830  step   5603960  eps 0.107  reward(100)   81.430  12437s  | td 2.8114  acc 0.0168  mi 0.7757  coh 0.2029  div 0.3578  cap 0.2640  ent 0.5595  H/lnm 0.5476  M3 0.1226  same 0.0439  overlap 0.3314  s_r 1.33/1.12/1.68
+it   4840  step   5615560  eps 0.106  reward(100)   82.140  12464s  | td 2.1958  acc 0.0165  mi 0.7430  coh 0.2263  div 0.3577  cap 0.2652  ent 0.5437  H/lnm 0.5348  M3 0.1222  same 0.0293  overlap 0.3162  s_r 1.38/1.05/1.56
+[checkpoint] step 5600480  Val M1 89.625  best 97.490 @ 5400960
+it   4850  step   5627160  eps 0.106  reward(100)   82.330  12490s  | td 2.2572  acc 0.0161  mi 0.7595  coh 0.2460  div 0.3564  cap 0.2793  ent 0.5370  H/lnm 0.5301  M3 0.1121  same 0.0400  overlap 0.3319  s_r 1.47/1.02/1.54
+it   4860  step   5638760  eps 0.105  reward(100)   84.600  12517s  | td 2.3755  acc 0.0166  mi 0.7746  coh 0.2188  div 0.3767  cap 0.3243  ent 0.5396  H/lnm 0.5313  M3 0.1154  same 0.0557  overlap 0.3221  s_r 1.37/1.07/1.51
+it   4870  step   5650360  eps 0.105  reward(100)   86.040  12544s  | td 2.5440  acc 0.0209  mi 0.7564  coh 0.2353  div 0.3618  cap 0.3029  ent 0.5363  H/lnm 0.5300  M3 0.1317  same 0.0312  overlap 0.3269  s_r 1.30/1.09/1.55
+it   4880  step   5661960  eps 0.104  reward(100)   90.090  12569s  | td 2.3236  acc 0.0190  mi 0.7609  coh 0.1726  div 0.3609  cap 0.2613  ent 0.5417  H/lnm 0.5368  M3 0.1270  same 0.0205  overlap 0.3197  s_r 1.43/1.23/1.38
+it   4890  step   5673560  eps 0.104  reward(100)   84.690  12594s  | td 2.3552  acc 0.0168  mi 0.7763  coh 0.1620  div 0.3747  cap 0.3323  ent 0.5252  H/lnm 0.5238  M3 0.1081  same 0.0459  overlap 0.3306  s_r 1.43/1.02/1.55
+it   4900  step   5685160  eps 0.103  reward(100)   82.840  12619s  | td 2.4919  acc 0.0163  mi 0.7312  coh 0.1845  div 0.3403  cap 0.2539  ent 0.5427  H/lnm 0.5226  M3 0.1119  same 0.0254  overlap 0.3143  s_r 1.38/1.19/1.43
+it   4910  step   5696760  eps 0.103  reward(100)   84.110  12643s  | td 2.6109  acc 0.0188  mi 0.7794  coh 0.2253  div 0.3453  cap 0.2420  ent 0.5540  H/lnm 0.5429  M3 0.1317  same 0.0371  overlap 0.3224  s_r 1.50/1.12/1.40
+it   4920  step   5708360  eps 0.102  reward(100)   86.200  12669s  | td 2.6451  acc 0.0187  mi 0.7698  coh 0.2196  div 0.3537  cap 0.2343  ent 0.5196  H/lnm 0.5104  M3 0.1227  same 0.0400  overlap 0.3340  s_r 1.42/1.09/1.47
+[checkpoint] step 5700240  Val M1 93.980  best 97.490 @ 5400960
+it   4930  step   5719960  eps 0.102  reward(100)   82.000  12695s  | td 2.5031  acc 0.0179  mi 0.7274  coh 0.2705  div 0.3591  cap 0.2753  ent 0.5318  H/lnm 0.5196  M3 0.1206  same 0.0527  overlap 0.3297  s_r 1.52/1.19/1.36
+it   4940  step   5731560  eps 0.101  reward(100)   88.890  12722s  | td 2.4800  acc 0.0171  mi 0.7244  coh 0.2094  div 0.3432  cap 0.2471  ent 0.5337  H/lnm 0.5219  M3 0.1186  same 0.0420  overlap 0.3226  s_r 1.45/1.21/1.39
+it   4950  step   5743160  eps 0.101  reward(100)   88.060  12748s  | td 2.5551  acc 0.0187  mi 0.7371  coh 0.3125  div 0.3638  cap 0.2780  ent 0.5318  H/lnm 0.5265  M3 0.1303  same 0.0400  overlap 0.3255  s_r 1.56/1.07/1.36
+it   4960  step   5754760  eps 0.100  reward(100)   83.390  12775s  | td 2.4695  acc 0.0204  mi 0.7565  coh 0.2684  div 0.3580  cap 0.2706  ent 0.5290  H/lnm 0.5207  M3 0.1386  same 0.0566  overlap 0.3363  s_r 1.45/1.25/1.26
+it   4970  step   5766360  eps 0.100  reward(100)   87.910  12800s  | td 2.2442  acc 0.0178  mi 0.7701  coh 0.1683  div 0.3470  cap 0.2605  ent 0.5184  H/lnm 0.5106  M3 0.1213  same 0.0439  overlap 0.3282  s_r 1.52/1.20/1.29
+it   4980  step   5777960  eps 0.099  reward(100)   87.270  12825s  | td 2.2402  acc 0.0213  mi 0.7532  coh 0.3016  div 0.3668  cap 0.2885  ent 0.5065  H/lnm 0.5003  M3 0.1225  same 0.0518  overlap 0.3329  s_r 1.52/1.16/1.27
+it   4990  step   5789560  eps 0.099  reward(100)   85.130  12850s  | td 2.3480  acc 0.0200  mi 0.7420  coh 0.2983  div 0.3686  cap 0.3382  ent 0.5354  H/lnm 0.5246  M3 0.1237  same 0.0254  overlap 0.3264  s_r 1.60/1.22/1.27
+it   5000  step   5801160  eps 0.099  reward(100)   92.370  12875s  | td 2.3055  acc 0.0182  mi 0.7613  coh 0.2180  div 0.3509  cap 0.2606  ent 0.5355  H/lnm 0.5156  M3 0.1235  same 0.0449  overlap 0.3197  s_r 1.44/1.23/1.33
+it   5010  step   5812760  eps 0.098  reward(100)   83.760  12902s  | td 2.9963  acc 0.0213  mi 0.7149  coh 0.2112  div 0.3657  cap 0.2901  ent 0.5245  H/lnm 0.5137  M3 0.1384  same 0.0293  overlap 0.3230  s_r 1.55/1.17/1.34
+[checkpoint] step 5800000  Val M1 96.215  best 97.490 @ 5400960
+it   5020  step   5824360  eps 0.098  reward(100)   87.540  12929s  | td 2.2467  acc 0.0194  mi 0.7151  coh 0.2416  div 0.3476  cap 0.2826  ent 0.4920  H/lnm 0.4837  M3 0.1099  same 0.0352  overlap 0.3292  s_r 1.61/1.15/1.29
+it   5030  step   5835960  eps 0.097  reward(100)   85.650  12956s  | td 2.0243  acc 0.0187  mi 0.7544  coh 0.1860  div 0.3408  cap 0.2560  ent 0.5174  H/lnm 0.5068  M3 0.1140  same 0.0254  overlap 0.3179  s_r 1.44/1.22/1.38
+it   5040  step   5847560  eps 0.097  reward(100)   85.470  12982s  | td 2.0666  acc 0.0175  mi 0.7256  coh 0.2339  div 0.3663  cap 0.3067  ent 0.5041  H/lnm 0.4961  M3 0.1139  same 0.0322  overlap 0.3252  s_r 1.51/1.15/1.33
+it   5050  step   5859160  eps 0.096  reward(100)   84.750  13008s  | td 2.6684  acc 0.0193  mi 0.6797  coh 0.1572  div 0.3540  cap 0.2991  ent 0.4711  H/lnm 0.4650  M3 0.1129  same 0.0527  overlap 0.3284  s_r 1.50/1.13/1.30
+it   5060  step   5870760  eps 0.096  reward(100)   85.630  13033s  | td 2.3689  acc 0.0225  mi 0.7266  coh 0.2794  div 0.3481  cap 0.2578  ent 0.5157  H/lnm 0.5086  M3 0.1299  same 0.0332  overlap 0.3212  s_r 1.37/1.35/1.33
+it   5070  step   5882360  eps 0.095  reward(100)   85.450  13058s  | td 2.6199  acc 0.0197  mi 0.7088  coh 0.1731  div 0.3622  cap 0.3182  ent 0.4904  H/lnm 0.4879  M3 0.1183  same 0.0488  overlap 0.3235  s_r 1.49/1.20/1.28
+it   5080  step   5893960  eps 0.095  reward(100)   79.530  13083s  | td 2.1477  acc 0.0211  mi 0.6998  coh 0.1565  div 0.3443  cap 0.2811  ent 0.4938  H/lnm 0.4883  M3 0.1325  same 0.0459  overlap 0.3164  s_r 1.48/1.19/1.31
+it   5090  step   5905560  eps 0.095  reward(100)   86.220  13108s  | td 2.1558  acc 0.0205  mi 0.7361  coh 0.1853  div 0.3485  cap 0.2589  ent 0.5066  H/lnm 0.4961  M3 0.1239  same 0.0449  overlap 0.3232  s_r 1.46/1.22/1.26
+it   5100  step   5917160  eps 0.094  reward(100)   88.040  13135s  | td 2.6880  acc 0.0177  mi 0.7424  coh 0.2852  div 0.3528  cap 0.2879  ent 0.5091  H/lnm 0.4984  M3 0.1137  same 0.0596  overlap 0.3260  s_r 1.53/1.22/1.30
+[checkpoint] step 5900920  Val M1 92.500  best 97.490 @ 5400960
+it   5110  step   5928760  eps 0.094  reward(100)   88.660  13161s  | td 2.3368  acc 0.0179  mi 0.7084  coh 0.2144  div 0.3378  cap 0.2408  ent 0.4903  H/lnm 0.4884  M3 0.1152  same 0.0225  overlap 0.3096  s_r 1.52/1.23/1.26
+it   5120  step   5940360  eps 0.093  reward(100)   85.590  13189s  | td 2.5427  acc 0.0214  mi 0.7160  coh 0.2364  div 0.3505  cap 0.2855  ent 0.5167  H/lnm 0.5118  M3 0.1315  same 0.0254  overlap 0.3208  s_r 1.42/1.24/1.31
+it   5130  step   5951960  eps 0.093  reward(100)   81.680  13215s  | td 1.9169  acc 0.0189  mi 0.7372  coh 0.1820  div 0.3671  cap 0.3090  ent 0.5094  H/lnm 0.4970  M3 0.1277  same 0.0547  overlap 0.3324  s_r 1.43/1.20/1.35
+it   5140  step   5963560  eps 0.092  reward(100)   83.260  13240s  | td 2.5219  acc 0.0208  mi 0.7447  coh 0.1973  div 0.3555  cap 0.2863  ent 0.4781  H/lnm 0.4715  M3 0.1176  same 0.0518  overlap 0.3282  s_r 1.56/1.22/1.24
+it   5150  step   5975160  eps 0.092  reward(100)   86.540  13265s  | td 2.3517  acc 0.0224  mi 0.7424  coh 0.1986  div 0.3639  cap 0.2774  ent 0.4788  H/lnm 0.4714  M3 0.1166  same 0.0264  overlap 0.3186  s_r 1.48/1.14/1.36
+it   5160  step   5986760  eps 0.092  reward(100)   85.520  13290s  | td 2.2225  acc 0.0199  mi 0.6680  coh 0.1813  div 0.3547  cap 0.2718  ent 0.4822  H/lnm 0.4736  M3 0.1168  same 0.0449  overlap 0.3237  s_r 1.50/1.12/1.33
+it   5170  step   5998360  eps 0.091  reward(100)   89.810  13315s  | td 2.2150  acc 0.0219  mi 0.7042  coh 0.1613  div 0.3450  cap 0.2673  ent 0.4899  H/lnm 0.4836  M3 0.1247  same 0.0352  overlap 0.3128  s_r 1.43/1.16/1.39
+it   5180  step   6009960  eps 0.091  reward(100)   89.130  13341s  | td 2.4190  acc 0.0216  mi 0.7348  coh 0.2319  div 0.3533  cap 0.2439  ent 0.4906  H/lnm 0.4834  M3 0.1254  same 0.0303  overlap 0.3205  s_r 1.47/1.22/1.36
+[checkpoint] step 6000680  Val M1 93.985  best 97.490 @ 5400960
+it   5190  step   6021560  eps 0.090  reward(100)   89.470  13368s  | td 2.4209  acc 0.0236  mi 0.7040  coh 0.2452  div 0.3509  cap 0.2982  ent 0.4749  H/lnm 0.4624  M3 0.1300  same 0.0215  overlap 0.3086  s_r 1.52/1.19/1.32
+it   5200  step   6033160  eps 0.090  reward(100)   89.650  13394s  | td 2.2816  acc 0.0202  mi 0.7183  coh 0.2435  div 0.3280  cap 0.2164  ent 0.4692  H/lnm 0.4470  M3 0.1137  same 0.0381  overlap 0.3118  s_r 1.48/1.16/1.38
+it   5210  step   6044760  eps 0.089  reward(100)   91.470  13422s  | td 1.9679  acc 0.0213  mi 0.6979  coh 0.2101  div 0.3431  cap 0.2106  ent 0.4802  H/lnm 0.4771  M3 0.1156  same 0.0273  overlap 0.3099  s_r 1.44/1.26/1.27
+it   5220  step   6056360  eps 0.089  reward(100)   86.940  13448s  | td 2.5204  acc 0.0218  mi 0.7065  coh 0.1896  div 0.3377  cap 0.2346  ent 0.4654  H/lnm 0.4596  M3 0.1293  same 0.0410  overlap 0.3101  s_r 1.38/1.12/1.43
+it   5230  step   6067960  eps 0.089  reward(100)   81.710  13473s  | td 2.0955  acc 0.0212  mi 0.7327  coh 0.2072  div 0.3357  cap 0.2147  ent 0.4834  H/lnm 0.4761  M3 0.1285  same 0.0146  overlap 0.3052  s_r 1.46/1.15/1.37
+it   5240  step   6079560  eps 0.088  reward(100)   83.330  13498s  | td 2.4407  acc 0.0232  mi 0.6979  coh 0.2761  div 0.3485  cap 0.2860  ent 0.4506  H/lnm 0.4459  M3 0.1189  same 0.0371  overlap 0.3129  s_r 1.54/1.18/1.27
+it   5250  step   6091160  eps 0.088  reward(100)   87.620  13523s  | td 1.8917  acc 0.0233  mi 0.7249  coh 0.1547  div 0.3305  cap 0.2143  ent 0.4623  H/lnm 0.4565  M3 0.1245  same 0.0264  overlap 0.3081  s_r 1.36/1.16/1.37
+it   5260  step   6102760  eps 0.087  reward(100)   87.610  13548s  | td 2.0979  acc 0.0214  mi 0.7347  coh 0.2482  div 0.3666  cap 0.3062  ent 0.4634  H/lnm 0.4454  M3 0.1111  same 0.0283  overlap 0.3206  s_r 1.54/1.02/1.51
+it   5270  step   6114360  eps 0.087  reward(100)   87.160  13574s  | td 2.2964  acc 0.0212  mi 0.6942  coh 0.2220  div 0.3587  cap 0.3226  ent 0.4683  H/lnm 0.4599  M3 0.1146  same 0.0352  overlap 0.3260  s_r 1.56/1.11/1.48
+[checkpoint] step 6100440  Val M1 93.600  best 97.490 @ 5400960
+it   5280  step   6125960  eps 0.087  reward(100)   86.380  13600s  | td 2.1944  acc 0.0234  mi 0.7067  coh 0.2150  div 0.3281  cap 0.2219  ent 0.4513  H/lnm 0.4418  M3 0.1257  same 0.0293  overlap 0.3080  s_r 1.32/1.20/1.50
+it   5290  step   6137560  eps 0.086  reward(100)   83.000  13627s  | td 2.2920  acc 0.0241  mi 0.6969  coh 0.2619  div 0.3378  cap 0.2373  ent 0.4426  H/lnm 0.4384  M3 0.1305  same 0.0225  overlap 0.3065  s_r 1.42/1.14/1.40
+it   5300  step   6149160  eps 0.086  reward(100)   85.990  13653s  | td 2.0877  acc 0.0234  mi 0.6929  coh 0.2347  div 0.3519  cap 0.2696  ent 0.4545  H/lnm 0.4421  M3 0.1171  same 0.0410  overlap 0.3173  s_r 1.33/1.09/1.59
+it   5310  step   6160760  eps 0.085  reward(100)   87.410  13679s  | td 2.2476  acc 0.0218  mi 0.6940  coh 0.2208  div 0.3649  cap 0.2500  ent 0.4531  H/lnm 0.4483  M3 0.1173  same 0.0498  overlap 0.3243  s_r 1.36/1.07/1.53
+it   5320  step   6172360  eps 0.085  reward(100)   91.990  13704s  | td 2.2065  acc 0.0227  mi 0.6689  coh 0.2377  div 0.3319  cap 0.2400  ent 0.4439  H/lnm 0.4319  M3 0.1148  same 0.0273  overlap 0.3059  s_r 1.38/1.06/1.56
+it   5330  step   6183960  eps 0.085  reward(100)   90.200  13729s  | td 2.2465  acc 0.0228  mi 0.7146  coh 0.2426  div 0.3259  cap 0.1918  ent 0.4306  H/lnm 0.4300  M3 0.1190  same 0.0244  overlap 0.3077  s_r 1.49/1.00/1.57
+it   5340  step   6195560  eps 0.084  reward(100)   89.540  13754s  | td 2.4196  acc 0.0229  mi 0.6765  coh 0.2323  div 0.3379  cap 0.2051  ent 0.4343  H/lnm 0.4227  M3 0.1189  same 0.0332  overlap 0.3079  s_r 1.46/1.03/1.53
+it   5350  step   6207160  eps 0.084  reward(100)   82.570  13780s  | td 2.6865  acc 0.0248  mi 0.6612  coh 0.3333  div 0.3744  cap 0.3250  ent 0.4268  H/lnm 0.4209  M3 0.1205  same 0.0283  overlap 0.3281  s_r 1.39/1.01/1.62
+[checkpoint] step 6200200  Val M1 91.675  best 97.490 @ 5400960
+it   5360  step   6218760  eps 0.083  reward(100)   89.310  13806s  | td 2.8325  acc 0.0242  mi 0.6855  coh 0.2993  div 0.3488  cap 0.2830  ent 0.4321  H/lnm 0.4345  M3 0.1207  same 0.0410  overlap 0.3120  s_r 1.38/1.10/1.56
+it   5370  step   6230360  eps 0.083  reward(100)   82.110  13832s  | td 2.2686  acc 0.0211  mi 0.6721  coh 0.3803  div 0.3687  cap 0.2930  ent 0.4545  H/lnm 0.4427  M3 0.1106  same 0.0332  overlap 0.3150  s_r 1.34/1.08/1.57
+it   5380  step   6241960  eps 0.083  reward(100)   90.530  13859s  | td 2.0750  acc 0.0211  mi 0.6702  coh 0.2506  div 0.3392  cap 0.2118  ent 0.4084  H/lnm 0.4043  M3 0.1077  same 0.0225  overlap 0.3140  s_r 1.26/1.15/1.64
+it   5390  step   6253560  eps 0.082  reward(100)   89.910  13886s  | td 2.5185  acc 0.0232  mi 0.7019  coh 0.2493  div 0.3665  cap 0.3229  ent 0.4178  H/lnm 0.4147  M3 0.1134  same 0.0430  overlap 0.3224  s_r 1.34/1.13/1.59
+it   5400  step   6265160  eps 0.082  reward(100)   92.920  13912s  | td 2.2002  acc 0.0227  mi 0.7108  coh 0.2684  div 0.3575  cap 0.2519  ent 0.4353  H/lnm 0.4290  M3 0.1118  same 0.0303  overlap 0.3137  s_r 1.39/1.01/1.61
+it   5410  step   6276760  eps 0.082  reward(100)   92.970  13936s  | td 2.2565  acc 0.0210  mi 0.6962  coh 0.2972  div 0.3372  cap 0.2276  ent 0.4248  H/lnm 0.4143  M3 0.1099  same 0.0400  overlap 0.3113  s_r 1.32/1.10/1.52
+it   5420  step   6288360  eps 0.081  reward(100)   94.120  13962s  | td 2.1939  acc 0.0224  mi 0.6854  coh 0.1940  div 0.3405  cap 0.2451  ent 0.4200  H/lnm 0.4102  M3 0.1176  same 0.0557  overlap 0.3155  s_r 1.39/1.02/1.56
+it   5430  step   6299960  eps 0.081  reward(100)   90.500  13987s  | td 2.3187  acc 0.0232  mi 0.6939  coh 0.2732  div 0.3254  cap 0.2219  ent 0.4210  H/lnm 0.4160  M3 0.1138  same 0.0264  overlap 0.3087  s_r 1.33/1.19/1.55
+it   5440  step   6311560  eps 0.080  reward(100)   90.990  14013s  | td 2.3541  acc 0.0209  mi 0.7226  coh 0.1880  div 0.3617  cap 0.2759  ent 0.4407  H/lnm 0.4303  M3 0.1156  same 0.0488  overlap 0.3222  s_r 1.36/1.10/1.53
+[checkpoint] step 6301120  Val M1 91.110  best 97.490 @ 5400960
+it   5450  step   6323160  eps 0.080  reward(100)   84.560  14039s  | td 2.3573  acc 0.0216  mi 0.6664  coh 0.2174  div 0.3703  cap 0.3352  ent 0.4144  H/lnm 0.4057  M3 0.1153  same 0.0342  overlap 0.3185  s_r 1.41/1.10/1.50
+it   5460  step   6334760  eps 0.080  reward(100)   87.200  14065s  | td 2.3719  acc 0.0204  mi 0.6639  coh 0.2165  div 0.3377  cap 0.2241  ent 0.4063  H/lnm 0.3966  M3 0.1049  same 0.0410  overlap 0.3100  s_r 1.51/0.93/1.55
+it   5470  step   6346360  eps 0.079  reward(100)   88.630  14093s  | td 2.8630  acc 0.0210  mi 0.7038  coh 0.2562  div 0.3497  cap 0.2873  ent 0.4301  H/lnm 0.4220  M3 0.1112  same 0.0410  overlap 0.3143  s_r 1.38/1.08/1.59
+it   5480  step   6357960  eps 0.079  reward(100)   87.340  14118s  | td 1.7170  acc 0.0224  mi 0.6816  coh 0.2371  div 0.3359  cap 0.2329  ent 0.4248  H/lnm 0.4071  M3 0.1186  same 0.0488  overlap 0.3096  s_r 1.28/1.07/1.57
+it   5490  step   6369560  eps 0.079  reward(100)   90.250  14143s  | td 2.3554  acc 0.0239  mi 0.6904  coh 0.2651  div 0.3364  cap 0.2395  ent 0.4317  H/lnm 0.4260  M3 0.1227  same 0.0312  overlap 0.3041  s_r 1.31/1.13/1.51
+it   5500  step   6381160  eps 0.078  reward(100)   89.980  14168s  | td 2.1913  acc 0.0220  mi 0.7032  coh 0.1950  div 0.3406  cap 0.2843  ent 0.4181  H/lnm 0.4070  M3 0.1129  same 0.0352  overlap 0.3189  s_r 1.34/1.03/1.58
+it   5510  step   6392760  eps 0.078  reward(100)   86.230  14193s  | td 2.0070  acc 0.0229  mi 0.6952  coh 0.2126  div 0.3189  cap 0.1928  ent 0.4245  H/lnm 0.4145  M3 0.1119  same 0.0195  overlap 0.2959  s_r 1.34/1.18/1.50
+it   5520  step   6404360  eps 0.077  reward(100)   88.370  14219s  | td 1.9922  acc 0.0238  mi 0.6660  coh 0.1655  div 0.3576  cap 0.2902  ent 0.4095  H/lnm 0.4020  M3 0.1179  same 0.0508  overlap 0.3270  s_r 1.30/1.12/1.54
+it   5530  step   6415960  eps 0.077  reward(100)   88.680  14245s  | td 1.8407  acc 0.0199  mi 0.6835  coh 0.1990  div 0.3476  cap 0.2293  ent 0.4046  H/lnm 0.3995  M3 0.1023  same 0.0381  overlap 0.3126  s_r 1.25/1.16/1.58
+[checkpoint] step 6400880  Val M1 93.390  best 97.490 @ 5400960
+it   5540  step   6427560  eps 0.077  reward(100)   93.400  14272s  | td 2.1704  acc 0.0223  mi 0.6919  coh 0.2526  div 0.3425  cap 0.2570  ent 0.4089  H/lnm 0.4021  M3 0.1157  same 0.0498  overlap 0.3196  s_r 1.24/1.21/1.56
+it   5550  step   6439160  eps 0.076  reward(100)   96.570  14298s  | td 2.1769  acc 0.0219  mi 0.6676  coh 0.2031  div 0.3414  cap 0.2701  ent 0.4121  H/lnm 0.4056  M3 0.1133  same 0.0391  overlap 0.3156  s_r 1.26/1.11/1.62
+it   5560  step   6450760  eps 0.076  reward(100)   94.210  14325s  | td 2.4340  acc 0.0225  mi 0.7094  coh 0.1974  div 0.3496  cap 0.3111  ent 0.4263  H/lnm 0.4249  M3 0.1217  same 0.0547  overlap 0.3206  s_r 1.31/1.11/1.56
+it   5570  step   6462360  eps 0.076  reward(100)   85.430  14352s  | td 2.3995  acc 0.0225  mi 0.6685  coh 0.1892  div 0.3508  cap 0.2699  ent 0.4150  H/lnm 0.4017  M3 0.1119  same 0.0205  overlap 0.3096  s_r 1.22/1.15/1.63
+it   5580  step   6473960  eps 0.075  reward(100)   87.170  14377s  | td 2.5972  acc 0.0254  mi 0.6392  coh 0.2156  div 0.3315  cap 0.2208  ent 0.4054  H/lnm 0.3981  M3 0.1186  same 0.0264  overlap 0.2997  s_r 1.33/1.16/1.47
+it   5590  step   6485560  eps 0.075  reward(100)   94.420  14402s  | td 2.4469  acc 0.0265  mi 0.6653  coh 0.2350  div 0.3290  cap 0.2192  ent 0.4011  H/lnm 0.3941  M3 0.1163  same 0.0371  overlap 0.3201  s_r 1.19/1.18/1.55
+it   5600  step   6497160  eps 0.075  reward(100)   91.220  14426s  | td 2.5047  acc 0.0229  mi 0.6813  coh 0.3130  div 0.3344  cap 0.2174  ent 0.4228  H/lnm 0.4156  M3 0.1199  same 0.0342  overlap 0.3043  s_r 1.23/1.21/1.53
+it   5610  step   6508760  eps 0.074  reward(100)   90.550  14453s  | td 2.5523  acc 0.0226  mi 0.6845  coh 0.2415  div 0.3380  cap 0.2643  ent 0.4135  H/lnm 0.4048  M3 0.1237  same 0.0254  overlap 0.3049  s_r 1.26/1.24/1.48
+[checkpoint] step 6500640  Val M1 96.235  best 97.490 @ 5400960
+it   5620  step   6520360  eps 0.074  reward(100)   96.270  14478s  | td 2.2924  acc 0.0221  mi 0.6749  coh 0.2752  div 0.3455  cap 0.2753  ent 0.4250  H/lnm 0.4203  M3 0.1095  same 0.0273  overlap 0.3190  s_r 1.29/1.15/1.54
+it   5630  step   6531960  eps 0.074  reward(100)   91.400  14505s  | td 2.2524  acc 0.0251  mi 0.6495  coh 0.2911  div 0.3286  cap 0.2214  ent 0.4069  H/lnm 0.4018  M3 0.1241  same 0.0537  overlap 0.3102  s_r 1.32/1.21/1.45
+it   5640  step   6543560  eps 0.073  reward(100)   89.270  14532s  | td 2.2659  acc 0.0232  mi 0.6398  coh 0.2825  div 0.3360  cap 0.2455  ent 0.3792  H/lnm 0.3719  M3 0.1134  same 0.0566  overlap 0.3145  s_r 1.40/1.08/1.48
+it   5650  step   6555160  eps 0.073  reward(100)   93.710  14559s  | td 2.3500  acc 0.0254  mi 0.6529  coh 0.3227  div 0.3009  cap 0.1687  ent 0.4136  H/lnm 0.3988  M3 0.1239  same 0.0234  overlap 0.2919  s_r 1.27/1.28/1.43
+it   5660  step   6566760  eps 0.073  reward(100)   92.080  14584s  | td 2.2760  acc 0.0229  mi 0.6465  coh 0.1900  div 0.3354  cap 0.2619  ent 0.4017  H/lnm 0.3985  M3 0.1126  same 0.0391  overlap 0.3100  s_r 1.39/1.18/1.40
+it   5670  step   6578360  eps 0.072  reward(100)   94.840  14609s  | td 2.2633  acc 0.0240  mi 0.6294  coh 0.2816  div 0.3352  cap 0.2258  ent 0.4096  H/lnm 0.4030  M3 0.1119  same 0.0322  overlap 0.3080  s_r 1.37/1.28/1.38
+it   5680  step   6589960  eps 0.072  reward(100)   96.640  14634s  | td 2.4624  acc 0.0223  mi 0.6491  coh 0.3098  div 0.3322  cap 0.2324  ent 0.4164  H/lnm 0.4088  M3 0.1045  same 0.0498  overlap 0.3199  s_r 1.50/1.11/1.35
+it   5690  step   6601560  eps 0.072  reward(100)   96.780  14659s  | td 2.2740  acc 0.0223  mi 0.6387  coh 0.2235  div 0.3321  cap 0.2558  ent 0.4095  H/lnm 0.4049  M3 0.1116  same 0.0391  overlap 0.3116  s_r 1.43/1.20/1.41
+it   5700  step   6613160  eps 0.071  reward(100)   96.680  14686s  | td 2.3038  acc 0.0210  mi 0.6460  coh 0.3239  div 0.3256  cap 0.2322  ent 0.4074  H/lnm 0.3980  M3 0.0998  same 0.0312  overlap 0.3095  s_r 1.35/1.26/1.41
+[checkpoint] step 6600400  Val M1 99.680  best 99.680 @ 6600400
+it   5710  step   6624760  eps 0.071  reward(100)   95.220  14712s  | td 2.2361  acc 0.0199  mi 0.6743  coh 0.2086  div 0.3460  cap 0.2546  ent 0.4041  H/lnm 0.4003  M3 0.1109  same 0.0342  overlap 0.3076  s_r 1.48/1.07/1.45
+it   5720  step   6636360  eps 0.071  reward(100)   92.310  14739s  | td 2.4890  acc 0.0212  mi 0.6412  coh 0.2723  div 0.3327  cap 0.2273  ent 0.4213  H/lnm 0.4085  M3 0.1141  same 0.0322  overlap 0.3143  s_r 1.46/1.26/1.34
+it   5730  step   6647960  eps 0.070  reward(100)   95.280  14765s  | td 2.5394  acc 0.0185  mi 0.6497  coh 0.2359  div 0.3165  cap 0.1993  ent 0.4013  H/lnm 0.3943  M3 0.0978  same 0.0283  overlap 0.3098  s_r 1.43/1.11/1.43
+it   5740  step   6659560  eps 0.070  reward(100)   99.490  14791s  | td 2.2036  acc 0.0241  mi 0.6184  coh 0.1890  div 0.3348  cap 0.2509  ent 0.3921  H/lnm 0.3841  M3 0.1207  same 0.0205  overlap 0.3174  s_r 1.37/1.25/1.37
+it   5750  step   6671160  eps 0.070  reward(100)   99.330  14818s  | td 2.4614  acc 0.0224  mi 0.6476  coh 0.2628  div 0.3231  cap 0.2376  ent 0.3812  H/lnm 0.3748  M3 0.1039  same 0.0342  overlap 0.3097  s_r 1.39/1.30/1.36
+it   5760  step   6682760  eps 0.069  reward(100)   92.910  14842s  | td 2.2983  acc 0.0233  mi 0.6348  coh 0.2365  div 0.3345  cap 0.2341  ent 0.3748  H/lnm 0.3714  M3 0.1059  same 0.0498  overlap 0.3074  s_r 1.41/1.24/1.37
+it   5770  step   6694360  eps 0.069  reward(100)   88.960  14868s  | td 2.5735  acc 0.0231  mi 0.6679  coh 0.2880  div 0.3293  cap 0.2350  ent 0.3956  H/lnm 0.3831  M3 0.1104  same 0.0332  overlap 0.3048  s_r 1.36/1.32/1.29
+it   5780  step   6705960  eps 0.069  reward(100)   95.840  14893s  | td 2.4644  acc 0.0237  mi 0.6323  coh 0.1979  div 0.3379  cap 0.2559  ent 0.3933  H/lnm 0.3791  M3 0.1105  same 0.0312  overlap 0.3103  s_r 1.35/1.36/1.33
+[checkpoint] step 6700160  Val M1 94.265  best 99.680 @ 6600400
+it   5790  step   6717560  eps 0.068  reward(100)   86.830  14920s  | td 2.0595  acc 0.0209  mi 0.6173  coh 0.2430  div 0.3435  cap 0.2735  ent 0.3845  H/lnm 0.3756  M3 0.1030  same 0.0430  overlap 0.3102  s_r 1.38/1.23/1.31
+it   5800  step   6729160  eps 0.068  reward(100)   91.780  14946s  | td 2.3941  acc 0.0188  mi 0.6452  coh 0.2159  div 0.3087  cap 0.1788  ent 0.3799  H/lnm 0.3730  M3 0.0988  same 0.0293  overlap 0.3008  s_r 1.36/1.28/1.39
+it   5810  step   6740760  eps 0.068  reward(100)   98.040  14972s  | td 2.0018  acc 0.0218  mi 0.6375  coh 0.2391  div 0.3307  cap 0.2699  ent 0.3724  H/lnm 0.3658  M3 0.0935  same 0.0479  overlap 0.3209  s_r 1.34/1.22/1.42
+it   5820  step   6752360  eps 0.067  reward(100)   87.860  14999s  | td 2.3201  acc 0.0198  mi 0.6391  coh 0.2063  div 0.3185  cap 0.2025  ent 0.3909  H/lnm 0.3840  M3 0.0996  same 0.0371  overlap 0.3163  s_r 1.45/1.20/1.38
+it   5830  step   6763960  eps 0.067  reward(100)   90.450  15024s  | td 1.9391  acc 0.0212  mi 0.6420  coh 0.2661  div 0.3392  cap 0.2630  ent 0.3898  H/lnm 0.3812  M3 0.1114  same 0.0293  overlap 0.3196  s_r 1.45/1.19/1.37
+it   5840  step   6775560  eps 0.067  reward(100)   88.280  15049s  | td 2.1473  acc 0.0208  mi 0.6191  coh 0.1499  div 0.3287  cap 0.2079  ent 0.3670  H/lnm 0.3696  M3 0.1027  same 0.0430  overlap 0.3116  s_r 1.47/1.10/1.45
+it   5850  step   6787160  eps 0.066  reward(100)   88.280  15074s  | td 2.2843  acc 0.0185  mi 0.6088  coh 0.2295  div 0.3307  cap 0.2145  ent 0.3780  H/lnm 0.3671  M3 0.0839  same 0.0537  overlap 0.3312  s_r 1.45/1.11/1.39
+it   5860  step   6798760  eps 0.066  reward(100)   90.090  15099s  | td 2.1519  acc 0.0203  mi 0.6108  coh 0.1961  div 0.3430  cap 0.2490  ent 0.3752  H/lnm 0.3691  M3 0.0885  same 0.0410  overlap 0.3241  s_r 1.48/1.12/1.36
+it   5870  step   6810360  eps 0.066  reward(100)   93.010  15126s  | td 1.9845  acc 0.0175  mi 0.6050  coh 0.1749  div 0.3371  cap 0.2471  ent 0.3739  H/lnm 0.3684  M3 0.1004  same 0.0400  overlap 0.3207  s_r 1.52/1.10/1.37
+[checkpoint] step 6801080  Val M1 100.625  best 100.625 @ 6801080
+it   5880  step   6821960  eps 0.066  reward(100)   96.730  15151s  | td 1.9164  acc 0.0189  mi 0.6346  coh 0.3359  div 0.3478  cap 0.2588  ent 0.4160  H/lnm 0.4040  M3 0.1049  same 0.0400  overlap 0.3181  s_r 1.50/1.16/1.37
+it   5890  step   6833560  eps 0.065  reward(100)   95.610  15178s  | td 1.8383  acc 0.0172  mi 0.6356  coh 0.2630  div 0.3533  cap 0.2915  ent 0.3995  H/lnm 0.3914  M3 0.0892  same 0.0508  overlap 0.3218  s_r 1.47/1.07/1.42
+it   5900  step   6845160  eps 0.065  reward(100)   92.740  15204s  | td 2.1275  acc 0.0195  mi 0.6365  coh 0.2298  div 0.3425  cap 0.2325  ent 0.3875  H/lnm 0.3772  M3 0.0936  same 0.0371  overlap 0.3189  s_r 1.52/1.08/1.33
+it   5910  step   6856760  eps 0.065  reward(100)   95.870  15231s  | td 2.0270  acc 0.0209  mi 0.6128  coh 0.1816  div 0.3429  cap 0.3176  ent 0.3666  H/lnm 0.3587  M3 0.0975  same 0.0439  overlap 0.3185  s_r 1.64/1.12/1.31
+it   5920  step   6868360  eps 0.064  reward(100)   94.950  15256s  | td 2.1090  acc 0.0230  mi 0.6243  coh 0.2098  div 0.3423  cap 0.2596  ent 0.3976  H/lnm 0.3869  M3 0.1111  same 0.0508  overlap 0.3213  s_r 1.57/1.10/1.28
+it   5930  step   6879960  eps 0.064  reward(100)   93.190  15281s  | td 2.1832  acc 0.0201  mi 0.6106  coh 0.1181  div 0.3379  cap 0.2332  ent 0.3807  H/lnm 0.3726  M3 0.0960  same 0.0352  overlap 0.3146  s_r 1.38/1.21/1.40
+it   5940  step   6891560  eps 0.064  reward(100)   97.010  15308s  | td 2.3405  acc 0.0189  mi 0.6078  coh 0.2427  div 0.3442  cap 0.2482  ent 0.3741  H/lnm 0.3652  M3 0.0977  same 0.0381  overlap 0.3241  s_r 1.59/1.06/1.34
+it   5950  step   6903160  eps 0.063  reward(100)   83.760  15332s  | td 2.1610  acc 0.0195  mi 0.6276  coh 0.2629  div 0.3499  cap 0.2609  ent 0.3598  H/lnm 0.3449  M3 0.0889  same 0.0498  overlap 0.3294  s_r 1.61/0.98/1.35
+it   5960  step   6914760  eps 0.063  reward(100)   87.450  15359s  | td 2.2461  acc 0.0191  mi 0.6220  coh 0.1742  div 0.3494  cap 0.2770  ent 0.3750  H/lnm 0.3693  M3 0.0922  same 0.0498  overlap 0.3253  s_r 1.66/1.16/1.22
+[checkpoint] step 6900840  Val M1 100.070  best 100.625 @ 6801080
+it   5970  step   6926360  eps 0.063  reward(100)   87.470  15385s  | td 1.9155  acc 0.0187  mi 0.5868  coh 0.2144  div 0.3462  cap 0.3133  ent 0.3524  H/lnm 0.3429  M3 0.0834  same 0.0957  overlap 0.3286  s_r 1.57/1.10/1.27
+it   5980  step   6937960  eps 0.063  reward(100)   90.340  15412s  | td 2.1127  acc 0.0189  mi 0.5548  coh 0.1969  div 0.3371  cap 0.2780  ent 0.3513  H/lnm 0.3415  M3 0.0925  same 0.0566  overlap 0.3301  s_r 1.68/1.05/1.23
+it   5990  step   6949560  eps 0.062  reward(100)   89.120  15438s  | td 2.6208  acc 0.0199  mi 0.6311  coh 0.2330  div 0.3608  cap 0.3307  ent 0.3489  H/lnm 0.3320  M3 0.0845  same 0.0742  overlap 0.3323  s_r 1.57/1.10/1.26
+it   6000  step   6961160  eps 0.062  reward(100)   86.950  15464s  | td 2.1323  acc 0.0202  mi 0.6315  coh 0.1957  div 0.3672  cap 0.3130  ent 0.3663  H/lnm 0.3572  M3 0.1031  same 0.0732  overlap 0.3286  s_r 1.51/1.15/1.29
+it   6010  step   6972760  eps 0.062  reward(100)   93.030  15490s  | td 2.0868  acc 0.0201  mi 0.6177  coh 0.1933  div 0.3662  cap 0.3057  ent 0.3707  H/lnm 0.3555  M3 0.1028  same 0.0381  overlap 0.3323  s_r 1.51/1.18/1.38
+it   6020  step   6984360  eps 0.061  reward(100)   94.690  15515s  | td 1.8025  acc 0.0211  mi 0.5958  coh 0.1583  div 0.3386  cap 0.2594  ent 0.3835  H/lnm 0.3680  M3 0.1092  same 0.0508  overlap 0.3163  s_r 1.50/1.15/1.32
+it   6030  step   6995960  eps 0.061  reward(100)   93.560  15540s  | td 2.2318  acc 0.0199  mi 0.6216  coh 0.2334  div 0.3705  cap 0.3657  ent 0.3634  H/lnm 0.3582  M3 0.0986  same 0.0537  overlap 0.3368  s_r 1.62/1.10/1.31
+it   6040  step   7007560  eps 0.061  reward(100)   88.130  15565s  | td 2.3569  acc 0.0207  mi 0.5942  coh 0.1859  div 0.3610  cap 0.2902  ent 0.3649  H/lnm 0.3528  M3 0.0976  same 0.0703  overlap 0.3283  s_r 1.47/1.20/1.28
+[checkpoint] step 7000600  Val M1 98.040  best 100.625 @ 6801080
+it   6050  step   7019160  eps 0.061  reward(100)   96.300  15593s  | td 2.2336  acc 0.0200  mi 0.6200  coh 0.2860  div 0.3596  cap 0.3393  ent 0.3552  H/lnm 0.3512  M3 0.0930  same 0.0449  overlap 0.3331  s_r 1.59/1.12/1.32
+it   6060  step   7030760  eps 0.060  reward(100)   91.190  15618s  | td 1.8646  acc 0.0207  mi 0.6344  coh 0.1982  div 0.3850  cap 0.3790  ent 0.3779  H/lnm 0.3659  M3 0.1016  same 0.0557  overlap 0.3345  s_r 1.57/1.11/1.35
+it   6070  step   7042360  eps 0.060  reward(100)   92.090  15645s  | td 1.9709  acc 0.0192  mi 0.6333  coh 0.2914  div 0.3795  cap 0.4048  ent 0.3699  H/lnm 0.3560  M3 0.0957  same 0.0879  overlap 0.3483  s_r 1.65/0.99/1.29
+it   6080  step   7053960  eps 0.060  reward(100)   94.850  15671s  | td 2.4791  acc 0.0188  mi 0.6548  coh 0.2854  div 0.3813  cap 0.3839  ent 0.3756  H/lnm 0.3674  M3 0.1037  same 0.0605  overlap 0.3424  s_r 1.63/1.06/1.35
+it   6090  step   7065560  eps 0.059  reward(100)   91.730  15697s  | td 2.3607  acc 0.0214  mi 0.6251  coh 0.2227  div 0.3656  cap 0.3168  ent 0.3575  H/lnm 0.3439  M3 0.1026  same 0.0381  overlap 0.3279  s_r 1.56/1.15/1.34
+it   6100  step   7077160  eps 0.059  reward(100)   88.080  15723s  | td 2.2199  acc 0.0193  mi 0.6442  coh 0.3425  div 0.3577  cap 0.3212  ent 0.3924  H/lnm 0.3775  M3 0.1022  same 0.0664  overlap 0.3219  s_r 1.50/1.24/1.25
+it   6110  step   7088760  eps 0.059  reward(100)   94.560  15747s  | td 2.4030  acc 0.0193  mi 0.6491  coh 0.1766  div 0.3413  cap 0.2489  ent 0.3527  H/lnm 0.3459  M3 0.1007  same 0.0234  overlap 0.3164  s_r 1.55/1.09/1.30
+it   6120  step   7100360  eps 0.059  reward(100)   85.630  15772s  | td 2.8620  acc 0.0202  mi 0.6542  coh 0.2505  div 0.3564  cap 0.3402  ent 0.3757  H/lnm 0.3651  M3 0.0961  same 0.0703  overlap 0.3316  s_r 1.65/1.12/1.35
+it   6130  step   7111960  eps 0.058  reward(100)   88.120  15799s  | td 2.4284  acc 0.0231  mi 0.6240  coh 0.2399  div 0.3433  cap 0.2755  ent 0.3745  H/lnm 0.3601  M3 0.1164  same 0.0420  overlap 0.3151  s_r 1.52/1.18/1.27
+[checkpoint] step 7100360  Val M1 99.950  best 100.625 @ 6801080
+it   6140  step   7123560  eps 0.058  reward(100)   93.650  15825s  | td 2.1492  acc 0.0202  mi 0.6527  coh 0.3434  div 0.3493  cap 0.2849  ent 0.3705  H/lnm 0.3648  M3 0.0968  same 0.0518  overlap 0.3248  s_r 1.44/1.22/1.32
+it   6150  step   7135160  eps 0.058  reward(100)   90.840  15852s  | td 2.2395  acc 0.0186  mi 0.6385  coh 0.3066  div 0.3608  cap 0.3609  ent 0.3562  H/lnm 0.3541  M3 0.0925  same 0.0791  overlap 0.3331  s_r 1.56/1.18/1.26
+it   6160  step   7146760  eps 0.058  reward(100)   92.570  15878s  | td 2.5138  acc 0.0239  mi 0.6443  coh 0.1989  div 0.3677  cap 0.3651  ent 0.3603  H/lnm 0.3545  M3 0.1157  same 0.0430  overlap 0.3160  s_r 1.54/1.26/1.17
+it   6170  step   7158360  eps 0.057  reward(100)   93.490  15905s  | td 2.1001  acc 0.0212  mi 0.6298  coh 0.1868  div 0.3640  cap 0.3760  ent 0.3642  H/lnm 0.3525  M3 0.1006  same 0.0752  overlap 0.3246  s_r 1.50/1.15/1.26
+it   6180  step   7169960  eps 0.057  reward(100)   94.900  15930s  | td 2.1260  acc 0.0208  mi 0.6178  coh 0.2288  div 0.3564  cap 0.3358  ent 0.3550  H/lnm 0.3479  M3 0.0984  same 0.0654  overlap 0.3365  s_r 1.61/1.14/1.23
+it   6190  step   7181560  eps 0.057  reward(100)   95.100  15955s  | td 2.0247  acc 0.0211  mi 0.6642  coh 0.1418  div 0.3419  cap 0.2565  ent 0.3586  H/lnm 0.3534  M3 0.1051  same 0.0469  overlap 0.3244  s_r 1.54/1.15/1.35
+it   6200  step   7193160  eps 0.057  reward(100)   96.570  15980s  | td 2.3115  acc 0.0223  mi 0.6534  coh 0.2272  div 0.3883  cap 0.4172  ent 0.3637  H/lnm 0.3559  M3 0.1056  same 0.0752  overlap 0.3476  s_r 1.63/1.10/1.19
+it   6210  step   7204760  eps 0.056  reward(100)   89.940  16006s  | td 2.0549  acc 0.0237  mi 0.6628  coh 0.2687  div 0.3581  cap 0.2736  ent 0.3747  H/lnm 0.3631  M3 0.1173  same 0.0508  overlap 0.3157  s_r 1.61/1.03/1.30
+it   6220  step   7216360  eps 0.056  reward(100)   93.940  16032s  | td 2.2383  acc 0.0223  mi 0.6387  coh 0.2882  div 0.3420  cap 0.2634  ent 0.3472  H/lnm 0.3381  M3 0.1069  same 0.0459  overlap 0.3168  s_r 1.47/1.15/1.23
+[checkpoint] step 7200120  Val M1 99.025  best 100.625 @ 6801080
+it   6230  step   7227960  eps 0.056  reward(100)   85.540  16057s  | td 1.9433  acc 0.0217  mi 0.6398  coh 0.3267  div 0.3508  cap 0.3040  ent 0.3590  H/lnm 0.3476  M3 0.1051  same 0.0615  overlap 0.3249  s_r 1.54/1.14/1.31
+it   6240  step   7239560  eps 0.055  reward(100)   92.320  16085s  | td 2.1709  acc 0.0211  mi 0.6687  coh 0.2587  div 0.3362  cap 0.2758  ent 0.3635  H/lnm 0.3462  M3 0.1061  same 0.0537  overlap 0.3185  s_r 1.58/1.13/1.26
+it   6250  step   7251160  eps 0.055  reward(100)   94.660  16110s  | td 2.1700  acc 0.0202  mi 0.6364  coh 0.2513  div 0.3579  cap 0.3143  ent 0.3504  H/lnm 0.3424  M3 0.0964  same 0.0625  overlap 0.3343  s_r 1.74/1.16/1.17
+it   6260  step   7262760  eps 0.055  reward(100)   90.610  16138s  | td 2.3587  acc 0.0197  mi 0.6702  coh 0.2226  div 0.3541  cap 0.2930  ent 0.3710  H/lnm 0.3596  M3 0.1053  same 0.0557  overlap 0.3249  s_r 1.72/1.04/1.26
+it   6270  step   7274360  eps 0.055  reward(100)   97.030  16162s  | td 2.0303  acc 0.0229  mi 0.6511  coh 0.2502  div 0.3582  cap 0.3248  ent 0.3449  H/lnm 0.3402  M3 0.1026  same 0.0459  overlap 0.3150  s_r 1.65/1.27/1.18
+it   6280  step   7285960  eps 0.054  reward(100)   95.650  16187s  | td 1.8392  acc 0.0243  mi 0.6494  coh 0.2341  div 0.3351  cap 0.2712  ent 0.3566  H/lnm 0.3480  M3 0.1138  same 0.0537  overlap 0.3205  s_r 1.46/1.27/1.22
+it   6290  step   7297560  eps 0.054  reward(100)   97.320  16212s  | td 2.2117  acc 0.0235  mi 0.6618  coh 0.2621  div 0.3385  cap 0.2637  ent 0.3469  H/lnm 0.3362  M3 0.1047  same 0.0381  overlap 0.3133  s_r 1.58/1.20/1.22
+it   6300  step   7309160  eps 0.054  reward(100)   98.020  16239s  | td 2.3903  acc 0.0210  mi 0.6908  coh 0.2390  div 0.3731  cap 0.3978  ent 0.3798  H/lnm 0.3618  M3 0.1047  same 0.0576  overlap 0.3273  s_r 1.56/1.30/1.21
+[checkpoint] step 7301040  Val M1 99.040  best 100.625 @ 6801080
+it   6310  step   7320760  eps 0.054  reward(100)   92.960  16266s  | td 2.2785  acc 0.0236  mi 0.6611  coh 0.2779  div 0.3567  cap 0.3078  ent 0.3643  H/lnm 0.3554  M3 0.1175  same 0.0635  overlap 0.3309  s_r 1.57/1.24/1.28
+it   6320  step   7332360  eps 0.053  reward(100)   94.750  16292s  | td 1.9271  acc 0.0226  mi 0.6512  coh 0.3225  div 0.3712  cap 0.4052  ent 0.3666  H/lnm 0.3605  M3 0.1124  same 0.0840  overlap 0.3213  s_r 1.45/1.28/1.31
+it   6330  step   7343960  eps 0.053  reward(100)   95.010  16319s  | td 1.9689  acc 0.0222  mi 0.6207  coh 0.2552  div 0.3492  cap 0.2796  ent 0.3487  H/lnm 0.3397  M3 0.1081  same 0.0449  overlap 0.3281  s_r 1.58/1.13/1.29
+it   6340  step   7355560  eps 0.053  reward(100)   86.400  16345s  | td 1.9698  acc 0.0239  mi 0.6798  coh 0.3409  div 0.3739  cap 0.3530  ent 0.3684  H/lnm 0.3567  M3 0.1183  same 0.0635  overlap 0.3236  s_r 1.59/1.11/1.31
+it   6350  step   7367160  eps 0.053  reward(100)   88.520  16372s  | td 2.1615  acc 0.0238  mi 0.6245  coh 0.2439  div 0.3750  cap 0.3981  ent 0.3529  H/lnm 0.3412  M3 0.1087  same 0.0781  overlap 0.3396  s_r 1.63/1.01/1.30
+it   6360  step   7378760  eps 0.052  reward(100)   93.630  16397s  | td 2.1899  acc 0.0229  mi 0.6626  coh 0.2865  div 0.3784  cap 0.4022  ent 0.3850  H/lnm 0.3730  M3 0.1129  same 0.0684  overlap 0.3368  s_r 1.55/1.21/1.25
+it   6370  step   7390360  eps 0.052  reward(100)   92.190  16422s  | td 2.1822  acc 0.0231  mi 0.6762  coh 0.3511  div 0.3519  cap 0.3138  ent 0.3515  H/lnm 0.3441  M3 0.1093  same 0.0576  overlap 0.3165  s_r 1.50/1.32/1.19
+it   6380  step   7401960  eps 0.052  reward(100)   92.260  16447s  | td 2.4383  acc 0.0250  mi 0.6961  coh 0.2746  div 0.3707  cap 0.3753  ent 0.3584  H/lnm 0.3492  M3 0.1103  same 0.0469  overlap 0.3316  s_r 1.54/1.27/1.23
+it   6390  step   7413560  eps 0.052  reward(100)   91.060  16473s  | td 2.6830  acc 0.0247  mi 0.6902  coh 0.2741  div 0.3782  cap 0.3666  ent 0.3722  H/lnm 0.3545  M3 0.1122  same 0.0615  overlap 0.3379  s_r 1.66/1.16/1.21
+[checkpoint] step 7400800  Val M1 102.240  best 102.240 @ 7400800
+it   6400  step   7425160  eps 0.052  reward(100)   91.590  16499s  | td 2.0780  acc 0.0278  mi 0.6272  coh 0.2890  div 0.3494  cap 0.2722  ent 0.3562  H/lnm 0.3416  M3 0.1262  same 0.0498  overlap 0.3110  s_r 1.47/1.23/1.23
+it   6410  step   7436760  eps 0.051  reward(100)   93.890  16526s  | td 2.6019  acc 0.0261  mi 0.6635  coh 0.3226  div 0.3725  cap 0.3567  ent 0.3679  H/lnm 0.3490  M3 0.1168  same 0.0420  overlap 0.3273  s_r 1.64/1.14/1.21
+it   6420  step   7448360  eps 0.051  reward(100)   94.940  16552s  | td 2.2077  acc 0.0255  mi 0.6653  coh 0.4013  div 0.3512  cap 0.3100  ent 0.3661  H/lnm 0.3517  M3 0.1152  same 0.0449  overlap 0.3203  s_r 1.69/1.17/1.25
+it   6430  step   7459960  eps 0.051  reward(100)   97.060  16579s  | td 2.5198  acc 0.0268  mi 0.6646  coh 0.3283  div 0.3344  cap 0.2495  ent 0.3489  H/lnm 0.3388  M3 0.1174  same 0.0479  overlap 0.3171  s_r 1.54/1.19/1.27
+it   6440  step   7471560  eps 0.051  reward(100)   94.360  16604s  | td 2.0633  acc 0.0270  mi 0.6796  coh 0.2476  div 0.3609  cap 0.3325  ent 0.3357  H/lnm 0.3320  M3 0.1115  same 0.0625  overlap 0.3317  s_r 1.64/1.23/1.13
+it   6450  step   7483160  eps 0.050  reward(100)   95.310  16630s  | td 2.2539  acc 0.0294  mi 0.6607  coh 0.2255  div 0.3753  cap 0.4088  ent 0.3412  H/lnm 0.3280  M3 0.1209  same 0.0771  overlap 0.3407  s_r 1.62/1.19/1.18
+it   6460  step   7494760  eps 0.050  reward(100)   97.250  16655s  | td 2.1302  acc 0.0274  mi 0.6861  coh 0.3018  div 0.3463  cap 0.2809  ent 0.3481  H/lnm 0.3373  M3 0.1197  same 0.0479  overlap 0.3259  s_r 1.59/1.16/1.24
+[checkpoint] step 7499400  Val M1 102.575  best 102.575 @ 7499400
+[plan drift] end of training (step 7,499,400; running mean of the last 100 updates; % of |L_TD|; band 1-30 %)
+  L_div value   1.471 %  grad   1.724 %  (off: would-be ratio at the calibrated weight)
+  L_cap value   0.390 %  grad   2.751 %  (off: would-be ratio at the calibrated weight)
+  L_ent value   0.487 %  grad   0.757 %  (off: would-be ratio at the calibrated weight)
+TRAINING_COMPLETE dycon 1001 7499400 /root/marl-copa/results/tr_A_abl_noplan/dycon/seed1001
+[final-eval] tr_A_abl_noplan/dycon/seed1001  set S5  ckpt best (step 7499400)  mode A  N 1000  reward 122.103 +/- 30.464  (median 121.448, min 24.615, max 227.007, 95% CI [120.225, 123.979])  2026-11-25T08:15:20+09:00  -> /root/marl-copa/results/tr_A_abl_noplan/dycon/seed1001/evals/S5_best_20261125-081216
+[final-eval] tr_A_abl_noplan/dycon/seed1001  set S5  ckpt best (step 7499400)  mode A  N 1000  reward 122.103 +/- 30.464  (median 121.448, min 24.615, max 227.007, 95% CI [120.225, 123.979])  2026-11-26T02:59:15+09:00  -> /root/marl-copa/results/tr_A_abl_noplan/dycon/seed1001/evals/S5_best_20261126-025551

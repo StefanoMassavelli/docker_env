@@ -1,0 +1,811 @@
+==============================================================================
+DyCon ASSUMPTIONS (not fixed by the brief; tune on Val only)
+------------------------------------------------------------------------------
+  reconnect.mode           = rule                     # reconnection of isolated agents (off = brief DyCon)
+  loss.use_balance         = True                     # team role balance L_bal (user request; off = brief DyCon)
+  fast                     = True                     # TF32 + torch.compile (not bit-identical to fast = False)
+  obs.mode                 = A                        # A = radius rho_o (nominal); B = onboard cone (--obs-mode B)
+  SENSING                  = A rho=0.1L (0.65 m)      # what each agent senses (all methods)
+  env.rho_o_frac           = 0.1                      # observation radius 0.200 sim units = 0.65 m (--obs-radius)
+  loss.acc_margin          = 0.0                      # L_acc margin delta (0 = brief L_acc)
+  loss.lambda_div          = 0.0                      # role complementarity L_div (0 = off); tau = 1/m
+  loss.lambda_cap          = 0.0                      # role capacity L_cap (0 = off); max share 0.5 of the copy
+  loss.div_gate            = none                     # invader = L_div / L_cap only while the invader is active
+  loss.div_warmup_frac     = 0.25                     # warm-up of lambda_div / lambda_cap
+  loss.coh_reset_on_events = False                    # L_coh off at pick-up / delivery
+  model.agent_id_embed     = False                    # slot-id embedding in the proposal head
+  training.total_steps     = 7500000                  # environment steps
+  training.freeze_schedules_at = None                     # schedules end at 7500000 steps
+  training.checkpoint_every = 100000                   # checkpoint + Val every N steps
+  training.eval_every      = None                     # periodic evaluation (S5 first 200) every N steps
+  training.train_only      = False                    # no Val process / live snapshots / GIFs (no best_val)
+  L_sim                    = 2.0                      # arena side in sim units ([-1,1]^2 of mpe84); makes rho_o = 0.2 = COPA observable_range
+  eps_loc                  = 0.5                      # weight of the local term f_loc(e_i) in the consensus update (same order as eps)
+  d_psi                    = 8                        # size of the observation embedding psi sent in each message (small: radio budget)
+  T_r_schedule             = linear                   # linear | exponential anneal of T_r over total_steps
+  modeB_p_d_range          = [0.7, 1.0]               # mode-B detection probability, resampled per episode (to be set from sensor data)
+  modeB_sigma_frac_range   = [0.0, 0.05]              # mode-B position noise std as a fraction of L, resampled per episode
+  modeB_track_ttl          = 5                        # mode-B: a track is kept this many steps after its last detection ("age" feature)
+  modeB_q                  = status                   # mode-B q feature: agent carrying flag / invader alive / 1 for home & resources
+  modeB_heading_min_speed  = 0.05                     # mode-B heading = velocity direction; kept while speed <= this (sim units/s, ~0.16 m/s; max speeds 0.3-0.7)
+  dvar_add_prob            = 0.5                      # mixed events: add or remove 50/50, forced add at n_min and remove at n_max
+  leave_choice             = uniform                  # the leaving agent is chosen uniformly among the active ones
+  join_slot                = least_recently_freed     # slot (= id) given to a joiner; never-used slots first, lowest index first
+  join_position_box        = 0.95                     # joiner placed uniformly in [-box, box]^2
+  row_expiry               = relay_age                # rows carry an age; relays forward age+1; row dropped when age > tau_exp
+  age_bytes_per_row        = 1                        # extra bytes per row for the relayed age (reported separately in M7)
+  adopt_rule               = weighted_average         # a row first heard through a relay is initialised to the attention average of the received copies
+  consensus_query          = e_i                      # attention query = local encoding e_i; key = [c_l; psi_l] of the sender
+  message_age_increment    = 1                        # receiver adds 1 to a relayed age (one hop), independent of the channel delay
+  link_check               = receive_time             # range r_c is checked at receive time; the sender must have been alive at send time
+  role_input               = soft                     # Q-head input z_i = P_i[i,:] (soft); L_MI uses a straight-through Gumbel sample of row i
+  tau_iso                  = 3                        # reconnect rule: an agent that received no message for MORE than this many steps is isolated
+  reconnect_blend          = 0.5                      # reconnect rule: q_a += blend * (max q - min q) * cos(move a, direction to rally point)
+  reconnect_rally_point    = home                     # reconnect rule: static rally point (user choice: the centre, not a moving teammate)
+  reconnect_ghost_decay    = 0.9                      # reconnect obs: weight of the ghost-teammate token = decay ** (steps since last seen)
+  slow_event_interval      = [25, 40]                 # slow-event sets (D3to5_slow, D5to3_slow, Dvar_slow): one event every nu ~ U(25, 40) steps
+  length_T0                = 60                       # episode-length schedule (dashboard GIFs; training only with --length_curriculum): length at step 0
+  length_Tmax              = 300                      # episode-length schedule: length at the end of training (T grows linearly in between)
+  display_timezone         = Asia/Tokyo               # run_meta.json local start / end times use $TZ if set, else this IANA zone (user's machine)
+  strategy_scenario        = 0                        # strategy matrix: index of the fixed val35 scenario replayed at every checkpoint
+  reconnect_shaping_weight = 0.1                      # reconnect shaping: weight w of F = w (gamma Phi(s') - Phi(s)), Phi = -mean nearest-teammate distance
+  role_balance_lambda      = 0.01                     # weight of the team role balance L_bal = -H(mean role) (same order as lambda_a, lambda_c)
+  mi_posterior             = mha_gru                  # q(role | own trajectory t+1..t+T): COPA-style MHA encoder + GRU over the window
+  role_conflict            = copy_argmax              # M3: connected pairs whose argmax role for a shared row differs
+  recovery_window          = 10                       # M6: steps of the rolling reward rate used before/after an event
+  recovery_rule            = rolling_reward           # M6: steps after an event until the rolling reward rate is back to its pre-event level
+  copa_batch_adjustment    = True                     # COPA baselines keep their own batch rule batch*8/centralized_every (as in copa/config)
+  copa_m7                  = coach_downlink           # M7 for COPA = coach broadcasts n_t*(1+dz) floats every centralized_every steps
+  val_metric               = M1                       # checkpoint selection on Val: mean episodic reward
+  eval_episodes            = 1000                     # final evaluation (dycon.evaluate --run): stored scenarios per seed (the whole frozen set)
+  eval_bootstrap_resamples = 10000                    # final evaluation: bootstrap resamples for the 95 % CI of each mean
+  eval_bootstrap_seed      = 0                        # final evaluation: fixed bootstrap RNG seed, so the CI is reproducible
+  eval_hist_bins           = 30                       # final evaluation: histogram bins (integer counts get one bar per value)
+  final_eval_gif_set       = S5                       # user: final_eval.sh renders the evaluated policy (results/<TAG>/dashboard/<method>_seed<N>/best_policy.gif) on this stored set ...
+  final_eval_gif_index     = 0                        # user: ... scenario number (S5 #0: 5 agents, 145 steps; same episode for every seed / run; visual only, never selects a checkpoint)
+  modeB_equal_area_radius_frac = 0.1                      # mode-B default cone (fov_range_m: null) has the area of a disc of this radius (fraction of L): COPA's rho_o = 0.1 L; does NOT follow --obs-radius
+  periodic_eval_set        = S5                       # user: periodic evaluation (--eval-every, dycon.periodic_eval) uses this stored set ... (monitoring only; never selects a checkpoint)
+  periodic_eval_n          = 200                      # user: ... its first N scenarios (fixed, the same at every evaluation point); CLI --eval-n (smoke tests)
+  agent_id_slots           = 16                       # --agent-id-embed: embedding table size (must be >= every n_slots used, incl. dashboard views)
+  agent_id_dim             = 8                        # --agent-id-embed: embedding size
+  eval_method_labels       = {'dycon': 'DyCon', 'aqmix': 'A-QMIX', 'aqmix_full': 'A-QMIX-full', 'copa': 'COPA', 'copa_without_vi': 'COPA w/o VI'} # evaluation dashboard: display name per method (edit to B0..B5 names)
+------------------------------------------------------------------------------
+Inherited unchanged from COPA:
+  update_every             = 100
+  mixer_hidden_dim         = 128
+  mixer_embed_dim          = 128
+  coach_hidden_dim         = 128
+  centralized_every        = 4
+  vi_lambda                = 0.001
+  imaginary_lambda         = 0.5
+  agent_start_radius       = 0.12
+------------------------------------------------------------------------------
+Derived geometry: L = 2.000 sim units = 6.5 m (3.250 m/unit); rho_o = 0.200; r_c = 0.800 (2.60 m)
+==============================================================================
+[sensing] A rho=0.1L (0.65 m)   [schedules] epsilon / T_r / warm-up end at step 7,500,000
+[info] Total number of params: 1381381
+[fast] TF32 on (baseline: no compiled modules)
+it      0  step      1160  eps 1.000  reward(100)    7.875  1s
+it     10  step     12760  eps 0.995  reward(100)    3.375  16s
+it     20  step     24360  eps 0.991  reward(100)    2.210  30s
+it     30  step     35960  eps 0.986  reward(100)    0.970  45s
+it     40  step     47560  eps 0.982  reward(100)   -0.600  63s
+it     50  step     59160  eps 0.977  reward(100)    2.270  83s
+it     60  step     70760  eps 0.973  reward(100)    3.500  101s
+it     70  step     82360  eps 0.968  reward(100)    1.660  120s
+it     80  step     93960  eps 0.964  reward(100)    0.640  138s
+it     90  step    105560  eps 0.959  reward(100)    0.480  159s
+[checkpoint] step 100920  Val M1 -11.925  best -11.925 @ 100920
+it    100  step    117160  eps 0.955  reward(100)    0.370  182s
+it    110  step    128760  eps 0.950  reward(100)    0.990  200s
+it    120  step    140360  eps 0.946  reward(100)    1.720  221s
+it    130  step    151960  eps 0.942  reward(100)    2.400  243s
+it    140  step    163560  eps 0.937  reward(100)    0.680  262s
+it    150  step    175160  eps 0.933  reward(100)    0.060  280s
+it    160  step    186760  eps 0.929  reward(100)   -0.700  299s
+it    170  step    198360  eps 0.924  reward(100)    0.830  317s
+it    180  step    209960  eps 0.920  reward(100)   -0.060  340s
+[checkpoint] step 200680  Val M1 -11.095  best -11.095 @ 200680
+it    190  step    221560  eps 0.916  reward(100)   -1.190  361s
+it    200  step    233160  eps 0.911  reward(100)    2.040  380s
+it    210  step    244760  eps 0.907  reward(100)    0.660  403s
+it    220  step    256360  eps 0.903  reward(100)    1.190  424s
+it    230  step    267960  eps 0.899  reward(100)   -0.670  443s
+it    240  step    279560  eps 0.895  reward(100)   -1.880  462s
+it    250  step    291160  eps 0.891  reward(100)   -2.010  480s
+it    260  step    302760  eps 0.886  reward(100)   -1.160  500s
+it    270  step    314360  eps 0.882  reward(100)   -2.140  523s
+[checkpoint] step 300440  Val M1 -10.685  best -10.685 @ 300440
+it    280  step    325960  eps 0.878  reward(100)   -0.530  542s
+it    290  step    337560  eps 0.874  reward(100)   -0.840  563s
+it    300  step    349160  eps 0.870  reward(100)   -0.860  587s
+it    310  step    360760  eps 0.866  reward(100)   -3.470  606s
+it    320  step    372360  eps 0.862  reward(100)   -1.500  625s
+it    330  step    383960  eps 0.858  reward(100)   -2.050  644s
+it    340  step    395560  eps 0.854  reward(100)   -2.870  663s
+it    350  step    407160  eps 0.850  reward(100)   -2.050  685s
+[checkpoint] step 400200  Val M1 -7.595  best -7.595 @ 400200
+it    360  step    418760  eps 0.846  reward(100)   -3.000  707s
+it    370  step    430360  eps 0.842  reward(100)   -0.370  726s
+it    380  step    441960  eps 0.839  reward(100)   -2.860  749s
+it    390  step    453560  eps 0.835  reward(100)   -1.500  771s
+it    400  step    465160  eps 0.831  reward(100)   -0.030  791s
+it    410  step    476760  eps 0.827  reward(100)   -0.250  811s
+it    420  step    488360  eps 0.823  reward(100)    0.890  830s
+it    430  step    499960  eps 0.819  reward(100)   -0.140  851s
+it    440  step    511560  eps 0.816  reward(100)   -1.040  875s
+[checkpoint] step 501120  Val M1 -4.635  best -4.635 @ 501120
+it    450  step    523160  eps 0.812  reward(100)    1.580  896s
+it    460  step    534760  eps 0.808  reward(100)    0.580  917s
+it    470  step    546360  eps 0.804  reward(100)   -0.470  941s
+it    480  step    557960  eps 0.801  reward(100)    1.180  961s
+it    490  step    569560  eps 0.797  reward(100)   -0.380  981s
+it    500  step    581160  eps 0.793  reward(100)   -0.170  1001s
+it    510  step    592760  eps 0.790  reward(100)    0.740  1021s
+it    520  step    604360  eps 0.786  reward(100)    1.120  1044s
+it    530  step    615960  eps 0.782  reward(100)    2.050  1067s
+[checkpoint] step 600880  Val M1 -6.165  best -4.635 @ 501120
+it    540  step    627560  eps 0.779  reward(100)    2.040  1087s
+it    550  step    639160  eps 0.775  reward(100)   -1.570  1112s
+it    560  step    650760  eps 0.771  reward(100)   -0.630  1134s
+it    570  step    662360  eps 0.768  reward(100)   -0.300  1155s
+it    580  step    673960  eps 0.764  reward(100)    0.200  1176s
+it    590  step    685560  eps 0.761  reward(100)   -0.080  1196s
+it    600  step    697160  eps 0.757  reward(100)    1.260  1217s
+it    610  step    708760  eps 0.754  reward(100)    1.990  1243s
+[checkpoint] step 700640  Val M1 -1.640  best -1.640 @ 700640
+it    620  step    720360  eps 0.750  reward(100)   -0.330  1265s
+it    630  step    731960  eps 0.747  reward(100)    1.300  1287s
+it    640  step    743560  eps 0.743  reward(100)    1.580  1312s
+it    650  step    755160  eps 0.740  reward(100)   -1.380  1333s
+it    660  step    766760  eps 0.737  reward(100)    1.100  1353s
+it    670  step    778360  eps 0.733  reward(100)   -0.110  1373s
+it    680  step    789960  eps 0.730  reward(100)    1.650  1394s
+it    690  step    801560  eps 0.726  reward(100)    2.380  1416s
+it    700  step    813160  eps 0.723  reward(100)    2.120  1441s
+[checkpoint] step 800400  Val M1 -2.150  best -1.640 @ 700640
+it    710  step    824760  eps 0.720  reward(100)    1.340  1462s
+it    720  step    836360  eps 0.716  reward(100)    2.760  1485s
+it    730  step    847960  eps 0.713  reward(100)    3.310  1508s
+it    740  step    859560  eps 0.710  reward(100)    2.680  1536s
+it    750  step    871160  eps 0.706  reward(100)    5.860  1575s
+it    760  step    882760  eps 0.703  reward(100)    6.290  1603s
+it    770  step    894360  eps 0.700  reward(100)    3.440  1640s
+it    780  step    905960  eps 0.697  reward(100)    3.400  1684s
+[checkpoint] step 900160  Val M1 -2.280  best -1.640 @ 700640
+it    790  step    917560  eps 0.693  reward(100)    0.590  1725s
+it    800  step    929160  eps 0.690  reward(100)    2.340  1765s
+it    810  step    940760  eps 0.687  reward(100)    2.140  1810s
+it    820  step    952360  eps 0.684  reward(100)    0.360  1848s
+it    830  step    963960  eps 0.681  reward(100)    1.130  1885s
+it    840  step    975560  eps 0.678  reward(100)    3.560  1923s
+it    850  step    987160  eps 0.674  reward(100)    0.480  1958s
+it    860  step    998760  eps 0.671  reward(100)    3.270  1997s
+it    870  step   1010360  eps 0.668  reward(100)    1.780  2037s
+[checkpoint] step 1001080  Val M1 -1.900  best -1.640 @ 700640
+it    880  step   1021960  eps 0.665  reward(100)    2.550  2075s
+it    890  step   1033560  eps 0.662  reward(100)    3.680  2117s
+it    900  step   1045160  eps 0.659  reward(100)    3.190  2148s
+it    910  step   1056760  eps 0.656  reward(100)    4.460  2168s
+it    920  step   1068360  eps 0.653  reward(100)    1.240  2189s
+it    930  step   1079960  eps 0.650  reward(100)    3.020  2210s
+it    940  step   1091560  eps 0.647  reward(100)    3.490  2230s
+it    950  step   1103160  eps 0.644  reward(100)    3.950  2257s
+it    960  step   1114760  eps 0.641  reward(100)    3.400  2283s
+[checkpoint] step 1100840  Val M1 -2.660  best -1.640 @ 700640
+it    970  step   1126360  eps 0.638  reward(100)    4.570  2307s
+it    980  step   1137960  eps 0.635  reward(100)    3.500  2336s
+it    990  step   1149560  eps 0.632  reward(100)    4.160  2362s
+it   1000  step   1161160  eps 0.629  reward(100)    3.070  2386s
+it   1010  step   1172760  eps 0.626  reward(100)    3.960  2410s
+it   1020  step   1184360  eps 0.623  reward(100)    2.220  2434s
+it   1030  step   1195960  eps 0.620  reward(100)    0.240  2458s
+it   1040  step   1207560  eps 0.618  reward(100)    2.410  2487s
+[checkpoint] step 1200600  Val M1 0.495  best 0.495 @ 1200600
+it   1050  step   1219160  eps 0.615  reward(100)    3.770  2512s
+it   1060  step   1230760  eps 0.612  reward(100)    5.020  2539s
+it   1070  step   1242360  eps 0.609  reward(100)    2.410  2566s
+it   1080  step   1253960  eps 0.606  reward(100)    4.010  2590s
+it   1090  step   1265560  eps 0.603  reward(100)    2.170  2613s
+it   1100  step   1277160  eps 0.601  reward(100)    4.150  2636s
+it   1110  step   1288760  eps 0.598  reward(100)    6.170  2658s
+it   1120  step   1300360  eps 0.595  reward(100)    5.150  2683s
+it   1130  step   1311960  eps 0.592  reward(100)    3.690  2709s
+[checkpoint] step 1300360  Val M1 2.265  best 2.265 @ 1300360
+it   1140  step   1323560  eps 0.590  reward(100)    3.820  2733s
+it   1150  step   1335160  eps 0.587  reward(100)    5.100  2760s
+it   1160  step   1346760  eps 0.584  reward(100)    3.280  2783s
+it   1170  step   1358360  eps 0.581  reward(100)    3.830  2806s
+it   1180  step   1369960  eps 0.579  reward(100)    3.870  2828s
+it   1190  step   1381560  eps 0.576  reward(100)    3.960  2851s
+it   1200  step   1393160  eps 0.573  reward(100)    6.440  2875s
+it   1210  step   1404760  eps 0.571  reward(100)    4.690  2900s
+it   1220  step   1416360  eps 0.568  reward(100)    4.380  2924s
+[checkpoint] step 1400120  Val M1 3.840  best 3.840 @ 1400120
+it   1230  step   1427960  eps 0.566  reward(100)    3.300  2948s
+it   1240  step   1439560  eps 0.563  reward(100)    6.930  2973s
+it   1250  step   1451160  eps 0.560  reward(100)    6.070  2996s
+it   1260  step   1462760  eps 0.558  reward(100)    4.950  3018s
+it   1270  step   1474360  eps 0.555  reward(100)    4.390  3041s
+it   1280  step   1485960  eps 0.553  reward(100)    5.090  3063s
+it   1290  step   1497560  eps 0.550  reward(100)    7.410  3088s
+it   1300  step   1509160  eps 0.548  reward(100)    7.240  3113s
+[checkpoint] step 1501040  Val M1 6.475  best 6.475 @ 1501040
+it   1310  step   1520760  eps 0.545  reward(100)    8.870  3137s
+it   1320  step   1532360  eps 0.542  reward(100)    8.280  3163s
+it   1330  step   1543960  eps 0.540  reward(100)    9.340  3188s
+it   1340  step   1555560  eps 0.537  reward(100)    7.420  3211s
+it   1350  step   1567160  eps 0.535  reward(100)    6.950  3233s
+it   1360  step   1578760  eps 0.532  reward(100)    4.720  3256s
+it   1370  step   1590360  eps 0.530  reward(100)    8.270  3279s
+it   1380  step   1601960  eps 0.528  reward(100)    8.490  3304s
+it   1390  step   1613560  eps 0.525  reward(100)    9.060  3328s
+[checkpoint] step 1600800  Val M1 10.570  best 10.570 @ 1600800
+it   1400  step   1625160  eps 0.523  reward(100)    8.190  3351s
+it   1410  step   1636760  eps 0.520  reward(100)    8.610  3379s
+it   1420  step   1648360  eps 0.518  reward(100)    8.250  3402s
+it   1430  step   1659960  eps 0.515  reward(100)    7.330  3424s
+it   1440  step   1671560  eps 0.513  reward(100)    9.300  3447s
+it   1450  step   1683160  eps 0.511  reward(100)    9.890  3469s
+it   1460  step   1694760  eps 0.508  reward(100)    7.130  3494s
+it   1470  step   1706360  eps 0.506  reward(100)    9.770  3519s
+[checkpoint] step 1700560  Val M1 9.960  best 10.570 @ 1600800
+it   1480  step   1717960  eps 0.504  reward(100)    9.170  3543s
+it   1490  step   1729560  eps 0.501  reward(100)    8.280  3568s
+it   1500  step   1741160  eps 0.499  reward(100)    7.620  3594s
+it   1510  step   1752760  eps 0.497  reward(100)    7.910  3617s
+it   1520  step   1764360  eps 0.494  reward(100)    7.990  3639s
+it   1530  step   1775960  eps 0.492  reward(100)    7.750  3661s
+it   1540  step   1787560  eps 0.490  reward(100)    9.520  3685s
+it   1550  step   1799160  eps 0.488  reward(100)   10.120  3710s
+it   1560  step   1810760  eps 0.485  reward(100)    9.870  3734s
+[checkpoint] step 1800320  Val M1 13.690  best 13.690 @ 1800320
+it   1570  step   1822360  eps 0.483  reward(100)    9.930  3757s
+it   1580  step   1833960  eps 0.481  reward(100)   10.200  3784s
+it   1590  step   1845560  eps 0.479  reward(100)   12.210  3808s
+it   1600  step   1857160  eps 0.476  reward(100)   10.560  3830s
+it   1610  step   1868760  eps 0.474  reward(100)   13.250  3853s
+it   1620  step   1880360  eps 0.472  reward(100)   11.180  3875s
+it   1630  step   1891960  eps 0.470  reward(100)    9.340  3899s
+it   1640  step   1903560  eps 0.468  reward(100)   11.170  3924s
+it   1650  step   1915160  eps 0.466  reward(100)   12.980  3948s
+[checkpoint] step 1900080  Val M1 16.445  best 16.445 @ 1900080
+it   1660  step   1926760  eps 0.463  reward(100)   12.580  3973s
+it   1670  step   1938360  eps 0.461  reward(100)   15.050  3999s
+it   1680  step   1949960  eps 0.459  reward(100)   11.950  4022s
+it   1690  step   1961560  eps 0.457  reward(100)   13.360  4044s
+it   1700  step   1973160  eps 0.455  reward(100)   15.580  4066s
+it   1710  step   1984760  eps 0.453  reward(100)   15.310  4089s
+it   1720  step   1996360  eps 0.451  reward(100)   14.340  4114s
+it   1730  step   2007960  eps 0.449  reward(100)   14.840  4138s
+[checkpoint] step 2001000  Val M1 23.065  best 23.065 @ 2001000
+it   1740  step   2019560  eps 0.447  reward(100)   16.610  4161s
+it   1750  step   2031160  eps 0.444  reward(100)   15.180  4188s
+it   1760  step   2042760  eps 0.442  reward(100)   17.400  4212s
+it   1770  step   2054360  eps 0.440  reward(100)   17.100  4234s
+it   1780  step   2065960  eps 0.438  reward(100)   19.500  4257s
+it   1790  step   2077560  eps 0.436  reward(100)   16.220  4280s
+it   1800  step   2089160  eps 0.434  reward(100)   17.350  4304s
+it   1810  step   2100760  eps 0.432  reward(100)   15.020  4328s
+it   1820  step   2112360  eps 0.430  reward(100)   17.350  4352s
+[checkpoint] step 2100760  Val M1 23.350  best 23.350 @ 2100760
+it   1830  step   2123960  eps 0.428  reward(100)   17.760  4377s
+it   1840  step   2135560  eps 0.426  reward(100)   18.360  4404s
+it   1850  step   2147160  eps 0.424  reward(100)   15.870  4427s
+it   1860  step   2158760  eps 0.422  reward(100)   15.360  4449s
+it   1870  step   2170360  eps 0.420  reward(100)   18.720  4472s
+it   1880  step   2181960  eps 0.418  reward(100)   20.470  4495s
+it   1890  step   2193560  eps 0.417  reward(100)   20.710  4520s
+it   1900  step   2205160  eps 0.415  reward(100)   20.030  4544s
+[checkpoint] step 2200520  Val M1 22.985  best 23.350 @ 2100760
+it   1910  step   2216760  eps 0.413  reward(100)   19.070  4568s
+it   1920  step   2228360  eps 0.411  reward(100)   22.570  4595s
+it   1930  step   2239960  eps 0.409  reward(100)   20.280  4619s
+it   1940  step   2251560  eps 0.407  reward(100)   20.370  4642s
+it   1950  step   2263160  eps 0.405  reward(100)   21.380  4664s
+it   1960  step   2274760  eps 0.403  reward(100)   21.020  4687s
+it   1970  step   2286360  eps 0.401  reward(100)   22.120  4711s
+it   1980  step   2297960  eps 0.400  reward(100)   23.660  4736s
+it   1990  step   2309560  eps 0.398  reward(100)   24.580  4759s
+[checkpoint] step 2300280  Val M1 29.250  best 29.250 @ 2300280
+it   2000  step   2321160  eps 0.396  reward(100)   24.600  4784s
+it   2010  step   2332760  eps 0.394  reward(100)   21.800  4811s
+it   2020  step   2344360  eps 0.392  reward(100)   22.300  4833s
+it   2030  step   2355960  eps 0.390  reward(100)   27.470  4855s
+it   2040  step   2367560  eps 0.389  reward(100)   23.600  4878s
+it   2050  step   2379160  eps 0.387  reward(100)   24.430  4900s
+it   2060  step   2390760  eps 0.385  reward(100)   23.990  4925s
+it   2070  step   2402360  eps 0.383  reward(100)   25.860  4948s
+it   2080  step   2413960  eps 0.381  reward(100)   28.630  4972s
+[checkpoint] step 2400040  Val M1 35.915  best 35.915 @ 2400040
+it   2090  step   2425560  eps 0.380  reward(100)   26.600  4998s
+it   2100  step   2437160  eps 0.378  reward(100)   29.690  5023s
+it   2110  step   2448760  eps 0.376  reward(100)   28.710  5046s
+it   2120  step   2460360  eps 0.374  reward(100)   28.560  5068s
+it   2130  step   2471960  eps 0.373  reward(100)   29.750  5091s
+it   2140  step   2483560  eps 0.371  reward(100)   30.470  5114s
+it   2150  step   2495160  eps 0.369  reward(100)   32.850  5139s
+it   2160  step   2506760  eps 0.368  reward(100)   26.700  5162s
+[checkpoint] step 2500960  Val M1 36.500  best 36.500 @ 2500960
+it   2170  step   2518360  eps 0.366  reward(100)   32.330  5186s
+it   2180  step   2529960  eps 0.364  reward(100)   29.570  5212s
+it   2190  step   2541560  eps 0.362  reward(100)   30.510  5236s
+it   2200  step   2553160  eps 0.361  reward(100)   32.000  5259s
+it   2210  step   2564760  eps 0.359  reward(100)   32.470  5282s
+it   2220  step   2576360  eps 0.357  reward(100)   30.580  5304s
+it   2230  step   2587960  eps 0.356  reward(100)   29.320  5329s
+it   2240  step   2599560  eps 0.354  reward(100)   28.820  5354s
+it   2250  step   2611160  eps 0.353  reward(100)   26.330  5378s
+[checkpoint] step 2600720  Val M1 31.385  best 36.500 @ 2500960
+it   2260  step   2622760  eps 0.351  reward(100)   27.710  5404s
+it   2270  step   2634360  eps 0.349  reward(100)   27.470  5430s
+it   2280  step   2645960  eps 0.348  reward(100)   28.860  5453s
+it   2290  step   2657560  eps 0.346  reward(100)   28.730  5475s
+it   2300  step   2669160  eps 0.344  reward(100)   27.450  5498s
+it   2310  step   2680760  eps 0.343  reward(100)   29.090  5521s
+it   2320  step   2692360  eps 0.341  reward(100)   27.750  5547s
+it   2330  step   2703960  eps 0.340  reward(100)   27.170  5570s
+it   2340  step   2715560  eps 0.338  reward(100)   24.410  5594s
+[checkpoint] step 2700480  Val M1 30.530  best 36.500 @ 2500960
+it   2350  step   2727160  eps 0.337  reward(100)   24.870  5621s
+it   2360  step   2738760  eps 0.335  reward(100)   31.560  5645s
+it   2370  step   2750360  eps 0.333  reward(100)   30.630  5667s
+it   2380  step   2761960  eps 0.332  reward(100)   30.420  5689s
+it   2390  step   2773560  eps 0.330  reward(100)   29.930  5712s
+it   2400  step   2785160  eps 0.329  reward(100)   28.660  5736s
+it   2410  step   2796760  eps 0.327  reward(100)   31.440  5760s
+it   2420  step   2808360  eps 0.326  reward(100)   31.080  5784s
+[checkpoint] step 2800240  Val M1 41.515  best 41.515 @ 2800240
+it   2430  step   2819960  eps 0.324  reward(100)   29.870  5810s
+it   2440  step   2831560  eps 0.323  reward(100)   33.170  5835s
+it   2450  step   2843160  eps 0.321  reward(100)   34.100  5858s
+it   2460  step   2854760  eps 0.320  reward(100)   34.400  5880s
+it   2470  step   2866360  eps 0.318  reward(100)   36.180  5903s
+it   2480  step   2877960  eps 0.317  reward(100)   34.130  5925s
+it   2490  step   2889560  eps 0.315  reward(100)   35.690  5951s
+it   2500  step   2901160  eps 0.314  reward(100)   35.230  5974s
+it   2510  step   2912760  eps 0.313  reward(100)   36.270  5998s
+[checkpoint] step 2900000  Val M1 40.855  best 41.515 @ 2800240
+it   2520  step   2924360  eps 0.311  reward(100)   36.220  6024s
+it   2530  step   2935960  eps 0.310  reward(100)   36.070  6048s
+it   2540  step   2947560  eps 0.308  reward(100)   39.530  6071s
+it   2550  step   2959160  eps 0.307  reward(100)   39.280  6093s
+it   2560  step   2970760  eps 0.305  reward(100)   38.240  6116s
+it   2570  step   2982360  eps 0.304  reward(100)   39.830  6139s
+it   2580  step   2993960  eps 0.303  reward(100)   40.460  6164s
+it   2590  step   3005560  eps 0.301  reward(100)   37.840  6187s
+[checkpoint] step 3000920  Val M1 47.625  best 47.625 @ 3000920
+it   2600  step   3017160  eps 0.300  reward(100)   41.730  6213s
+it   2610  step   3028760  eps 0.298  reward(100)   42.410  6239s
+it   2620  step   3040360  eps 0.297  reward(100)   43.260  6262s
+it   2630  step   3051960  eps 0.296  reward(100)   39.160  6284s
+it   2640  step   3063560  eps 0.294  reward(100)   38.870  6307s
+it   2650  step   3075160  eps 0.293  reward(100)   42.260  6329s
+it   2660  step   3086760  eps 0.292  reward(100)   41.130  6354s
+it   2670  step   3098360  eps 0.290  reward(100)   44.210  6378s
+it   2680  step   3109960  eps 0.289  reward(100)   42.560  6402s
+[checkpoint] step 3100680  Val M1 50.970  best 50.970 @ 3100680
+it   2690  step   3121560  eps 0.288  reward(100)   42.400  6429s
+it   2700  step   3133160  eps 0.286  reward(100)   42.910  6454s
+it   2710  step   3144760  eps 0.285  reward(100)   39.730  6477s
+it   2720  step   3156360  eps 0.284  reward(100)   40.920  6499s
+it   2730  step   3167960  eps 0.282  reward(100)   43.180  6521s
+it   2740  step   3179560  eps 0.281  reward(100)   43.230  6545s
+it   2750  step   3191160  eps 0.280  reward(100)   45.750  6570s
+it   2760  step   3202760  eps 0.278  reward(100)   44.460  6593s
+it   2770  step   3214360  eps 0.277  reward(100)   43.490  6618s
+[checkpoint] step 3200440  Val M1 51.635  best 51.635 @ 3200440
+it   2780  step   3225960  eps 0.276  reward(100)   46.040  6645s
+it   2790  step   3237560  eps 0.274  reward(100)   44.180  6668s
+it   2800  step   3249160  eps 0.273  reward(100)   44.390  6691s
+it   2810  step   3260760  eps 0.272  reward(100)   46.080  6713s
+it   2820  step   3272360  eps 0.271  reward(100)   47.290  6736s
+it   2830  step   3283960  eps 0.269  reward(100)   55.860  6761s
+it   2840  step   3295560  eps 0.268  reward(100)   51.880  6784s
+it   2850  step   3307160  eps 0.267  reward(100)   49.620  6808s
+[checkpoint] step 3300200  Val M1 58.455  best 58.455 @ 3300200
+it   2860  step   3318760  eps 0.266  reward(100)   54.240  6835s
+it   2870  step   3330360  eps 0.265  reward(100)   53.770  6859s
+it   2880  step   3341960  eps 0.263  reward(100)   49.520  6882s
+it   2890  step   3353560  eps 0.262  reward(100)   53.250  6904s
+it   2900  step   3365160  eps 0.261  reward(100)   54.020  6926s
+it   2910  step   3376760  eps 0.260  reward(100)   50.420  6950s
+it   2920  step   3388360  eps 0.258  reward(100)   49.050  6975s
+it   2930  step   3399960  eps 0.257  reward(100)   55.680  6997s
+it   2940  step   3411560  eps 0.256  reward(100)   57.170  7022s
+[checkpoint] step 3401120  Val M1 60.670  best 60.670 @ 3401120
+it   2950  step   3423160  eps 0.255  reward(100)   59.190  7049s
+it   2960  step   3434760  eps 0.254  reward(100)   56.040  7073s
+it   2970  step   3446360  eps 0.253  reward(100)   58.320  7096s
+it   2980  step   3457960  eps 0.251  reward(100)   59.520  7118s
+it   2990  step   3469560  eps 0.250  reward(100)   58.130  7141s
+it   3000  step   3481160  eps 0.249  reward(100)   56.900  7166s
+it   3010  step   3492760  eps 0.248  reward(100)   59.320  7190s
+it   3020  step   3504360  eps 0.247  reward(100)   56.310  7213s
+it   3030  step   3515960  eps 0.246  reward(100)   63.600  7239s
+[checkpoint] step 3500880  Val M1 65.120  best 65.120 @ 3500880
+it   3040  step   3527560  eps 0.244  reward(100)   61.250  7265s
+it   3050  step   3539160  eps 0.243  reward(100)   59.150  7287s
+it   3060  step   3550760  eps 0.242  reward(100)   61.060  7309s
+it   3070  step   3562360  eps 0.241  reward(100)   63.470  7332s
+it   3080  step   3573960  eps 0.240  reward(100)   61.300  7355s
+it   3090  step   3585560  eps 0.239  reward(100)   67.920  7381s
+it   3100  step   3597160  eps 0.238  reward(100)   64.250  7404s
+it   3110  step   3608760  eps 0.237  reward(100)   59.760  7428s
+[checkpoint] step 3600640  Val M1 71.670  best 71.670 @ 3600640
+it   3120  step   3620360  eps 0.236  reward(100)   63.170  7455s
+it   3130  step   3631960  eps 0.234  reward(100)   62.230  7479s
+it   3140  step   3643560  eps 0.233  reward(100)   66.210  7501s
+it   3150  step   3655160  eps 0.232  reward(100)   66.300  7523s
+it   3160  step   3666760  eps 0.231  reward(100)   67.250  7545s
+it   3170  step   3678360  eps 0.230  reward(100)   70.400  7569s
+it   3180  step   3689960  eps 0.229  reward(100)   70.420  7592s
+it   3190  step   3701560  eps 0.228  reward(100)   65.880  7614s
+it   3200  step   3713160  eps 0.227  reward(100)   65.550  7638s
+[checkpoint] step 3700400  Val M1 78.465  best 78.465 @ 3700400
+it   3210  step   3724760  eps 0.226  reward(100)   65.840  7662s
+it   3220  step   3736360  eps 0.225  reward(100)   67.430  7683s
+it   3230  step   3747960  eps 0.224  reward(100)   65.800  7704s
+it   3240  step   3759560  eps 0.223  reward(100)   67.670  7725s
+it   3250  step   3771160  eps 0.222  reward(100)   69.350  7747s
+it   3260  step   3782760  eps 0.221  reward(100)   64.590  7771s
+it   3270  step   3794360  eps 0.220  reward(100)   66.880  7792s
+it   3280  step   3805960  eps 0.219  reward(100)   73.940  7814s
+[checkpoint] step 3800160  Val M1 79.765  best 79.765 @ 3800160
+it   3290  step   3817560  eps 0.218  reward(100)   64.590  7839s
+it   3300  step   3829160  eps 0.217  reward(100)   64.900  7861s
+it   3310  step   3840760  eps 0.216  reward(100)   70.530  7881s
+it   3320  step   3852360  eps 0.215  reward(100)   75.690  7902s
+it   3330  step   3863960  eps 0.214  reward(100)   71.660  7922s
+it   3340  step   3875560  eps 0.213  reward(100)   66.510  7944s
+it   3350  step   3887160  eps 0.212  reward(100)   66.850  7966s
+it   3360  step   3898760  eps 0.211  reward(100)   70.500  7986s
+it   3370  step   3910360  eps 0.210  reward(100)   75.030  8010s
+[checkpoint] step 3901080  Val M1 80.475  best 80.475 @ 3901080
+it   3380  step   3921960  eps 0.209  reward(100)   68.630  8034s
+it   3390  step   3933560  eps 0.208  reward(100)   72.930  8055s
+it   3400  step   3945160  eps 0.207  reward(100)   70.060  8076s
+it   3410  step   3956760  eps 0.206  reward(100)   66.100  8096s
+it   3420  step   3968360  eps 0.205  reward(100)   66.560  8117s
+it   3430  step   3979960  eps 0.204  reward(100)   73.050  8140s
+it   3440  step   3991560  eps 0.203  reward(100)   68.350  8161s
+it   3450  step   4003160  eps 0.202  reward(100)   68.150  8182s
+it   3460  step   4014760  eps 0.201  reward(100)   72.670  8207s
+[checkpoint] step 4000840  Val M1 81.720  best 81.720 @ 4000840
+it   3470  step   4026360  eps 0.200  reward(100)   73.560  8230s
+it   3480  step   4037960  eps 0.199  reward(100)   75.980  8250s
+it   3490  step   4049560  eps 0.198  reward(100)   73.160  8270s
+it   3500  step   4061160  eps 0.198  reward(100)   73.390  8290s
+it   3510  step   4072760  eps 0.197  reward(100)   67.910  8313s
+it   3520  step   4084360  eps 0.196  reward(100)   66.730  8335s
+it   3530  step   4095960  eps 0.195  reward(100)   69.720  8356s
+it   3540  step   4107560  eps 0.194  reward(100)   65.370  8379s
+[checkpoint] step 4100600  Val M1 79.305  best 81.720 @ 4000840
+it   3550  step   4119160  eps 0.193  reward(100)   71.670  8403s
+it   3560  step   4130760  eps 0.192  reward(100)   77.270  8425s
+it   3570  step   4142360  eps 0.191  reward(100)   77.100  8445s
+it   3580  step   4153960  eps 0.190  reward(100)   70.030  8465s
+it   3590  step   4165560  eps 0.189  reward(100)   78.010  8486s
+it   3600  step   4177160  eps 0.189  reward(100)   75.200  8509s
+it   3610  step   4188760  eps 0.188  reward(100)   76.990  8530s
+it   3620  step   4200360  eps 0.187  reward(100)   79.890  8551s
+it   3630  step   4211960  eps 0.186  reward(100)   77.750  8575s
+[checkpoint] step 4200360  Val M1 86.990  best 86.990 @ 4200360
+it   3640  step   4223560  eps 0.185  reward(100)   77.580  8599s
+it   3650  step   4235160  eps 0.184  reward(100)   76.250  8619s
+it   3660  step   4246760  eps 0.183  reward(100)   76.170  8639s
+it   3670  step   4258360  eps 0.183  reward(100)   76.000  8659s
+it   3680  step   4269960  eps 0.182  reward(100)   77.160  8681s
+it   3690  step   4281560  eps 0.181  reward(100)   74.870  8703s
+it   3700  step   4293160  eps 0.180  reward(100)   74.930  8724s
+it   3710  step   4304760  eps 0.179  reward(100)   70.300  8747s
+it   3720  step   4316360  eps 0.178  reward(100)   75.650  8771s
+[checkpoint] step 4300120  Val M1 87.610  best 87.610 @ 4300120
+it   3730  step   4327960  eps 0.178  reward(100)   76.730  8793s
+it   3740  step   4339560  eps 0.177  reward(100)   81.980  8813s
+it   3750  step   4351160  eps 0.176  reward(100)   79.730  8833s
+it   3760  step   4362760  eps 0.175  reward(100)   84.280  8853s
+it   3770  step   4374360  eps 0.174  reward(100)   84.540  8877s
+it   3780  step   4385960  eps 0.174  reward(100)   85.330  8898s
+it   3790  step   4397560  eps 0.173  reward(100)   83.230  8919s
+it   3800  step   4409160  eps 0.172  reward(100)   87.470  8943s
+[checkpoint] step 4401040  Val M1 95.305  best 95.305 @ 4401040
+it   3810  step   4420760  eps 0.171  reward(100)   92.560  8967s
+it   3820  step   4432360  eps 0.170  reward(100)   86.740  8988s
+it   3830  step   4443960  eps 0.170  reward(100)   82.470  9008s
+it   3840  step   4455560  eps 0.169  reward(100)   82.560  9028s
+it   3850  step   4467160  eps 0.168  reward(100)   88.660  9050s
+it   3860  step   4478760  eps 0.167  reward(100)   86.500  9073s
+it   3870  step   4490360  eps 0.166  reward(100)   81.560  9093s
+it   3880  step   4501960  eps 0.166  reward(100)   84.160  9115s
+it   3890  step   4513560  eps 0.165  reward(100)   88.180  9140s
+[checkpoint] step 4500800  Val M1 90.455  best 95.305 @ 4401040
+it   3900  step   4525160  eps 0.164  reward(100)   83.080  9162s
+it   3910  step   4536760  eps 0.163  reward(100)   82.490  9182s
+it   3920  step   4548360  eps 0.163  reward(100)   89.230  9202s
+it   3930  step   4559960  eps 0.162  reward(100)   85.620  9223s
+it   3940  step   4571560  eps 0.161  reward(100)   82.800  9246s
+it   3950  step   4583160  eps 0.160  reward(100)   85.100  9267s
+it   3960  step   4594760  eps 0.160  reward(100)   85.240  9288s
+it   3970  step   4606360  eps 0.159  reward(100)   84.250  9311s
+[checkpoint] step 4600560  Val M1 97.675  best 97.675 @ 4600560
+it   3980  step   4617960  eps 0.158  reward(100)   86.630  9335s
+it   3990  step   4629560  eps 0.157  reward(100)   90.230  9356s
+it   4000  step   4641160  eps 0.157  reward(100)   90.300  9376s
+it   4010  step   4652760  eps 0.156  reward(100)   92.090  9396s
+it   4020  step   4664360  eps 0.155  reward(100)   86.000  9418s
+it   4030  step   4675960  eps 0.155  reward(100)   86.020  9440s
+it   4040  step   4687560  eps 0.154  reward(100)   87.690  9461s
+it   4050  step   4699160  eps 0.153  reward(100)   88.540  9482s
+it   4060  step   4710760  eps 0.152  reward(100)   85.070  9506s
+[checkpoint] step 4700320  Val M1 94.730  best 97.675 @ 4600560
+it   4070  step   4722360  eps 0.152  reward(100)   87.170  9529s
+it   4080  step   4733960  eps 0.151  reward(100)   86.910  9549s
+it   4090  step   4745560  eps 0.150  reward(100)   88.300  9570s
+it   4100  step   4757160  eps 0.150  reward(100)   85.780  9590s
+it   4110  step   4768760  eps 0.149  reward(100)   92.590  9613s
+it   4120  step   4780360  eps 0.148  reward(100)   85.570  9635s
+it   4130  step   4791960  eps 0.148  reward(100)   90.020  9655s
+it   4140  step   4803560  eps 0.147  reward(100)   86.660  9678s
+it   4150  step   4815160  eps 0.146  reward(100)   89.040  9703s
+[checkpoint] step 4800080  Val M1 92.360  best 97.675 @ 4600560
+it   4160  step   4826760  eps 0.145  reward(100)   88.220  9725s
+it   4170  step   4838360  eps 0.145  reward(100)   86.780  9745s
+it   4180  step   4849960  eps 0.144  reward(100)   84.540  9765s
+it   4190  step   4861560  eps 0.143  reward(100)   88.300  9786s
+it   4200  step   4873160  eps 0.143  reward(100)   91.180  9809s
+it   4210  step   4884760  eps 0.142  reward(100)   92.150  9829s
+it   4220  step   4896360  eps 0.142  reward(100)   90.360  9850s
+it   4230  step   4907960  eps 0.141  reward(100)   90.500  9874s
+[checkpoint] step 4901000  Val M1 98.340  best 98.340 @ 4901000
+it   4240  step   4919560  eps 0.140  reward(100)   91.420  9898s
+it   4250  step   4931160  eps 0.140  reward(100)   91.940  9918s
+it   4260  step   4942760  eps 0.139  reward(100)   93.650  9939s
+it   4270  step   4954360  eps 0.138  reward(100)   85.830  9959s
+it   4280  step   4965960  eps 0.138  reward(100)   90.300  9981s
+it   4290  step   4977560  eps 0.137  reward(100)   92.740  10003s
+it   4300  step   4989160  eps 0.136  reward(100)   91.440  10023s
+it   4310  step   5000760  eps 0.136  reward(100)   90.170  10045s
+it   4320  step   5012360  eps 0.135  reward(100)   96.390  10070s
+[checkpoint] step 5000760  Val M1 99.505  best 99.505 @ 5000760
+it   4330  step   5023960  eps 0.134  reward(100)   90.140  10092s
+it   4340  step   5035560  eps 0.134  reward(100)   91.260  10112s
+it   4350  step   5047160  eps 0.133  reward(100)   93.760  10132s
+it   4360  step   5058760  eps 0.133  reward(100)   92.810  10153s
+it   4370  step   5070360  eps 0.132  reward(100)   91.390  10177s
+it   4380  step   5081960  eps 0.131  reward(100)   90.620  10197s
+it   4390  step   5093560  eps 0.131  reward(100)   97.580  10218s
+it   4400  step   5105160  eps 0.130  reward(100)   92.490  10241s
+[checkpoint] step 5100520  Val M1 98.305  best 99.505 @ 5000760
+it   4410  step   5116760  eps 0.130  reward(100)   94.460  10266s
+it   4420  step   5128360  eps 0.129  reward(100)   90.140  10286s
+it   4430  step   5139960  eps 0.128  reward(100)   90.530  10306s
+it   4440  step   5151560  eps 0.128  reward(100)   94.030  10326s
+it   4450  step   5163160  eps 0.127  reward(100)   96.720  10348s
+it   4460  step   5174760  eps 0.127  reward(100)   95.790  10370s
+it   4470  step   5186360  eps 0.126  reward(100)   93.860  10391s
+it   4480  step   5197960  eps 0.125  reward(100)   87.910  10413s
+it   4490  step   5209560  eps 0.125  reward(100)  100.420  10437s
+[checkpoint] step 5200280  Val M1 104.765  best 104.765 @ 5200280
+it   4500  step   5221160  eps 0.124  reward(100)   98.250  10460s
+it   4510  step   5232760  eps 0.124  reward(100)   98.660  10480s
+it   4520  step   5244360  eps 0.123  reward(100)   94.030  10500s
+it   4530  step   5255960  eps 0.123  reward(100)   96.480  10521s
+it   4540  step   5267560  eps 0.122  reward(100)   97.020  10544s
+it   4550  step   5279160  eps 0.121  reward(100)   93.750  10565s
+it   4560  step   5290760  eps 0.121  reward(100)   96.610  10585s
+it   4570  step   5302360  eps 0.120  reward(100)   95.350  10608s
+it   4580  step   5313960  eps 0.120  reward(100)   99.610  10633s
+[checkpoint] step 5300040  Val M1 101.290  best 104.765 @ 5200280
+it   4590  step   5325560  eps 0.119  reward(100)  101.650  10654s
+it   4600  step   5337160  eps 0.119  reward(100)   98.300  10674s
+it   4610  step   5348760  eps 0.118  reward(100)   98.170  10694s
+it   4620  step   5360360  eps 0.118  reward(100)  101.040  10716s
+it   4630  step   5371960  eps 0.117  reward(100)   86.540  10739s
+it   4640  step   5383560  eps 0.116  reward(100)   89.930  10759s
+it   4650  step   5395160  eps 0.116  reward(100)   93.160  10781s
+it   4660  step   5406760  eps 0.115  reward(100)   90.820  10805s
+[checkpoint] step 5400960  Val M1 101.730  best 104.765 @ 5200280
+it   4670  step   5418360  eps 0.115  reward(100)   95.680  10828s
+it   4680  step   5429960  eps 0.114  reward(100)   93.440  10848s
+it   4690  step   5441560  eps 0.114  reward(100)   94.850  10868s
+it   4700  step   5453160  eps 0.113  reward(100)   98.560  10889s
+it   4710  step   5464760  eps 0.113  reward(100)   96.610  10911s
+it   4720  step   5476360  eps 0.112  reward(100)   94.690  10932s
+it   4730  step   5487960  eps 0.112  reward(100)   96.650  10953s
+it   4740  step   5499560  eps 0.111  reward(100)   94.970  10975s
+it   4750  step   5511160  eps 0.111  reward(100)   95.880  11000s
+[checkpoint] step 5500720  Val M1 98.645  best 104.765 @ 5200280
+it   4760  step   5522760  eps 0.110  reward(100)   93.780  11022s
+it   4770  step   5534360  eps 0.110  reward(100)   98.570  11042s
+it   4780  step   5545960  eps 0.109  reward(100)   99.350  11062s
+it   4790  step   5557560  eps 0.109  reward(100)  103.600  11083s
+it   4800  step   5569160  eps 0.108  reward(100)   98.770  11106s
+it   4810  step   5580760  eps 0.108  reward(100)   94.400  11126s
+it   4820  step   5592360  eps 0.107  reward(100)  101.920  11147s
+it   4830  step   5603960  eps 0.107  reward(100)  102.940  11171s
+it   4840  step   5615560  eps 0.106  reward(100)  101.070  11195s
+[checkpoint] step 5600480  Val M1 104.105  best 104.765 @ 5200280
+it   4850  step   5627160  eps 0.106  reward(100)  101.110  11216s
+it   4860  step   5638760  eps 0.105  reward(100)  103.640  11236s
+it   4870  step   5650360  eps 0.105  reward(100)  100.180  11257s
+it   4880  step   5661960  eps 0.104  reward(100)   98.320  11280s
+it   4890  step   5673560  eps 0.104  reward(100)  106.320  11301s
+it   4900  step   5685160  eps 0.103  reward(100)  108.750  11322s
+it   4910  step   5696760  eps 0.103  reward(100)  101.340  11343s
+it   4920  step   5708360  eps 0.102  reward(100)  101.440  11368s
+[checkpoint] step 5700240  Val M1 108.735  best 108.735 @ 5700240
+it   4930  step   5719960  eps 0.102  reward(100)   98.390  11390s
+it   4940  step   5731560  eps 0.101  reward(100)   95.260  11410s
+it   4950  step   5743160  eps 0.101  reward(100)  104.290  11430s
+it   4960  step   5754760  eps 0.100  reward(100)  104.600  11452s
+it   4970  step   5766360  eps 0.100  reward(100)  105.950  11474s
+it   4980  step   5777960  eps 0.099  reward(100)  110.270  11494s
+it   4990  step   5789560  eps 0.099  reward(100)  101.800  11516s
+it   5000  step   5801160  eps 0.099  reward(100)  107.610  11538s
+it   5010  step   5812760  eps 0.098  reward(100)  103.100  11562s
+[checkpoint] step 5800000  Val M1 112.630  best 112.630 @ 5800000
+it   5020  step   5824360  eps 0.098  reward(100)  100.690  11583s
+it   5030  step   5835960  eps 0.097  reward(100)  111.050  11603s
+it   5040  step   5847560  eps 0.097  reward(100)  106.930  11624s
+it   5050  step   5859160  eps 0.096  reward(100)  102.390  11647s
+it   5060  step   5870760  eps 0.096  reward(100)  106.380  11668s
+it   5070  step   5882360  eps 0.095  reward(100)  104.970  11689s
+it   5080  step   5893960  eps 0.095  reward(100)  109.000  11710s
+it   5090  step   5905560  eps 0.095  reward(100)  108.090  11734s
+it   5100  step   5917160  eps 0.094  reward(100)  110.550  11757s
+[checkpoint] step 5900920  Val M1 114.950  best 114.950 @ 5900920
+it   5110  step   5928760  eps 0.094  reward(100)  109.730  11777s
+it   5120  step   5940360  eps 0.093  reward(100)  108.040  11797s
+it   5130  step   5951960  eps 0.093  reward(100)  104.340  11818s
+it   5140  step   5963560  eps 0.092  reward(100)  100.480  11841s
+it   5150  step   5975160  eps 0.092  reward(100)  105.090  11861s
+it   5160  step   5986760  eps 0.092  reward(100)  104.150  11882s
+it   5170  step   5998360  eps 0.091  reward(100)  101.460  11904s
+it   5180  step   6009960  eps 0.091  reward(100)  105.750  11929s
+[checkpoint] step 6000680  Val M1 109.730  best 114.950 @ 5900920
+it   5190  step   6021560  eps 0.090  reward(100)   96.890  11950s
+it   5200  step   6033160  eps 0.090  reward(100)  103.480  11970s
+it   5210  step   6044760  eps 0.089  reward(100)  106.610  11991s
+it   5220  step   6056360  eps 0.089  reward(100)  106.970  12013s
+it   5230  step   6067960  eps 0.089  reward(100)  107.090  12035s
+it   5240  step   6079560  eps 0.088  reward(100)  102.500  12055s
+it   5250  step   6091160  eps 0.088  reward(100)   99.020  12077s
+it   5260  step   6102760  eps 0.087  reward(100)  104.250  12100s
+it   5270  step   6114360  eps 0.087  reward(100)  102.910  12123s
+[checkpoint] step 6100440  Val M1 105.800  best 114.950 @ 5900920
+it   5280  step   6125960  eps 0.087  reward(100)  107.560  12144s
+it   5290  step   6137560  eps 0.086  reward(100)  105.210  12164s
+it   5300  step   6149160  eps 0.086  reward(100)  106.320  12185s
+it   5310  step   6160760  eps 0.085  reward(100)  110.950  12208s
+it   5320  step   6172360  eps 0.085  reward(100)  107.460  12229s
+it   5330  step   6183960  eps 0.085  reward(100)  106.770  12250s
+it   5340  step   6195560  eps 0.084  reward(100)  107.710  12272s
+it   5350  step   6207160  eps 0.084  reward(100)  104.170  12296s
+[checkpoint] step 6200200  Val M1 114.020  best 114.950 @ 5900920
+it   5360  step   6218760  eps 0.083  reward(100)  103.070  12318s
+it   5370  step   6230360  eps 0.083  reward(100)  113.220  12338s
+it   5380  step   6241960  eps 0.083  reward(100)  109.210  12358s
+it   5390  step   6253560  eps 0.082  reward(100)  106.770  12380s
+it   5400  step   6265160  eps 0.082  reward(100)  101.570  12403s
+it   5410  step   6276760  eps 0.082  reward(100)  106.710  12423s
+it   5420  step   6288360  eps 0.081  reward(100)  103.900  12444s
+it   5430  step   6299960  eps 0.081  reward(100)  106.290  12467s
+it   5440  step   6311560  eps 0.080  reward(100)  109.190  12491s
+[checkpoint] step 6301120  Val M1 118.565  best 118.565 @ 6301120
+it   5450  step   6323160  eps 0.080  reward(100)  111.400  12512s
+it   5460  step   6334760  eps 0.080  reward(100)  105.890  12533s
+it   5470  step   6346360  eps 0.079  reward(100)  109.930  12553s
+it   5480  step   6357960  eps 0.079  reward(100)  105.170  12576s
+it   5490  step   6369560  eps 0.079  reward(100)  112.020  12597s
+it   5500  step   6381160  eps 0.078  reward(100)  104.900  12618s
+it   5510  step   6392760  eps 0.078  reward(100)  108.900  12640s
+it   5520  step   6404360  eps 0.077  reward(100)  109.600  12663s
+it   5530  step   6415960  eps 0.077  reward(100)  109.720  12686s
+[checkpoint] step 6400880  Val M1 110.410  best 118.565 @ 6301120
+it   5540  step   6427560  eps 0.077  reward(100)  112.910  12707s
+it   5550  step   6439160  eps 0.076  reward(100)  111.970  12727s
+it   5560  step   6450760  eps 0.076  reward(100)  111.050  12749s
+it   5570  step   6462360  eps 0.076  reward(100)  114.070  12772s
+it   5580  step   6473960  eps 0.075  reward(100)  112.530  12792s
+it   5590  step   6485560  eps 0.075  reward(100)  110.680  12813s
+it   5600  step   6497160  eps 0.075  reward(100)  100.090  12835s
+it   5610  step   6508760  eps 0.074  reward(100)  101.070  12859s
+[checkpoint] step 6500640  Val M1 113.490  best 118.565 @ 6301120
+it   5620  step   6520360  eps 0.074  reward(100)  101.790  12881s
+it   5630  step   6531960  eps 0.074  reward(100)  104.950  12901s
+it   5640  step   6543560  eps 0.073  reward(100)  107.620  12922s
+it   5650  step   6555160  eps 0.073  reward(100)  105.100  12945s
+it   5660  step   6566760  eps 0.073  reward(100)  104.880  12966s
+it   5670  step   6578360  eps 0.072  reward(100)  105.940  12987s
+it   5680  step   6589960  eps 0.072  reward(100)  117.180  13009s
+it   5690  step   6601560  eps 0.072  reward(100)  118.820  13032s
+it   5700  step   6613160  eps 0.071  reward(100)  110.570  13055s
+[checkpoint] step 6600400  Val M1 109.745  best 118.565 @ 6301120
+it   5710  step   6624760  eps 0.071  reward(100)  114.810  13076s
+it   5720  step   6636360  eps 0.071  reward(100)  103.850  13096s
+it   5730  step   6647960  eps 0.070  reward(100)  109.240  13118s
+it   5740  step   6659560  eps 0.070  reward(100)  105.370  13140s
+it   5750  step   6671160  eps 0.070  reward(100)  110.390  13160s
+it   5760  step   6682760  eps 0.069  reward(100)  112.390  13182s
+it   5770  step   6694360  eps 0.069  reward(100)  111.350  13204s
+it   5780  step   6705960  eps 0.069  reward(100)  109.380  13228s
+[checkpoint] step 6700160  Val M1 116.820  best 118.565 @ 6301120
+it   5790  step   6717560  eps 0.068  reward(100)  114.840  13250s
+it   5800  step   6729160  eps 0.068  reward(100)  112.310  13270s
+it   5810  step   6740760  eps 0.068  reward(100)  109.570  13290s
+it   5820  step   6752360  eps 0.067  reward(100)  115.630  13313s
+it   5830  step   6763960  eps 0.067  reward(100)  119.580  13334s
+it   5840  step   6775560  eps 0.067  reward(100)  115.190  13354s
+it   5850  step   6787160  eps 0.066  reward(100)  110.040  13376s
+it   5860  step   6798760  eps 0.066  reward(100)  106.770  13398s
+it   5870  step   6810360  eps 0.066  reward(100)  110.590  13422s
+[checkpoint] step 6801080  Val M1 120.995  best 120.995 @ 6801080
+it   5880  step   6821960  eps 0.066  reward(100)  118.290  13443s
+it   5890  step   6833560  eps 0.065  reward(100)  115.530  13463s
+it   5900  step   6845160  eps 0.065  reward(100)  116.610  13484s
+it   5910  step   6856760  eps 0.065  reward(100)  112.250  13507s
+it   5920  step   6868360  eps 0.064  reward(100)  114.740  13528s
+it   5930  step   6879960  eps 0.064  reward(100)  116.340  13549s
+it   5940  step   6891560  eps 0.064  reward(100)  111.060  13571s
+it   5950  step   6903160  eps 0.063  reward(100)  119.950  13594s
+it   5960  step   6914760  eps 0.063  reward(100)  114.910  13617s
+[checkpoint] step 6900840  Val M1 118.030  best 120.995 @ 6801080
+it   5970  step   6926360  eps 0.063  reward(100)  111.210  13638s
+it   5980  step   6937960  eps 0.063  reward(100)  115.500  13658s
+it   5990  step   6949560  eps 0.062  reward(100)  115.380  13681s
+it   6000  step   6961160  eps 0.062  reward(100)  117.430  13703s
+it   6010  step   6972760  eps 0.062  reward(100)  110.290  13723s
+it   6020  step   6984360  eps 0.061  reward(100)  116.110  13744s
+it   6030  step   6995960  eps 0.061  reward(100)  112.170  13766s
+it   6040  step   7007560  eps 0.061  reward(100)  115.830  13790s
+[checkpoint] step 7000600  Val M1 121.370  best 121.370 @ 7000600
+it   6050  step   7019160  eps 0.061  reward(100)  117.120  13811s
+it   6060  step   7030760  eps 0.060  reward(100)  108.500  13832s
+it   6070  step   7042360  eps 0.060  reward(100)  114.780  13853s
+it   6080  step   7053960  eps 0.060  reward(100)  118.420  13876s
+it   6090  step   7065560  eps 0.059  reward(100)  119.420  13896s
+it   6100  step   7077160  eps 0.059  reward(100)  114.910  13917s
+it   6110  step   7088760  eps 0.059  reward(100)  111.320  13939s
+it   6120  step   7100360  eps 0.059  reward(100)  105.340  13962s
+it   6130  step   7111960  eps 0.058  reward(100)  122.460  13985s
+[checkpoint] step 7100360  Val M1 123.200  best 123.200 @ 7100360
+it   6140  step   7123560  eps 0.058  reward(100)  118.130  14005s
+it   6150  step   7135160  eps 0.058  reward(100)  118.220  14026s
+it   6160  step   7146760  eps 0.058  reward(100)  119.950  14048s
+it   6170  step   7158360  eps 0.057  reward(100)  124.250  14070s
+it   6180  step   7169960  eps 0.057  reward(100)  123.840  14090s
+it   6190  step   7181560  eps 0.057  reward(100)  120.120  14112s
+it   6200  step   7193160  eps 0.057  reward(100)  121.010  14134s
+it   6210  step   7204760  eps 0.056  reward(100)  117.060  14157s
+[checkpoint] step 7200120  Val M1 126.315  best 126.315 @ 7200120
+it   6220  step   7216360  eps 0.056  reward(100)  114.140  14179s
+it   6230  step   7227960  eps 0.056  reward(100)  123.690  14199s
+it   6240  step   7239560  eps 0.055  reward(100)  115.620  14219s
+it   6250  step   7251160  eps 0.055  reward(100)  108.610  14242s
+it   6260  step   7262760  eps 0.055  reward(100)  119.590  14263s
+it   6270  step   7274360  eps 0.055  reward(100)  108.470  14284s
+it   6280  step   7285960  eps 0.054  reward(100)  107.270  14305s
+it   6290  step   7297560  eps 0.054  reward(100)  118.130  14328s
+it   6300  step   7309160  eps 0.054  reward(100)  116.260  14351s
+[checkpoint] step 7301040  Val M1 121.830  best 126.315 @ 7200120
+it   6310  step   7320760  eps 0.054  reward(100)  119.660  14373s
+it   6320  step   7332360  eps 0.053  reward(100)  117.980  14393s
+it   6330  step   7343960  eps 0.053  reward(100)  124.560  14415s
+it   6340  step   7355560  eps 0.053  reward(100)  116.290  14437s
+it   6350  step   7367160  eps 0.053  reward(100)  121.680  14458s
+it   6360  step   7378760  eps 0.052  reward(100)  123.510  14479s
+it   6370  step   7390360  eps 0.052  reward(100)  112.340  14501s
+it   6380  step   7401960  eps 0.052  reward(100)  122.020  14524s
+it   6390  step   7413560  eps 0.052  reward(100)  125.520  14546s
+[checkpoint] step 7400800  Val M1 122.940  best 126.315 @ 7200120
+it   6400  step   7425160  eps 0.052  reward(100)  119.440  14567s
+it   6410  step   7436760  eps 0.051  reward(100)  115.500  14587s
+it   6420  step   7448360  eps 0.051  reward(100)  123.090  14607s
+it   6430  step   7459960  eps 0.051  reward(100)  116.590  14626s
+it   6440  step   7471560  eps 0.051  reward(100)  115.880  14643s
+it   6450  step   7483160  eps 0.050  reward(100)  120.230  14661s
+it   6460  step   7494760  eps 0.050  reward(100)  111.950  14677s
+[checkpoint] step 7499400  Val M1 122.980  best 126.315 @ 7200120
+TRAINING_COMPLETE aqmix_full 1005 7499400 /root/marl-copa/results/tr_AQF1/aqmix_full/seed1005
+[final-eval] tr_AQF1/aqmix_full/seed1005  set S5  ckpt best (step 7200120)  mode A  N 1000  reward 136.457 +/- 34.438  (median 137.341, min 11.087, max 229.245, 95% CI [134.337, 138.601])  2026-11-22T13:14:14+09:00  -> /root/marl-copa/results/tr_AQF1/aqmix_full/seed1005/evals/S5_best_20261122-131231

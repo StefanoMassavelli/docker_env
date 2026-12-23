@@ -1,0 +1,80 @@
+{
+ "seed1001": {
+  "job_pair_same": 0.5904827586206897,
+  "all_same": 0.30689655172413793,
+  "distinct_jobs": 1.970344827586207,
+  "target_pair_same": 0.5675618374558303,
+  "own_row_max_p": 0.4271806650799894,
+  "target_home": 0.6534694728068348,
+  "target_resource": 0.3248593456970202,
+  "target_invader": 0.02167118149614503,
+  "reach12_home": 0.031663187195546276,
+  "reach12_resource": 0.44529616724738674,
+  "reach12_invader": 0.6931818181818182
+ },
+ "seed1003": {
+  "job_pair_same": 0.5943448275862069,
+  "all_same": 0.31310344827586206,
+  "distinct_jobs": 2.0406896551724136,
+  "target_pair_same": 0.5226716604244694,
+  "own_row_max_p": 0.3949930487547438,
+  "target_home": 0.6423930091866458,
+  "target_resource": 0.33878557024423034,
+  "target_invader": 0.018821420569123906,
+  "reach12_home": 0.04964272282813088,
+  "reach12_resource": 0.47643593519882177,
+  "reach12_invader": 0.8717948717948718
+ },
+ "seed1005": {
+  "job_pair_same": 0.5577241379310345,
+  "all_same": 0.27448275862068966,
+  "distinct_jobs": 2.055862068965517,
+  "target_pair_same": 0.5610782865583457,
+  "own_row_max_p": 0.37010614722651447,
+  "target_home": 0.652542372881356,
+  "target_resource": 0.3347457627118644,
+  "target_invader": 0.012711864406779662,
+  "reach12_home": 0.02858138724294179,
+  "reach12_resource": 0.45479641131815046,
+  "reach12_invader": 0.6938775510204082
+ },
+ "seed1007": {
+  "job_pair_same": 0.5557931034482758,
+  "all_same": 0.2772413793103448,
+  "distinct_jobs": 2.1144827586206896,
+  "target_pair_same": 0.5412319920516642,
+  "own_row_max_p": 0.29735510088785705,
+  "target_home": 0.6558181007579135,
+  "target_resource": 0.33013820775746766,
+  "target_invader": 0.014043691484618814,
+  "reach12_home": 0.04273813835566823,
+  "reach12_resource": 0.5746705710102489,
+  "reach12_invader": 0.7358490566037735
+ },
+ "seed1009": {
+  "job_pair_same": 0.5139310344827587,
+  "all_same": 0.19517241379310346,
+  "distinct_jobs": 2.2082758620689655,
+  "target_pair_same": 0.43949028513752203,
+  "own_row_max_p": 0.3929068334898687,
+  "target_home": 0.5875668449197861,
+  "target_resource": 0.39549910873440286,
+  "target_invader": 0.01693404634581105,
+  "reach12_home": 0.03900414937759336,
+  "reach12_resource": 0.49485783424077434,
+  "reach12_invader": 0.7536231884057971
+ },
+ "seed1011": {
+  "job_pair_same": 0.5538620689655172,
+  "all_same": 0.2731034482758621,
+  "distinct_jobs": 2.1013793103448277,
+  "target_pair_same": 0.525,
+  "own_row_max_p": 0.3787474159973237,
+  "target_home": 0.5793237971391417,
+  "target_resource": 0.39791937581274384,
+  "target_invader": 0.022756827048114433,
+  "reach12_home": 0.02807160292921074,
+  "reach12_resource": 0.5067369654364382,
+  "reach12_invader": 0.5841584158415841
+ }
+}

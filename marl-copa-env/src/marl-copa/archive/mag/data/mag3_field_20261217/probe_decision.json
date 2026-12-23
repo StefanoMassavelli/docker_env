@@ -1,0 +1,13 @@
+{
+ "decision": "STOP",
+ "field_corr_mean": 0.4365055143318797,
+ "S5_mean": NaN,
+ "bars": {
+  "field_corr": 0.8,
+  "S5": 134.1
+ },
+ "seeds": [
+  1001
+ ],
+ "tag": "probe_mag3"
+}

@@ -1,0 +1,5 @@
+Final evaluation of tr_COPA1/copa/seed1005: checkpoint best (step 7301040), set S5, 1000 episodes, mode A, device cuda
+Assumptions: eval_bootstrap_resamples = 10000, eval_bootstrap_seed = 0, eval_hist_bins = 30
+[final-eval] tr_COPA1/copa/seed1005  set S5  ckpt best (step 7301040)  mode A  N 1000  reward 186.670 +/- 34.760  (median 185.845, min 64.992, max 303.296, 95% CI [184.532, 188.823])  2026-11-22T13:17:46+09:00
+Rendering the policy GIF (S5 #0) ...
+Policy GIF: /root/marl-copa/results/tr_COPA1/dashboard/copa_seed1005/best_policy.gif  [S5 #0 (145 steps, return 194.49)]

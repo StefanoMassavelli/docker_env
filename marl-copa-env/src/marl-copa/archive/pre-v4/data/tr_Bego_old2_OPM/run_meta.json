@@ -1,0 +1,14 @@
+{
+  "status": "crashed",
+  "start_local": "2026-11-23T09:57:49+09:00",
+  "timezone": "Asia/Tokyo",
+  "start_utc": "2026-11-23T00:57:49Z",
+  "start_epoch": 1795395469.1242058,
+  "pid": 3541,
+  "host": "msmarl3",
+  "end_local": "2026-11-23T20:46:29+09:00",
+  "end_utc": "2026-11-23T11:46:29Z",
+  "end_epoch": 1795434389.5565755,
+  "elapsed_s": 38920.432369709015,
+  "error": "some runs failed (exit 1)"
+}

@@ -1,0 +1,7 @@
+/usr/local/lib/python3.10/dist-packages/torch/cuda/__init__.py:174: UserWarning: CUDA initialization: Unexpected error from cudaGetDeviceCount(). Did you run some cuda functions before calling NumCudaDevices() that might have already set an error? Error 805: MPS client failed to connect to the MPS control daemon or the MPS server (Triggered internally at /pytorch/c10/cuda/CUDAFunctions.cpp:109.)
+  return torch._C._cuda_getDeviceCount() > 0
+Final evaluation of tr_Bego_old/dycon/seed1003: checkpoint best (step 5600480), set S5, 1000 episodes, mode B, device cpu
+Assumptions: eval_bootstrap_resamples = 10000, eval_bootstrap_seed = 0, eval_hist_bins = 30
+[final-eval] tr_Bego_old/dycon/seed1003  set S5  ckpt best (step 5600480)  mode B  N 1000  reward 120.047 +/- 29.050  (median 119.827, min 34.815, max 211.382, 95% CI [118.272, 121.853])  2026-11-23T20:47:01+09:00
+Rendering the policy GIF (S5 #0) ...
+Policy GIF: /root/marl-copa/results/tr_Bego_old/dashboard/dycon_seed1003/best_policy.gif  [S5 #0 (145 steps, return 149.37)]
