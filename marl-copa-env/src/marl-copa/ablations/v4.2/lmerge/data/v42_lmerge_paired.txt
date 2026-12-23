@@ -1,0 +1,13 @@
+Paired comparison on S5, all seeds kept: tr_A_v42_lmerge vs tr_A_v42
+
+seed   tr_A_v42_l   tr_A_v42       diff
+1001        148.1      141.9       +6.2
+1003        135.9      154.5      -18.6
+1005        143.3      149.8       -6.6
+1007        145.5      146.6       -1.1
+1009        146.0      158.6      -12.6
+1011        148.2      153.1       -4.8
+
+mean tr_A_v42_lmerge 144.5, tr_A_v42 150.7; paired difference -6.2 (sd 8.7, t = -1.76, p = 0.139, n = 6)
+rule: WORSE only if the difference is negative and p < 0.05
+DECISION NOT_WORSE

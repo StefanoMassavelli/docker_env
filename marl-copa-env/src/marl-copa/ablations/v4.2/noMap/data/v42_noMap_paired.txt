@@ -1,0 +1,13 @@
+Paired comparison on S5, all seeds kept: tr_A_v42_noMap vs tr_A_v42
+
+seed   tr_A_v42_n   tr_A_v42       diff
+1001        150.7      141.9       +8.9
+1003        130.4      154.5      -24.1
+1005        134.7      149.8      -15.1
+1007        129.7      146.6      -16.9
+1009        131.0      158.6      -27.6
+1011        152.0      153.1       -1.1
+
+mean tr_A_v42_noMap 138.1, tr_A_v42 150.7; paired difference -12.6 (sd 14.0, t = -2.22, p = 0.077, n = 6)
+rule: WORSE only if the difference is negative and p < 0.05
+DECISION NOT_WORSE

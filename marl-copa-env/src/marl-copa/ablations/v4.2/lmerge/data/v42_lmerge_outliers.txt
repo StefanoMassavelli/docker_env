@@ -1,0 +1,8 @@
+=== tr_A_v42_lmerge: 6 seeds, median 145.76, removed 1003
+  seed 1001  reward  148.10  |r - median|   2.34  kept
+  seed 1003  reward  135.88  |r - median|   9.88  REMOVED
+  seed 1005  reward  143.28  |r - median|   2.48  kept
+  seed 1007  reward  145.51  |r - median|   0.25  kept
+  seed 1009  reward  146.01  |r - median|   0.25  kept
+  seed 1011  reward  148.23  |r - median|   2.47  kept
+written to /root/marl-copa/dycon4/config/excluded_seeds.yaml: {'tr_A_v42_lmerge': [1003]}
