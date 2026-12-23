@@ -2,7 +2,7 @@
 
 Usage::
 
-    bash scripts/dashboard.sh [--run TAG] [--logdir results/] [--port 8088] [--tb_port 6006] [--no_browser]
+    bash scripts/dashboard.sh [--run TAG] [--logdir DIR] [--port 8088] [--tb_port 6006] [--no_browser]
     bash scripts/dashboard.sh --run TAG/dycon/seed1001   # a single run: its whole launch is shown
     bash scripts/dashboard.sh --train-only       # every --train-only launch: stacked reward charts only
 
@@ -14,10 +14,11 @@ directly inside the container::
 
 * **Ports:** the defaults (``dashboard.port`` = 8088, 6006) or, if busy, the next free
   ones (:func:`free_port`); both URLs are printed and written to
-  ``results/.dashboards.json`` (read by the host script to open the browser).
-* **TensorBoard logdir:** ``--logdir`` if given; else ``results/<TAG>`` with
+  ``<results root>/.dashboards.json`` (read by the host script to open the browser; results root =
+  :func:`dycon.paths.results_root`, ``results/<YYYY-MM-DD>_dycon/data`` unless ``$DYCON_RESULTS_ROOT``).
+* **TensorBoard logdir:** ``--logdir`` if given; else ``<results root>/<TAG>`` with
   ``--run``; else the newest DyCon launch, followed like the dashboard does:
-  TensorBoard is restarted on the new ``results/<TAG>`` when a new launch starts.
+  TensorBoard is restarted on the new ``<results root>/<TAG>`` when a new launch starts.
 * **Browser:** opened with :mod:`webbrowser` when this machine has one (not
   inside the container: the host script opens it there).
 * **Ctrl+C / SIGTERM:** both children get SIGTERM, then SIGKILL after 10 s.
@@ -174,7 +175,7 @@ def main(argv=None):
                                      epilog=epilog())
     parser.add_argument('--run', help='show this launch: TAG (results/<TAG>) or TAG/<method>/seed<N> (its launch); '
                                       'default: follow the newest launch')
-    parser.add_argument('--logdir', type=Path, help='TensorBoard logdir (default: results/<TAG> of the shown launch)')
+    parser.add_argument('--logdir', type=Path, help='TensorBoard logdir (default: <results root>/<TAG> of the shown launch)')
     parser.add_argument('--port', type=int, default=cfg.dashboard.port, help='preferred dashboard port')
     parser.add_argument('--tb_port', type=int, default=6006, help='preferred TensorBoard port')
     parser.add_argument('--no_browser', action='store_true', help='only print the URLs')
@@ -187,7 +188,7 @@ def main(argv=None):
     extra = (['--fps', str(args.fps)] if args.fps else []) + (['--fixed_length'] if args.fixed_length else []) + \
         (['--no_gifs'] if args.no_gifs or args.train_only else [])
     from dycon.dashboard import launch_of
-    launcher = Launcher(paths.ROOT / 'results', launch_of(args.run) if args.run else None, args.logdir,
+    launcher = Launcher(paths.results_root('dycon'), launch_of(args.run) if args.run else None, args.logdir,
                         args.port, args.tb_port, dash_extra=extra, train_only=args.train_only)
 
     def on_signal(signum, frame):

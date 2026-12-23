@@ -1,8 +1,14 @@
-# DyCon v4.2 section, added to the configuration at load time by dycon42/install.py (no other package is edited).
+# DyCon v5 and v4.2 sections, added to the configuration at load time by dycon42/install.py (no other package is edited).
+# v5 section: the one of the archived dycon5 (user 2026-12-17, archive/v5/dycon5/config/defaults.yaml), kept because
+# v4.2 configs set v5.job_mode: latent (the build path of the v4.2 agent). Off by default.
+v5:
+  enabled: false           # false = not a v5 run; v4.2 configs set true (internal: v4.2 builds through v5's latent path)
+  job_mode: entity         # entity (EB) or latent (FL); v4.2 needs latent
 # Design: docs/DYCON42_FEASIBILITY.md. Off by default, so every other run loads unchanged.
 v42:
-  enabled: false           # true (dycon42/config/v42_latent.yaml) = build dycon42.agent.V42LatentAgent
-  jobs: latent             # latent (v42) or explicit (v42, user 2026-12-13: v4's five named jobs and decoding rule)
+  enabled: false           # true (dycon42/config/v42.yaml) = build dycon42.explicit.V42Agent
+  jobs: latent             # explicit (user 2026-12-13: v4's five named jobs and decoding rule); latent (v4.2-latent) is
+                           # archived with v5 (user 2026-12-17, archive/v5/) and refused
   fixed_rounds: false      # false (standard, user 2026-12-12) = dynamic rounds: an agent sends only when its claim row
                            # changed; the step's consensus ends when nobody sends (cap consensus.K).
                            # true = every agent sends in every one of the consensus.K rounds (fuse / respond / announce)
@@ -16,3 +22,9 @@ v42:
   exchange_claims: true    # false (arm noCons, user 2026-12-16): teammates' claims never enter the fusion; maps still merged
   map_merge: freshest      # freshest (v4's rule) or learned (arm lmerge, user 2026-12-16: dycon42/lmerge.py)
   lambda_map: 0.1          # L_map = merged map vs the simulator's truth (only with map_merge: learned)
+  predict_teammates: true  # false (arm noPred, user 2026-12-17): no round-0 predictions of teammates enter the table; teammates'
+                           # columns come only from their own claims (L_pred then has no pairs and is 0)
+  certainty: softmax       # softmax = a claim's p is the claimant's softmax probability; flat (arm flatCert, user 2026-12-17):
+                           # every claim has p = 1, so the fusion picks the freshest claim and the priority breaks ties
+  q_reads_ctx: true        # false (arm noCtxQ, user 2026-12-17, report §23.7 test 9): the Q-head (acting and pi*) reads zeros
+                           # instead of the consensus context ctx_i(job); the response Delta_self still reads ctx

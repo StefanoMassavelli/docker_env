@@ -2,7 +2,7 @@
 
 Usage (inside the container, from the project root)::
 
-    python3 -B -m dycon.evaluate --run T_run3                      # all seeds of results/T_run3, S5, best_val
+    python3 -B -m dycon.evaluate --run T_run3                      # all seeds of T_run3 (find_run), S5, best_val
     python3 -B -m dycon.evaluate --run T_run3 --set D3->5 --ckpt last
     python3 -B -m dycon.evaluate --run T_run3/dycon/seed1001        # one seed only
     python3 -B -m dycon.evaluate --run T_run1 T_run3                 # launches one after the other
@@ -57,7 +57,7 @@ import numpy as np
 
 from dycon import paths
 
-RESULTS = paths.ROOT / 'results'
+RESULTS = paths.results_root('dycon')
 TEST_SETS = ('S5', 'S3', 'S4', 'D3to5', 'D5to3', 'Dvar',
              'S5_inv2', 'S5_inv3')   # 2 / 3 simultaneous invaders (dycon/scenarios_multi_invader.py; 2026-12-02)
 SET_ALIASES = {'D3->5': 'D3to5', 'D5->3': 'D5to3', 'd3->5': 'D3to5', 'd5->3': 'D5to3'}
@@ -76,17 +76,27 @@ def set_name(name):
     return name
 
 
+def launch_root(spec, results):
+    """``results`` if it holds the tag of ``spec``, else the folder :func:`dycon.paths.find_run` finds it in."""
+    tag = spec.strip('/').split('/')[0]
+    if (Path(results) / tag).is_dir():
+        return Path(results)
+    found = paths.find_run(tag)
+    return found.parent if found else Path(results)
+
+
 def seed_runs(spec, results=RESULTS):
     """Run directories selected by ``spec``.
 
     Args:
         spec: ``TAG`` (every method / seed of ``results/TAG``) or ``TAG/method/seedN`` (one run).
-        results: Results folder.
+        results: Results folder (a tag not in it is looked up with :func:`dycon.paths.find_run`).
 
     Returns:
         List of ``(run_id, path)``, ``run_id = TAG/method/seedN``.
     """
     from dycon.dashboard import find_runs
+    results = launch_root(spec, results)
     path = Path(results) / spec
     if not path.is_dir():
         raise SystemExit('no run %r under %s (see --list-runs)' % (spec, results))
@@ -485,6 +495,7 @@ def evaluate_launch(spec, ckpt, set_, episodes, obs_mode=None, device=None, n_en
         ``(exit_code, summary dict or None)``.
     """
     from dycon.jobs import Job, run_jobs
+    results = launch_root(spec, results)
     runs = seed_runs(spec, results)
     when = stamp()
     folder = '%s_%s_%s' % (set_, ckpt if ckpt in ('best', 'last') else 'step' + str(ckpt), when)

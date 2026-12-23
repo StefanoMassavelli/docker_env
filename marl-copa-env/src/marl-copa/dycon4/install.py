@@ -6,9 +6,10 @@ the parent's ``-m`` module, i.e. a ``dycon4`` entry module, and the env workers 
 
 1. ``dycon.config.load``: the base data gains the ``v4:`` section of ``dycon4/config/defaults.yaml``
    (``enabled: false``), so a v4 run's ``effective_config.yaml`` validates, and a v2 run loads as v2.
-2. Results root ``results_v4/<TAG>`` (``dycon.config.results_dir``, its copies in ``dycon.run_seeds`` /
+2. Results root ``<results root>/<TAG>`` = :func:`dycon.paths.results_root` ``('v4')``: ``$DYCON_RESULTS_ROOT`` or
+   ``results/<YYYY-MM-DD>_v4/data`` (``dycon.config.results_dir``, its copies in ``dycon.run_seeds`` /
    ``dycon.train``, ``dycon.final_eval.RESULTS`` and the defaults bound to it). The vanilla tools reject
-   the unknown ``v4`` key, so they must never meet a v4 run under ``results/``.
+   the unknown ``v4`` key, so they must never meet a v4 run.
 3. ``dycon.learner.DyConAgent``: a factory building :class:`dycon4.agent.V4Agent` when ``cfg.v4.enabled``
    (and the replay windows then also carry the ``map`` state), the original agent otherwise.
 4. ``dycon.jobs.run_jobs`` (and its copy in ``dycon.run_seeds``): child commands
@@ -26,9 +27,9 @@ _STATE = dict(done=False)
 
 
 def v4_root():
-    """``src/marl-copa/results_v4``."""
-    from dycon.paths import ROOT
-    return ROOT / 'results_v4'
+    """Folder of new v4 runs: :func:`dycon.paths.results_root` ``('v4')``."""
+    from dycon.paths import results_root
+    return results_root('v4')
 
 
 def v4_defaults():
@@ -85,7 +86,7 @@ def install():
     new_root = v4_root()
 
     def results_dir(tag):
-        """``src/marl-copa/results_v4/<TAG>`` (DyCon v4 runs)."""
+        """``<v4 results root>/<TAG>`` (DyCon v4 runs)."""
         return new_root / C.check_tag(tag)
     C.results_dir = run_seeds.results_dir = train.results_dir = results_dir
     final_eval.RESULTS = new_root

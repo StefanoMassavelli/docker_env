@@ -1,0 +1,1282 @@
+# reorganize_20261217 DRY RUN - root /home/msmarl3/docker_env/marl-copa-env/src/marl-copa - 2026-12-18 01:26
+
+## --apply would refuse now
+  training lock held: results_v4/.train.lock
+  training / evaluation process alive: 2675186 /bin/bash -c source /home/msmarl3/.claude/shell-snapshots/snapshot-bash-1797422486351-kb3rwn.sh 2>/dev/null || true && \builtin shopt -u extgl
+  training / evaluation process alive: 2965813 bash scripts/chain_20261217.sh
+  training / evaluation process alive: 3522293 bash scripts/chain_arm.sh dycon42 tr_A_v42_lmerge dycon42/config/v42_lmerge.yaml results_v42 v42_lmerge tr_A_v42 +v4A_std tr_A_v42
+  training / evaluation process alive: 3522301 bash scripts/chain_arm.sh dycon42 tr_A_v42_lmerge dycon42/config/v42_lmerge.yaml results_v42 v42_lmerge tr_A_v42 +v4A_std tr_A_v42
+  training / evaluation process alive: 3522302 python3 -B -u -m dycon42.run_seeds --tag tr_A_v42_lmerge --seeds 1001 1003 1005 1007 1009 1011 --max_parallel 3 --config dycon42/config/v42_lm
+  training / evaluation process alive: 3522371 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1001 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522372 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1003 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522373 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1005 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522401 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1005 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522402 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1005 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522403 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1005 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522404 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1005 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522405 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1005 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522406 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1005 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522407 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1005 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522408 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1005 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522417 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1003 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522418 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1003 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522419 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1003 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522420 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1003 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522421 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1003 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522422 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1003 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522424 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1003 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522425 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1003 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522427 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1001 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522431 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1001 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522432 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1001 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522435 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1001 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522436 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1001 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522437 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1001 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522438 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1001 --tag tr_A_v42_lmerge --output /roo
+  training / evaluation process alive: 3522439 /usr/bin/python3 -B -u -m dycon42.train --config dycon42/config/v42_lmerge.yaml --method dycon --seed 1001 --tag tr_A_v42_lmerge --output /roo
+
+## Duplicates results/<tag> vs results_v4/<tag> (deleted unless "differs"; "differs" = archive/pre-v4)
+  +AQMIX_std       prefix    5775 files: 0 only here, 2 grown later in results_v4 (this copy is a prefix), 0 changed; 538 only in results_v4
+  +COPA_std        prefix    8485 files: 0 only here, 7 grown later in results_v4 (this copy is a prefix), 0 changed; 533 only in results_v4
+  tr_AQF2          prefix    2449 files: 20 only here (join results_v4 first), 5 grown later in results_v4 (this copy is a prefix), 0 changed; 188 only in results_v4
+  tr_AQMIX1        prefix    4879 files: 0 only here, 10 grown later in results_v4 (this copy is a prefix), 0 changed; 368 only in results_v4
+  tr_AQMIX_obs02   identical 1467 files: 0 only here, 0 grown later in results_v4 (this copy is a prefix), 0 changed; 0 only in results_v4
+  tr_COPA2         differs   3574 files: 0 only here, 4 grown later in results_v4 (this copy is a prefix), 1 changed; 188 only in results_v4; first: ['logs/copa-seed1001.log']
+  tr_COPA_obs02    identical 2154 files: 0 only here, 0 grown later in results_v4 (this copy is a prefix), 0 changed; 0 only in results_v4
+
+## Destination folders (59): items moved, size on disk, size git would add
+  ablations/A-QMIX/AQF2                             1 items     4.1 GB   115.9 MB
+  ablations/A-QMIX/AQF_comm                         1 items     4.8 GB    41.3 MB
+  ablations/A-QMIX/AQF_mem                          1 items     4.7 GB    36.4 MB
+  ablations/A-QMIX/AQMIX1                           1 items     8.1 GB   132.5 MB
+  ablations/A-QMIX/AQMIX_obs02                      1 items     2.4 GB    19.7 MB
+  ablations/A-QMIX/AQ_comm                          1 items     4.8 GB    41.4 MB
+  ablations/A-QMIX/AQ_gru                           1 items     4.7 GB    36.5 MB
+  ablations/A-QMIX/AQ_mem                           1 items     4.7 GB    36.5 MB
+  ablations/A-QMIX/_tables                          3 items     5.1 MB    12.2 KB
+  ablations/COPA/COPA2                              1 items     3.2 GB    48.3 MB
+  ablations/COPA/COPA_obs02                         1 items     1.9 GB    16.2 MB
+  ablations/v4.2/_reference                         7 items     7.0 GB    69.3 MB
+  ablations/v4.2/_tables                            5 items   198.4 KB     1.8 KB
+  ablations/v4.2/lmerge                             2 items     2.4 GB    28.0 MB
+  ablations/v4.2/noCons                             5 items     7.0 GB    64.9 MB
+  ablations/v4.2/obs02                              7 items     7.0 GB    67.8 MB
+  ablations/v4/K0                                   1 items     6.0 GB    37.9 MB
+  ablations/v4/_reference                          10 items     6.3 GB    68.6 MB
+  ablations/v4/_tables                             14 items    17.0 MB    25.8 KB
+  ablations/v4/auxQ                                 4 items    10.7 GB    69.3 MB
+  ablations/v4/c4                                   1 items     7.3 GB    45.9 MB
+  ablations/v4/cevent                               1 items     7.3 GB    46.0 MB
+  ablations/v4/eps0                                 1 items     6.1 GB    38.3 MB
+  ablations/v4/frz5                                 1 items     3.7 GB    25.2 MB
+  ablations/v4/gru37                                1 items     7.3 GB    45.9 MB
+  ablations/v4/gru5                                 1 items     3.7 GB    25.2 MB
+  ablations/v4/gru5_mapS                            1 items     3.7 GB    25.2 MB
+  ablations/v4/gru73                                1 items     7.3 GB    45.9 MB
+  ablations/v4/mapS                                 1 items     3.7 GB    25.2 MB
+  ablations/v4/modeB                                1 items     6.3 GB    58.2 MB
+  ablations/v4/modeB_c120r2                         1 items     3.7 GB    23.1 MB
+  ablations/v4/modeB_c120r325                       1 items     3.7 GB    23.1 MB
+  ablations/v4/modeB_c30                            1 items     3.7 GB    23.1 MB
+  ablations/v4/modeB_c60                            1 items     3.7 GB    23.1 MB
+  ablations/v4/modeB_c90                            1 items     3.7 GB    23.1 MB
+  ablations/v4/modeB_frz5                           1 items     3.7 GB    23.1 MB
+  ablations/v4/noCons_12seeds                       1 items    14.7 GB    91.3 MB
+  ablations/v4/noplanQ                              4 items     7.2 GB    45.6 MB
+  ablations/v4/obs02                                1 items     3.7 GB    27.6 MB
+  ablations/v4/obs05                                1 items     3.7 GB    25.4 MB
+  ablations/v4/obsinf                               1 items     3.7 GB    25.4 MB
+  archive/mag                                      63 items     4.9 MB     1.2 MB
+  archive/markers                                   5 items      136 B      136 B
+  archive/pre-v4                                   30 items     1.1 GB    80.7 MB
+  archive/v5                                       50 items    33.1 GB   261.3 MB
+  results/2026-12-01_important_runs                 3 items   787.4 KB   787.4 KB
+  results/2026-12-03_evals                         92 items     6.6 MB     6.1 MB
+  results/2026-12-04_figures                       29 items     1.5 MB     1.5 MB
+  results/2026-12-04_seeds12                        1 items    14.7 GB     1.2 GB
+  results/2026-12-06_seeds12                       20 items    43.2 GB   376.3 MB
+  results/2026-12-08_seeds12-modeB                  1 items    14.7 GB    97.7 MB
+  results/2026-12-10_plan_homogeneity               3 items    13.3 KB    13.3 KB
+  results/2026-12-10_plan_knockout                116 items   179.3 MB    13.4 MB
+  results/2026-12-10_strategy_matrix               13 items     3.3 MB     3.3 MB
+  results/2026-12-13_final_compare                 92 items     7.1 MB     7.1 MB
+  results/2026-12-14_ram                           13 items   107.5 KB     8.4 KB
+  results/2026-12-16_v42-seeds12                    5 items    14.0 GB   166.3 MB
+  results/2026-12-16_v42_report                    44 items    23.7 MB    23.7 MB
+  results/README.md                                 1 items      968 B      968 B
+
+## Moves (673, 322.3 GB)
+  MOVE       78 B  results/.eval_dashboard.json -> archive/markers/results/.eval_dashboard.json
+  MOVE     1.1 MB  results/ablation_study.log -> archive/pre-v4/data/ablation_study.log
+  MOVE     3.6 KB  results/aggregate_final_eval_S5_best.csv -> archive/pre-v4/data/aggregate_final_eval_S5_best.csv
+  MOVE     7.9 KB  results/aggregate_final_eval_S5_best.json -> archive/pre-v4/data/aggregate_final_eval_S5_best.json
+  MOVE     1.3 MB  results/chain_v2.log -> archive/pre-v4/data/chain_v2.log
+  MOVE     7.5 KB  results/exports/eval_20261123_205634/table.csv -> archive/pre-v4/data/exports/eval_20261123_205634/table.csv
+  MOVE    53.8 KB  results/exports/eval_20261123_205634/boxplot_defenses_succeeded.png -> archive/pre-v4/media/exports/eval_20261123_205634/boxplot_defenses_succeeded.png
+  MOVE    58.7 KB  results/exports/eval_20261123_205634/boxplot_deliveries.png -> archive/pre-v4/media/exports/eval_20261123_205634/boxplot_deliveries.png
+  MOVE    58.3 KB  results/exports/eval_20261123_205634/boxplot_resources_collected.png -> archive/pre-v4/media/exports/eval_20261123_205634/boxplot_resources_collected.png
+  MOVE    54.4 KB  results/exports/eval_20261123_205634/boxplot_defenses_failed.png -> archive/pre-v4/media/exports/eval_20261123_205634/boxplot_defenses_failed.png
+  MOVE     1.3 KB  results/exports/eval_20261123_205634/manifest.json -> archive/pre-v4/data/exports/eval_20261123_205634/manifest.json
+  MOVE   296.7 KB  results/exports/eval_20261123_205634/table.png -> archive/pre-v4/media/exports/eval_20261123_205634/table.png
+  MOVE    62.9 KB  results/exports/eval_20261123_205634/boxplot_reward.png -> archive/pre-v4/media/exports/eval_20261123_205634/boxplot_reward.png
+  MOVE    56.0 KB  results/exports/eval_20261123_205634/boxplot_defense_success_rate.png -> archive/pre-v4/media/exports/eval_20261123_205634/boxplot_defense_success_rate.png
+  MOVE    95.4 MB  results/tr_A2 -> archive/pre-v4/data/tr_A2
+  MOVE    24.5 MB  results/tr_AQF1 -> archive/pre-v4/data/tr_AQF1
+  MOVE    41.9 MB  results/tr_AQMIX2 -> archive/pre-v4/data/tr_AQMIX2
+  MOVE    75.0 MB  results/tr_A_abl_K0 -> archive/pre-v4/data/tr_A_abl_K0
+  MOVE   137.1 MB  results/tr_A_abl_noplan -> archive/pre-v4/data/tr_A_abl_noplan
+  MOVE    92.5 MB  results/tr_A_abl_noread -> archive/pre-v4/data/tr_A_abl_noread
+  MOVE    30.5 MB  results/tr_A_f5Mpsi -> archive/pre-v4/data/tr_A_f5Mpsi
+  MOVE    94.8 MB  results/tr_A_old1 -> archive/pre-v4/data/tr_A_old1
+  MOVE    40.2 MB  results/tr_A_old2_OPM -> archive/pre-v4/data/tr_A_old2_OPM
+  MOVE    76.8 MB  results/tr_A_old_f5M -> archive/pre-v4/data/tr_A_old_f5M
+  MOVE   100.5 MB  results/tr_Bego2 -> archive/pre-v4/data/tr_Bego2
+  MOVE   100.8 MB  results/tr_Bego3 -> archive/pre-v4/data/tr_Bego3
+  MOVE    30.7 MB  results/tr_Bego_f5Mpsi -> archive/pre-v4/data/tr_Bego_f5Mpsi
+  MOVE    45.1 MB  results/tr_Bego_old -> archive/pre-v4/data/tr_Bego_old
+  MOVE    42.8 MB  results/tr_Bego_old2_OPM -> archive/pre-v4/data/tr_Bego_old2_OPM
+  MOVE    20.9 MB  results/tr_COPA1 -> archive/pre-v4/data/tr_COPA1
+  MOVE    36.2 MB  results/tr_COPA2 -> archive/pre-v4/data/tr_COPA2
+  MOVE    11.3 GB  results_v4/+AQMIX_memComm -> results/2026-12-06_seeds12/data/+AQMIX_memComm
+  MOVE     9.6 GB  results_v4/+AQMIX_std -> results/2026-12-06_seeds12/data/+AQMIX_std
+  MOVE     7.5 GB  results_v4/+COPA_std -> results/2026-12-06_seeds12/data/+COPA_std
+  MOVE    14.7 GB  results_v4/+v4A_noCons -> ablations/v4/noCons_12seeds/data/+v4A_noCons
+  MOVE    14.7 GB  results_v4/+v4A_obs02 -> results/2026-12-06_seeds12/data/+v4A_obs02
+  MOVE    14.7 GB  results_v4/+v4A_std -> results/2026-12-04_seeds12/data/+v4A_std
+  MOVE    14.7 GB  results_v4/+v4B_std -> results/2026-12-08_seeds12-modeB/data/+v4B_std
+  MOVE        0 B  results_v4/.final_ready -> archive/markers/results_v4/.final_ready
+  MOVE       29 B  results_v4/.repro12_ok_copa -> archive/markers/results_v4/.repro12_ok_copa
+  MOVE       29 B  results_v4/.repro12_ok_v4 -> archive/markers/results_v4/.repro12_ok_v4
+  MOVE    13.4 KB  results_v4/auxq_compare_S5.txt -> ablations/v4/auxQ/data/auxq_compare_S5.txt
+  MOVE      475 B  results_v4/auxq_outliers.txt -> ablations/v4/auxQ/data/auxq_outliers.txt
+  MOVE      330 B  results_v4/chain_20261214.log -> ablations/v4.2/_reference/data/chain_20261214.log
+  MOVE     1.5 MB  results_v4/chain_auxq.log -> ablations/v4/auxQ/data/chain_auxq.log
+  MOVE   527.8 KB  results_v4/chain_evals.log -> results/2026-12-03_evals/data/chain_evals.log
+  MOVE     5.1 MB  results_v4/chain_fair.log -> ablations/A-QMIX/_tables/data/chain_fair.log
+  MOVE      298 B  results_v4/chain_final.log -> results/2026-12-13_final_compare/data/chain_final.log
+  MOVE     1.8 MB  results_v4/chain_mem.log -> ablations/v4/_tables/data/chain_mem.log
+  MOVE     1.2 MB  results_v4/chain_noplanq.log -> ablations/v4/noplanQ/data/chain_noplanq.log
+  MOVE     2.9 MB  results_v4/chain_obs.log -> ablations/v4/_tables/data/chain_obs.log
+  MOVE     8.9 MB  results_v4/chain_seeds12.log -> results/2026-12-06_seeds12/data/chain_seeds12.log
+  MOVE     4.9 MB  results_v4/chain_v4.log -> ablations/v4/_tables/data/chain_v4.log
+  MOVE   629.0 KB  results_v4/chain_v4_fail.log -> ablations/v4/_tables/data/chain_v4_fail.log
+  MOVE     6.9 MB  results_v4/chain_v4abl.log -> ablations/v4/_tables/data/chain_v4abl.log
+  MOVE     2.4 KB  results_v4/compare_S5.txt -> ablations/v4/_tables/data/compare_S5.txt
+  MOVE     1.7 KB  results_v4/consensus_vs_comm_S5.txt -> ablations/v4/_tables/data/consensus_vs_comm_S5.txt
+  MOVE     2.7 KB  results_v4/exports/eval_20261127_225045/table.csv -> ablations/v4/_reference/data/eval_20261127_225045/table.csv
+  MOVE    19.0 KB  results_v4/exports/eval_20261127_225045/boxplot_defenses_succeeded.png -> ablations/v4/_reference/media/eval_20261127_225045/boxplot_defenses_succeeded.png
+  MOVE    19.3 KB  results_v4/exports/eval_20261127_225045/boxplot_deliveries.png -> ablations/v4/_reference/media/eval_20261127_225045/boxplot_deliveries.png
+  MOVE    20.3 KB  results_v4/exports/eval_20261127_225045/boxplot_resources_collected.png -> ablations/v4/_reference/media/eval_20261127_225045/boxplot_resources_collected.png
+  MOVE    19.2 KB  results_v4/exports/eval_20261127_225045/boxplot_defenses_failed.png -> ablations/v4/_reference/media/eval_20261127_225045/boxplot_defenses_failed.png
+  MOVE      732 B  results_v4/exports/eval_20261127_225045/manifest.json -> ablations/v4/_reference/data/eval_20261127_225045/manifest.json
+  MOVE   102.3 KB  results_v4/exports/eval_20261127_225045/table.png -> ablations/v4/_reference/media/eval_20261127_225045/table.png
+  MOVE    24.9 KB  results_v4/exports/eval_20261127_225045/boxplot_reward.png -> ablations/v4/_reference/media/eval_20261127_225045/boxplot_reward.png
+  MOVE    21.1 KB  results_v4/exports/eval_20261127_225045/boxplot_defense_success_rate.png -> ablations/v4/_reference/media/eval_20261127_225045/boxplot_defense_success_rate.png
+  MOVE   428.6 KB  results_v4/exports/important_runs_20261201/curves_seeds.png -> results/2026-12-01_important_runs/media/curves_seeds.png
+  MOVE   100.6 KB  results_v4/exports/important_runs_20261201/curves.csv -> results/2026-12-01_important_runs/data/curves.csv
+  MOVE   258.1 KB  results_v4/exports/important_runs_20261201/curves_mean.png -> results/2026-12-01_important_runs/media/curves_mean.png
+  MOVE     7.9 KB  results_v4/fair_compare_S5.txt -> ablations/A-QMIX/_tables/data/fair_compare_S5.txt
+  MOVE     4.3 KB  results_v4/fair_robustness_S5.txt -> ablations/A-QMIX/_tables/data/fair_robustness_S5.txt
+  MOVE      973 B  results_v4/figure_evals.log -> results/2026-12-04_figures/data/figure_evals.log
+  MOVE     4.7 KB  results_v4/final_commit.log -> results/2026-12-13_final_compare/data/final_commit.log
+  MOVE     2.8 KB  results_v4/invaders_S5.txt -> ablations/v4/_tables/data/invaders_S5.txt
+  MOVE     3.4 KB  results_v4/mem_compare_S5.txt -> ablations/v4/_tables/data/mem_compare_S5.txt
+  MOVE     9.8 KB  results_v4/noplanq_compare_S5.txt -> ablations/v4/noplanQ/data/noplanq_compare_S5.txt
+  MOVE      481 B  results_v4/noplanq_outliers.txt -> ablations/v4/noplanQ/data/noplanq_outliers.txt
+  MOVE     3.0 KB  results_v4/obs_compare_S5.txt -> ablations/v4/_tables/data/obs_compare_S5.txt
+  MOVE     1.7 KB  results_v4/obs_invaders_S5.txt -> ablations/v4/_tables/data/obs_invaders_S5.txt
+  MOVE     1017 B  results_v4/robustness_S5.txt -> ablations/v4/_tables/data/robustness_S5.txt
+  MOVE    11.8 KB  results_v4/seeds12_compare_S5.txt -> results/2026-12-06_seeds12/data/seeds12_compare_S5.txt
+  MOVE     4.5 KB  results_v4/seeds12_outliers.txt -> results/2026-12-06_seeds12/data/seeds12_outliers.txt
+  MOVE     4.1 GB  results_v4/tr_AQF2 -> ablations/A-QMIX/AQF2/data/tr_AQF2
+  MOVE     4.8 GB  results_v4/tr_AQF_comm -> ablations/A-QMIX/AQF_comm/data/tr_AQF_comm
+  MOVE     4.7 GB  results_v4/tr_AQF_mem -> ablations/A-QMIX/AQF_mem/data/tr_AQF_mem
+  MOVE     8.1 GB  results_v4/tr_AQMIX1 -> ablations/A-QMIX/AQMIX1/data/tr_AQMIX1
+  MOVE     2.4 GB  results_v4/tr_AQMIX_obs02 -> ablations/A-QMIX/AQMIX_obs02/data/tr_AQMIX_obs02
+  MOVE     4.8 GB  results_v4/tr_AQ_comm -> ablations/A-QMIX/AQ_comm/data/tr_AQ_comm
+  MOVE     4.7 GB  results_v4/tr_AQ_gru -> ablations/A-QMIX/AQ_gru/data/tr_AQ_gru
+  MOVE     4.7 GB  results_v4/tr_AQ_mem -> ablations/A-QMIX/AQ_mem/data/tr_AQ_mem
+  MOVE     6.3 GB  results_v4/tr_A_v4 -> ablations/v4/_reference/data/tr_A_v4
+  MOVE     6.0 GB  results_v4/tr_A_v4_K0 -> ablations/v4/K0/data/tr_A_v4_K0
+  MOVE    10.7 GB  results_v4/tr_A_v4_auxQ -> ablations/v4/auxQ/data/tr_A_v4_auxQ
+  MOVE     7.3 GB  results_v4/tr_A_v4_c4 -> ablations/v4/c4/data/tr_A_v4_c4
+  MOVE     7.3 GB  results_v4/tr_A_v4_cevent -> ablations/v4/cevent/data/tr_A_v4_cevent
+  MOVE     6.1 GB  results_v4/tr_A_v4_eps0 -> ablations/v4/eps0/data/tr_A_v4_eps0
+  MOVE     3.7 GB  results_v4/tr_A_v4_frz5 -> ablations/v4/frz5/data/tr_A_v4_frz5
+  MOVE     7.3 GB  results_v4/tr_A_v4_gru37 -> ablations/v4/gru37/data/tr_A_v4_gru37
+  MOVE     3.7 GB  results_v4/tr_A_v4_gru5 -> ablations/v4/gru5/data/tr_A_v4_gru5
+  MOVE     3.7 GB  results_v4/tr_A_v4_gru5_mapS -> ablations/v4/gru5_mapS/data/tr_A_v4_gru5_mapS
+  MOVE     7.3 GB  results_v4/tr_A_v4_gru73 -> ablations/v4/gru73/data/tr_A_v4_gru73
+  MOVE     3.7 GB  results_v4/tr_A_v4_mapS -> ablations/v4/mapS/data/tr_A_v4_mapS
+  MOVE     7.2 GB  results_v4/tr_A_v4_noplanQ -> ablations/v4/noplanQ/data/tr_A_v4_noplanQ
+  MOVE     3.7 GB  results_v4/tr_A_v4_obs02 -> ablations/v4/obs02/data/tr_A_v4_obs02
+  MOVE     3.7 GB  results_v4/tr_A_v4_obs05 -> ablations/v4/obs05/data/tr_A_v4_obs05
+  MOVE     3.7 GB  results_v4/tr_A_v4_obsinf -> ablations/v4/obsinf/data/tr_A_v4_obsinf
+  MOVE     6.3 GB  results_v4/tr_Bego_v4 -> ablations/v4/modeB/data/tr_Bego_v4
+  MOVE     3.7 GB  results_v4/tr_Bego_v4_c120r2 -> ablations/v4/modeB_c120r2/data/tr_Bego_v4_c120r2
+  MOVE     3.7 GB  results_v4/tr_Bego_v4_c120r325 -> ablations/v4/modeB_c120r325/data/tr_Bego_v4_c120r325
+  MOVE     3.7 GB  results_v4/tr_Bego_v4_c30 -> ablations/v4/modeB_c30/data/tr_Bego_v4_c30
+  MOVE     3.7 GB  results_v4/tr_Bego_v4_c60 -> ablations/v4/modeB_c60/data/tr_Bego_v4_c60
+  MOVE     3.7 GB  results_v4/tr_Bego_v4_c90 -> ablations/v4/modeB_c90/data/tr_Bego_v4_c90
+  MOVE     3.7 GB  results_v4/tr_Bego_v4_frz5 -> ablations/v4/modeB_frz5/data/tr_Bego_v4_frz5
+  MOVE     3.2 GB  results_v4/tr_COPA2 -> ablations/COPA/COPA2/data/tr_COPA2
+  MOVE     1.9 GB  results_v4/tr_COPA_obs02 -> ablations/COPA/COPA_obs02/data/tr_COPA_obs02
+  MOVE     7.2 KB  results_v4/v4abl_compare_S5.txt -> ablations/v4/_tables/data/v4abl_compare_S5.txt
+  MOVE     2.7 KB  results_v4/v4abl_outliers.txt -> ablations/v4/_tables/data/v4abl_outliers.txt
+  MOVE    14.0 GB  results_v42/+v42A -> results/2026-12-16_v42-seeds12/data/+v42A
+  MOVE        0 B  results_v42/.v42_latent_ready -> archive/markers/results_v42/.v42_latent_ready
+  MOVE     1.3 KB  results_v42/chain_20261217.log -> ablations/v4.2/_tables/data/chain_20261217.log
+  MOVE     1.8 MB  results_v42/chain_v42.log -> ablations/v4.2/_reference/data/chain_v42.log
+  MOVE     1.9 MB  results_v42/chain_v42_12.log -> results/2026-12-16_v42-seeds12/data/chain_v42_12.log
+  MOVE   193.9 KB  results_v42/chain_v42_K6.log -> ablations/v4.2/_tables/data/chain_v42_K6.log
+  MOVE     1.1 KB  results_v42/chain_v42_latent.log -> archive/v5/data/chain_v42_latent.log
+  MOVE   585.5 KB  results_v42/chain_v42_lmerge.log -> ablations/v4.2/lmerge/data/chain_v42_lmerge.log
+  MOVE     1.3 MB  results_v42/chain_v42_noCons.log -> ablations/v4.2/noCons/data/chain_v42_noCons.log
+  MOVE     1.8 MB  results_v42/chain_v42_obs02.log -> ablations/v4.2/obs02/data/chain_v42_obs02.log
+  MOVE      553 B  results_v42/gate_3seeds.json -> archive/v5/data/gate_3seeds.json
+  MOVE      871 B  results_v42/gate_3seeds.txt -> archive/v5/data/gate_3seeds.txt
+  MOVE     1.4 MB  results_v42/run_seeds.log -> archive/v5/data/run_seeds.log
+  MOVE     7.0 GB  results_v42/tr_A_v42 -> ablations/v4.2/_reference/data/tr_A_v42
+  MOVE     3.5 GB  results_v42/tr_A_v42_latent -> archive/v5/data/tr_A_v42_latent
+  MOVE     2.4 GB  results_v42/tr_A_v42_lmerge -> ablations/v4.2/lmerge/data/tr_A_v42_lmerge
+  MOVE     7.0 GB  results_v42/tr_A_v42_noCons -> ablations/v4.2/noCons/data/tr_A_v42_noCons
+  MOVE     7.0 GB  results_v42/tr_A_v42_obs02 -> ablations/v4.2/obs02/data/tr_A_v42_obs02
+  MOVE    10.1 KB  results_v42/v42_12_compare_S5.txt -> results/2026-12-16_v42-seeds12/data/v42_12_compare_S5.txt
+  MOVE      807 B  results_v42/v42_12_outliers.txt -> results/2026-12-16_v42-seeds12/data/v42_12_outliers.txt
+  MOVE      757 B  results_v42/v42_12_vs_v4_paired.txt -> results/2026-12-16_v42-seeds12/data/v42_12_vs_v4_paired.txt
+  MOVE     9.9 KB  results_v42/v42_compare_S5.txt -> ablations/v4.2/_reference/data/v42_compare_S5.txt
+  MOVE     1.1 KB  results_v42/v42_homogeneity.json -> ablations/v4.2/_tables/data/v42_homogeneity.json
+  MOVE     1.4 KB  results_v42/v42_homogeneity.log -> ablations/v4.2/_tables/data/v42_homogeneity.log
+  MOVE      768 B  results_v42/v42_homogeneity.txt -> ablations/v4.2/_tables/data/v42_homogeneity.txt
+  MOVE     4.7 KB  results_v42/v42_latent_commit.log -> archive/v5/data/v42_latent_commit.log
+  MOVE    11.0 KB  results_v42/v42_latent_compare_S5.txt -> archive/v5/data/v42_latent_compare_S5.txt
+  MOVE      537 B  results_v42/v42_latent_homogeneity.json -> archive/v5/data/v42_latent_homogeneity.json
+  MOVE      769 B  results_v42/v42_latent_homogeneity.txt -> archive/v5/data/v42_latent_homogeneity.txt
+  MOVE     5.2 KB  results_v42/v42_noCons_compare_S5.txt -> ablations/v4.2/noCons/data/v42_noCons_compare_S5.txt
+  MOVE      481 B  results_v42/v42_noCons_outliers.txt -> ablations/v4.2/noCons/data/v42_noCons_outliers.txt
+  MOVE      535 B  results_v42/v42_noCons_paired.txt -> ablations/v4.2/noCons/data/v42_noCons_paired.txt
+  MOVE    13.3 KB  results_v42/v42_obs02_compare_S5.txt -> ablations/v4.2/obs02/data/v42_obs02_compare_S5.txt
+  MOVE      479 B  results_v42/v42_obs02_outliers.txt -> ablations/v4.2/obs02/data/v42_obs02_outliers.txt
+  MOVE     1.1 KB  results_v42/v42_obs02_paired.txt -> ablations/v4.2/obs02/data/v42_obs02_paired.txt
+  MOVE      467 B  results_v42/v42_outliers.txt -> ablations/v4.2/_reference/data/v42_outliers.txt
+  MOVE      519 B  results_v42/v42_vs_v4_paired.txt -> ablations/v4.2/_reference/data/v42_vs_v4_paired.txt
+  MOVE    14.8 GB  results_v5/+v5A_fl -> archive/v5/data/+v5A_fl
+  MOVE     2.3 MB  results_v5/chain_v5.log -> archive/v5/data/chain_v5.log
+  MOVE     1.4 MB  results_v5/chain_v5fl12.log -> archive/v5/data/chain_v5fl12.log
+  MOVE      357 B  results_v5/chain_v5gen.log -> archive/v5/data/chain_v5gen.log
+  MOVE     7.5 GB  results_v5/tr_A_v5_eb -> archive/v5/data/tr_A_v5_eb
+  MOVE     7.4 GB  results_v5/tr_A_v5_fl -> archive/v5/data/tr_A_v5_fl
+  MOVE     4.1 KB  results_v5/v5_compare_S5.txt -> archive/v5/data/v5_compare_S5.txt
+  MOVE     1.7 KB  results_v5/v5_outliers.txt -> archive/v5/data/v5_outliers.txt
+  MOVE     4.2 KB  results_v5/v5fl12_compare_S5.txt -> archive/v5/data/v5fl12_compare_S5.txt
+  MOVE     3.1 KB  results_v5/v5fl_generalisation_table.txt -> archive/v5/data/v5fl_generalisation_table.txt
+  MOVE     1.4 MB  results_mag1/chain_mag1.log -> archive/mag/data/chain_mag1.log
+  MOVE     1.4 MB  results_mag1/chain_mag1_12.log -> archive/mag/data/chain_mag1_12.log
+  MOVE    10.4 KB  results_mag1/mag1_12_compare_S5.txt -> archive/mag/data/mag1_12_compare_S5.txt
+  MOVE     9.9 KB  results_mag1/mag1_compare_S5.txt -> archive/mag/data/mag1_compare_S5.txt
+  MOVE     1.2 KB  results_mag1/mag1_outliers.txt -> archive/mag/data/mag1_outliers.txt
+  MOVE   394.6 KB  results_mag2/chain_mag2.log -> archive/mag/data/chain_mag2.log
+  MOVE     1.8 KB  results_mag2/mag2_compare_S5.txt -> archive/mag/data/mag2_compare_S5.txt
+  MOVE   600.3 KB  results_mag3/chain_mag3.log -> archive/mag/data/chain_mag3.log
+  MOVE     4.9 KB  results_mag3/mag3_compare_S5.txt -> archive/mag/data/mag3_compare_S5.txt
+  MOVE      968 B  r_evals/README.md -> results/README.md
+  MOVE     9.1 KB  r_evals/evals_20261203/2b_v4_vs_aqmix_comm_S5/table.csv -> results/2026-12-03_evals/data/2b_v4_vs_aqmix_comm_S5/table.csv
+  MOVE    44.1 KB  r_evals/evals_20261203/2b_v4_vs_aqmix_comm_S5/boxplot_defenses_succeeded.png -> results/2026-12-03_evals/media/2b_v4_vs_aqmix_comm_S5/boxplot_defenses_succeeded.png
+  MOVE    48.2 KB  r_evals/evals_20261203/2b_v4_vs_aqmix_comm_S5/boxplot_deliveries.png -> results/2026-12-03_evals/media/2b_v4_vs_aqmix_comm_S5/boxplot_deliveries.png
+  MOVE    48.5 KB  r_evals/evals_20261203/2b_v4_vs_aqmix_comm_S5/boxplot_resources_collected.png -> results/2026-12-03_evals/media/2b_v4_vs_aqmix_comm_S5/boxplot_resources_collected.png
+  MOVE   174.4 KB  r_evals/evals_20261203/2b_v4_vs_aqmix_comm_S5/training_curves.png -> results/2026-12-03_evals/media/2b_v4_vs_aqmix_comm_S5/training_curves.png
+  MOVE    44.8 KB  r_evals/evals_20261203/2b_v4_vs_aqmix_comm_S5/boxplot_defenses_failed.png -> results/2026-12-03_evals/media/2b_v4_vs_aqmix_comm_S5/boxplot_defenses_failed.png
+  MOVE     1.4 KB  r_evals/evals_20261203/2b_v4_vs_aqmix_comm_S5/tier_list.txt -> results/2026-12-03_evals/data/2b_v4_vs_aqmix_comm_S5/tier_list.txt
+  MOVE    21.7 KB  r_evals/evals_20261203/2b_v4_vs_aqmix_comm_S5/training_curves.csv -> results/2026-12-03_evals/data/2b_v4_vs_aqmix_comm_S5/training_curves.csv
+  MOVE     1.7 KB  r_evals/evals_20261203/2b_v4_vs_aqmix_comm_S5/manifest.json -> results/2026-12-03_evals/data/2b_v4_vs_aqmix_comm_S5/manifest.json
+  MOVE   362.0 KB  r_evals/evals_20261203/2b_v4_vs_aqmix_comm_S5/table.png -> results/2026-12-03_evals/media/2b_v4_vs_aqmix_comm_S5/table.png
+  MOVE     1.4 KB  r_evals/evals_20261203/2b_v4_vs_aqmix_comm_S5/README.txt -> results/2026-12-03_evals/data/2b_v4_vs_aqmix_comm_S5/README.txt
+  MOVE    53.1 KB  r_evals/evals_20261203/2b_v4_vs_aqmix_comm_S5/boxplot_reward.png -> results/2026-12-03_evals/media/2b_v4_vs_aqmix_comm_S5/boxplot_reward.png
+  MOVE    47.0 KB  r_evals/evals_20261203/2b_v4_vs_aqmix_comm_S5/boxplot_defense_success_rate.png -> results/2026-12-03_evals/media/2b_v4_vs_aqmix_comm_S5/boxplot_defense_success_rate.png
+  MOVE    11.0 KB  r_evals/evals_20261203/1_standard_S5/table.csv -> results/2026-12-03_evals/data/1_standard_S5/table.csv
+  MOVE    48.6 KB  r_evals/evals_20261203/1_standard_S5/boxplot_defenses_succeeded.png -> results/2026-12-03_evals/media/1_standard_S5/boxplot_defenses_succeeded.png
+  MOVE    52.7 KB  r_evals/evals_20261203/1_standard_S5/boxplot_deliveries.png -> results/2026-12-03_evals/media/1_standard_S5/boxplot_deliveries.png
+  MOVE    52.4 KB  r_evals/evals_20261203/1_standard_S5/boxplot_resources_collected.png -> results/2026-12-03_evals/media/1_standard_S5/boxplot_resources_collected.png
+  MOVE   185.0 KB  r_evals/evals_20261203/1_standard_S5/training_curves.png -> results/2026-12-03_evals/media/1_standard_S5/training_curves.png
+  MOVE    48.0 KB  r_evals/evals_20261203/1_standard_S5/boxplot_defenses_failed.png -> results/2026-12-03_evals/media/1_standard_S5/boxplot_defenses_failed.png
+  MOVE     1.4 KB  r_evals/evals_20261203/1_standard_S5/tier_list.txt -> results/2026-12-03_evals/data/1_standard_S5/tier_list.txt
+  MOVE    22.4 KB  r_evals/evals_20261203/1_standard_S5/training_curves.csv -> results/2026-12-03_evals/data/1_standard_S5/training_curves.csv
+  MOVE     2.0 KB  r_evals/evals_20261203/1_standard_S5/manifest.json -> results/2026-12-03_evals/data/1_standard_S5/manifest.json
+  MOVE   433.4 KB  r_evals/evals_20261203/1_standard_S5/table.png -> results/2026-12-03_evals/media/1_standard_S5/table.png
+  MOVE     1.7 KB  r_evals/evals_20261203/1_standard_S5/README.txt -> results/2026-12-03_evals/data/1_standard_S5/README.txt
+  MOVE    56.7 KB  r_evals/evals_20261203/1_standard_S5/boxplot_reward.png -> results/2026-12-03_evals/media/1_standard_S5/boxplot_reward.png
+  MOVE    49.8 KB  r_evals/evals_20261203/1_standard_S5/boxplot_defense_success_rate.png -> results/2026-12-03_evals/media/1_standard_S5/boxplot_defense_success_rate.png
+  MOVE    10.8 KB  r_evals/evals_20261203/1_standard_S3/table.csv -> results/2026-12-03_evals/data/1_standard_S3/table.csv
+  MOVE    48.1 KB  r_evals/evals_20261203/1_standard_S3/boxplot_defenses_succeeded.png -> results/2026-12-03_evals/media/1_standard_S3/boxplot_defenses_succeeded.png
+  MOVE    48.4 KB  r_evals/evals_20261203/1_standard_S3/boxplot_deliveries.png -> results/2026-12-03_evals/media/1_standard_S3/boxplot_deliveries.png
+  MOVE    48.5 KB  r_evals/evals_20261203/1_standard_S3/boxplot_resources_collected.png -> results/2026-12-03_evals/media/1_standard_S3/boxplot_resources_collected.png
+  MOVE   185.0 KB  r_evals/evals_20261203/1_standard_S3/training_curves.png -> results/2026-12-03_evals/media/1_standard_S3/training_curves.png
+  MOVE    47.7 KB  r_evals/evals_20261203/1_standard_S3/boxplot_defenses_failed.png -> results/2026-12-03_evals/media/1_standard_S3/boxplot_defenses_failed.png
+  MOVE     1.4 KB  r_evals/evals_20261203/1_standard_S3/tier_list.txt -> results/2026-12-03_evals/data/1_standard_S3/tier_list.txt
+  MOVE    22.4 KB  r_evals/evals_20261203/1_standard_S3/training_curves.csv -> results/2026-12-03_evals/data/1_standard_S3/training_curves.csv
+  MOVE     2.0 KB  r_evals/evals_20261203/1_standard_S3/manifest.json -> results/2026-12-03_evals/data/1_standard_S3/manifest.json
+  MOVE   437.7 KB  r_evals/evals_20261203/1_standard_S3/table.png -> results/2026-12-03_evals/media/1_standard_S3/table.png
+  MOVE     1.7 KB  r_evals/evals_20261203/1_standard_S3/README.txt -> results/2026-12-03_evals/data/1_standard_S3/README.txt
+  MOVE    55.4 KB  r_evals/evals_20261203/1_standard_S3/boxplot_reward.png -> results/2026-12-03_evals/media/1_standard_S3/boxplot_reward.png
+  MOVE    48.5 KB  r_evals/evals_20261203/1_standard_S3/boxplot_defense_success_rate.png -> results/2026-12-03_evals/media/1_standard_S3/boxplot_defense_success_rate.png
+  MOVE     4.8 KB  r_evals/evals_20261203/4_obs02_vs_baselines_S5_inv3/table.csv -> results/2026-12-03_evals/data/4_obs02_vs_baselines_S5_inv3/table.csv
+  MOVE    34.6 KB  r_evals/evals_20261203/4_obs02_vs_baselines_S5_inv3/boxplot_defenses_succeeded.png -> results/2026-12-03_evals/media/4_obs02_vs_baselines_S5_inv3/boxplot_defenses_succeeded.png
+  MOVE    29.5 KB  r_evals/evals_20261203/4_obs02_vs_baselines_S5_inv3/boxplot_deliveries.png -> results/2026-12-03_evals/media/4_obs02_vs_baselines_S5_inv3/boxplot_deliveries.png
+  MOVE    29.9 KB  r_evals/evals_20261203/4_obs02_vs_baselines_S5_inv3/boxplot_resources_collected.png -> results/2026-12-03_evals/media/4_obs02_vs_baselines_S5_inv3/boxplot_resources_collected.png
+  MOVE   170.7 KB  r_evals/evals_20261203/4_obs02_vs_baselines_S5_inv3/training_curves.png -> results/2026-12-03_evals/media/4_obs02_vs_baselines_S5_inv3/training_curves.png
+  MOVE    29.3 KB  r_evals/evals_20261203/4_obs02_vs_baselines_S5_inv3/boxplot_defenses_failed.png -> results/2026-12-03_evals/media/4_obs02_vs_baselines_S5_inv3/boxplot_defenses_failed.png
+  MOVE     1.1 KB  r_evals/evals_20261203/4_obs02_vs_baselines_S5_inv3/tier_list.txt -> results/2026-12-03_evals/data/4_obs02_vs_baselines_S5_inv3/tier_list.txt
+  MOVE    17.1 KB  r_evals/evals_20261203/4_obs02_vs_baselines_S5_inv3/training_curves.csv -> results/2026-12-03_evals/data/4_obs02_vs_baselines_S5_inv3/training_curves.csv
+  MOVE     1.1 KB  r_evals/evals_20261203/4_obs02_vs_baselines_S5_inv3/manifest.json -> results/2026-12-03_evals/data/4_obs02_vs_baselines_S5_inv3/manifest.json
+  MOVE   190.6 KB  r_evals/evals_20261203/4_obs02_vs_baselines_S5_inv3/table.png -> results/2026-12-03_evals/media/4_obs02_vs_baselines_S5_inv3/table.png
+  MOVE      911 B  r_evals/evals_20261203/4_obs02_vs_baselines_S5_inv3/README.txt -> results/2026-12-03_evals/data/4_obs02_vs_baselines_S5_inv3/README.txt
+  MOVE    34.9 KB  r_evals/evals_20261203/4_obs02_vs_baselines_S5_inv3/boxplot_reward.png -> results/2026-12-03_evals/media/4_obs02_vs_baselines_S5_inv3/boxplot_reward.png
+  MOVE    33.5 KB  r_evals/evals_20261203/4_obs02_vs_baselines_S5_inv3/boxplot_defense_success_rate.png -> results/2026-12-03_evals/media/4_obs02_vs_baselines_S5_inv3/boxplot_defense_success_rate.png
+  MOVE    10.9 KB  r_evals/evals_20261203/1_standard_S4/table.csv -> results/2026-12-03_evals/data/1_standard_S4/table.csv
+  MOVE    48.1 KB  r_evals/evals_20261203/1_standard_S4/boxplot_defenses_succeeded.png -> results/2026-12-03_evals/media/1_standard_S4/boxplot_defenses_succeeded.png
+  MOVE    52.3 KB  r_evals/evals_20261203/1_standard_S4/boxplot_deliveries.png -> results/2026-12-03_evals/media/1_standard_S4/boxplot_deliveries.png
+  MOVE    53.1 KB  r_evals/evals_20261203/1_standard_S4/boxplot_resources_collected.png -> results/2026-12-03_evals/media/1_standard_S4/boxplot_resources_collected.png
+  MOVE   185.0 KB  r_evals/evals_20261203/1_standard_S4/training_curves.png -> results/2026-12-03_evals/media/1_standard_S4/training_curves.png
+  MOVE    48.1 KB  r_evals/evals_20261203/1_standard_S4/boxplot_defenses_failed.png -> results/2026-12-03_evals/media/1_standard_S4/boxplot_defenses_failed.png
+  MOVE     1.4 KB  r_evals/evals_20261203/1_standard_S4/tier_list.txt -> results/2026-12-03_evals/data/1_standard_S4/tier_list.txt
+  MOVE    22.4 KB  r_evals/evals_20261203/1_standard_S4/training_curves.csv -> results/2026-12-03_evals/data/1_standard_S4/training_curves.csv
+  MOVE     2.0 KB  r_evals/evals_20261203/1_standard_S4/manifest.json -> results/2026-12-03_evals/data/1_standard_S4/manifest.json
+  MOVE   438.5 KB  r_evals/evals_20261203/1_standard_S4/table.png -> results/2026-12-03_evals/media/1_standard_S4/table.png
+  MOVE     1.7 KB  r_evals/evals_20261203/1_standard_S4/README.txt -> results/2026-12-03_evals/data/1_standard_S4/README.txt
+  MOVE    55.8 KB  r_evals/evals_20261203/1_standard_S4/boxplot_reward.png -> results/2026-12-03_evals/media/1_standard_S4/boxplot_reward.png
+  MOVE    49.8 KB  r_evals/evals_20261203/1_standard_S4/boxplot_defense_success_rate.png -> results/2026-12-03_evals/media/1_standard_S4/boxplot_defense_success_rate.png
+  MOVE    11.2 KB  r_evals/evals_20261203/2a_dycon_ablations_S5/table.csv -> results/2026-12-03_evals/data/2a_dycon_ablations_S5/table.csv
+  MOVE    57.2 KB  r_evals/evals_20261203/2a_dycon_ablations_S5/boxplot_defenses_succeeded.png -> results/2026-12-03_evals/media/2a_dycon_ablations_S5/boxplot_defenses_succeeded.png
+  MOVE    62.5 KB  r_evals/evals_20261203/2a_dycon_ablations_S5/boxplot_deliveries.png -> results/2026-12-03_evals/media/2a_dycon_ablations_S5/boxplot_deliveries.png
+  MOVE    63.3 KB  r_evals/evals_20261203/2a_dycon_ablations_S5/boxplot_resources_collected.png -> results/2026-12-03_evals/media/2a_dycon_ablations_S5/boxplot_resources_collected.png
+  MOVE   267.0 KB  r_evals/evals_20261203/2a_dycon_ablations_S5/training_curves.png -> results/2026-12-03_evals/media/2a_dycon_ablations_S5/training_curves.png
+  MOVE    58.3 KB  r_evals/evals_20261203/2a_dycon_ablations_S5/boxplot_defenses_failed.png -> results/2026-12-03_evals/media/2a_dycon_ablations_S5/boxplot_defenses_failed.png
+  MOVE     1.8 KB  r_evals/evals_20261203/2a_dycon_ablations_S5/tier_list.txt -> results/2026-12-03_evals/data/2a_dycon_ablations_S5/tier_list.txt
+  MOVE    33.3 KB  r_evals/evals_20261203/2a_dycon_ablations_S5/training_curves.csv -> results/2026-12-03_evals/data/2a_dycon_ablations_S5/training_curves.csv
+  MOVE     2.0 KB  r_evals/evals_20261203/2a_dycon_ablations_S5/manifest.json -> results/2026-12-03_evals/data/2a_dycon_ablations_S5/manifest.json
+  MOVE   446.4 KB  r_evals/evals_20261203/2a_dycon_ablations_S5/table.png -> results/2026-12-03_evals/media/2a_dycon_ablations_S5/table.png
+  MOVE     1.7 KB  r_evals/evals_20261203/2a_dycon_ablations_S5/README.txt -> results/2026-12-03_evals/data/2a_dycon_ablations_S5/README.txt
+  MOVE    68.7 KB  r_evals/evals_20261203/2a_dycon_ablations_S5/boxplot_reward.png -> results/2026-12-03_evals/media/2a_dycon_ablations_S5/boxplot_reward.png
+  MOVE    60.7 KB  r_evals/evals_20261203/2a_dycon_ablations_S5/boxplot_defense_success_rate.png -> results/2026-12-03_evals/media/2a_dycon_ablations_S5/boxplot_defense_success_rate.png
+  MOVE     6.9 KB  r_evals/evals_20261203/3_obs_ablation_S5/table.csv -> results/2026-12-03_evals/data/3_obs_ablation_S5/table.csv
+  MOVE    44.2 KB  r_evals/evals_20261203/3_obs_ablation_S5/boxplot_defenses_succeeded.png -> results/2026-12-03_evals/media/3_obs_ablation_S5/boxplot_defenses_succeeded.png
+  MOVE    47.0 KB  r_evals/evals_20261203/3_obs_ablation_S5/boxplot_deliveries.png -> results/2026-12-03_evals/media/3_obs_ablation_S5/boxplot_deliveries.png
+  MOVE    48.8 KB  r_evals/evals_20261203/3_obs_ablation_S5/boxplot_resources_collected.png -> results/2026-12-03_evals/media/3_obs_ablation_S5/boxplot_resources_collected.png
+  MOVE   203.3 KB  r_evals/evals_20261203/3_obs_ablation_S5/training_curves.png -> results/2026-12-03_evals/media/3_obs_ablation_S5/training_curves.png
+  MOVE    43.2 KB  r_evals/evals_20261203/3_obs_ablation_S5/boxplot_defenses_failed.png -> results/2026-12-03_evals/media/3_obs_ablation_S5/boxplot_defenses_failed.png
+  MOVE     1.3 KB  r_evals/evals_20261203/3_obs_ablation_S5/tier_list.txt -> results/2026-12-03_evals/data/3_obs_ablation_S5/tier_list.txt
+  MOVE    22.5 KB  r_evals/evals_20261203/3_obs_ablation_S5/training_curves.csv -> results/2026-12-03_evals/data/3_obs_ablation_S5/training_curves.csv
+  MOVE     1.4 KB  r_evals/evals_20261203/3_obs_ablation_S5/manifest.json -> results/2026-12-03_evals/data/3_obs_ablation_S5/manifest.json
+  MOVE   274.3 KB  r_evals/evals_20261203/3_obs_ablation_S5/table.png -> results/2026-12-03_evals/media/3_obs_ablation_S5/table.png
+  MOVE     1.1 KB  r_evals/evals_20261203/3_obs_ablation_S5/README.txt -> results/2026-12-03_evals/data/3_obs_ablation_S5/README.txt
+  MOVE    49.9 KB  r_evals/evals_20261203/3_obs_ablation_S5/boxplot_reward.png -> results/2026-12-03_evals/media/3_obs_ablation_S5/boxplot_reward.png
+  MOVE    45.4 KB  r_evals/evals_20261203/3_obs_ablation_S5/boxplot_defense_success_rate.png -> results/2026-12-03_evals/media/3_obs_ablation_S5/boxplot_defense_success_rate.png
+  MOVE      568 B  r_evals/field_reality_20261214/map_check.json -> archive/mag/data/field_reality_20261214/map_check.json
+  MOVE     5.5 KB  r_evals/field_reality_20261214/figure.py -> archive/mag/data/field_reality_20261214/figure.py
+  MOVE     2.2 KB  r_evals/field_reality_20261214/validate.json -> archive/mag/data/field_reality_20261214/validate.json
+  MOVE      589 B  r_evals/field_reality_20261214/field_compare.json -> archive/mag/data/field_reality_20261214/field_compare.json
+  MOVE     7.6 KB  r_evals/field_reality_20261214/validate.py -> archive/mag/data/field_reality_20261214/validate.py
+  MOVE   121.2 KB  r_evals/field_reality_20261214/field_compare.png -> archive/mag/media/field_reality_20261214/field_compare.png
+  MOVE     6.5 KB  r_evals/field_reality_20261214/map_check.py -> archive/mag/data/field_reality_20261214/map_check.py
+  MOVE     3.5 KB  r_evals/field_reality_20261214/README.md -> archive/mag/data/field_reality_20261214/README.md
+  MOVE   218.5 KB  r_evals/figures_20261204/20261204_methods_training_curves.png -> results/2026-12-04_figures/media/20261204_methods_training_curves.png
+  MOVE    76.5 KB  r_evals/figures_20261204/20261204_methods_box_S5.png -> results/2026-12-04_figures/media/20261204_methods_box_S5.png
+  MOVE   101.7 KB  r_evals/figures_20261204/20261204_methods_tasks_S5.png -> results/2026-12-04_figures/media/20261204_methods_tasks_S5.png
+  MOVE    28.9 KB  r_evals/figures_20261204/20261204_methods_box_S5_S4_S3.pdf -> results/2026-12-04_figures/media/20261204_methods_box_S5_S4_S3.pdf
+  MOVE    19.9 KB  r_evals/figures_20261204/20261204_obsB_angle_box_S5.pdf -> results/2026-12-04_figures/media/20261204_obsB_angle_box_S5.pdf
+  MOVE    20.5 KB  r_evals/figures_20261204/20261204_methods_box_S5.pdf -> results/2026-12-04_figures/media/20261204_methods_box_S5.pdf
+  MOVE    80.9 KB  r_evals/figures_20261204/20261204_methods_box_S5_inv3.png -> results/2026-12-04_figures/media/20261204_methods_box_S5_inv3.png
+  MOVE    17.9 KB  r_evals/figures_20261204/20261204_obsB_range_box_S5.pdf -> results/2026-12-04_figures/media/20261204_obsB_range_box_S5.pdf
+  MOVE    60.0 KB  r_evals/figures_20261204/20261204_modes_box_S5_inv3.png -> results/2026-12-04_figures/media/20261204_modes_box_S5_inv3.png
+  MOVE    18.1 KB  r_evals/figures_20261204/20261204_modes_box_S5.pdf -> results/2026-12-04_figures/media/20261204_modes_box_S5.pdf
+  MOVE    79.8 KB  r_evals/figures_20261204/20261204_methods_box_S5_inv2.png -> results/2026-12-04_figures/media/20261204_methods_box_S5_inv2.png
+  MOVE    25.0 KB  r_evals/figures_20261204/20261204_methods_training_curves.pdf -> results/2026-12-04_figures/media/20261204_methods_training_curves.pdf
+  MOVE    20.6 KB  r_evals/figures_20261204/20261204_methods_box_S3.pdf -> results/2026-12-04_figures/media/20261204_methods_box_S3.pdf
+  MOVE    76.4 KB  r_evals/figures_20261204/20261204_modes_box_S5.png -> results/2026-12-04_figures/media/20261204_modes_box_S5.png
+  MOVE    73.8 KB  r_evals/figures_20261204/20261204_methods_box_S4.png -> results/2026-12-04_figures/media/20261204_methods_box_S4.png
+  MOVE    15.8 KB  r_evals/figures_20261204/20261204_modes_box_S5_inv3.pdf -> results/2026-12-04_figures/media/20261204_modes_box_S5_inv3.pdf
+  MOVE   107.9 KB  r_evals/figures_20261204/20261204_obsA_box_S5.png -> results/2026-12-04_figures/media/20261204_obsA_box_S5.png
+  MOVE    27.9 KB  r_evals/figures_20261204/20261204_methods_tasks_S5.pdf -> results/2026-12-04_figures/media/20261204_methods_tasks_S5.pdf
+  MOVE    19.3 KB  r_evals/figures_20261204/20261204_obsA_box_S5.pdf -> results/2026-12-04_figures/media/20261204_obsA_box_S5.pdf
+  MOVE    20.8 KB  r_evals/figures_20261204/20261204_methods_box_S5_inv2.pdf -> results/2026-12-04_figures/media/20261204_methods_box_S5_inv2.pdf
+  MOVE    64.8 KB  r_evals/figures_20261204/20261204_obsB_range_box_S5.png -> results/2026-12-04_figures/media/20261204_obsB_range_box_S5.png
+  MOVE   133.7 KB  r_evals/figures_20261204/20261204_methods_box_S5_S4_S3.png -> results/2026-12-04_figures/media/20261204_methods_box_S5_S4_S3.png
+  MOVE     1.9 KB  r_evals/figures_20261204/20261204_README.txt -> results/2026-12-04_figures/data/20261204_README.txt
+  MOVE    20.7 KB  r_evals/figures_20261204/20261204_methods_box_S5_inv3.pdf -> results/2026-12-04_figures/media/20261204_methods_box_S5_inv3.pdf
+  MOVE    20.4 KB  r_evals/figures_20261204/20261204_methods_box_S4.pdf -> results/2026-12-04_figures/media/20261204_methods_box_S4.pdf
+  MOVE    77.8 KB  r_evals/figures_20261204/20261204_obsB_angle_box_S5.png -> results/2026-12-04_figures/media/20261204_obsB_angle_box_S5.png
+  MOVE    72.0 KB  r_evals/figures_20261204/20261204_methods_box_S3.png -> results/2026-12-04_figures/media/20261204_methods_box_S3.png
+  MOVE     1.1 KB  r_evals/figures_20261204/20261204_methods_tasks_S5.csv -> results/2026-12-04_figures/data/20261204_methods_tasks_S5.csv
+  MOVE   266.3 KB  r_evals/final_compare_20261213/workflow_dycon4.png -> results/2026-12-13_final_compare/media/workflow_dycon4.png
+  MOVE    96.1 KB  r_evals/final_compare_20261213/v4_v5_mag1_umbra1_box_S5.png -> results/2026-12-13_final_compare/media/v4_v5_mag1_umbra1_box_S5.png
+  MOVE      673 B  r_evals/final_compare_20261213/v4_v5_mag1_umbra1_table_S5.txt -> results/2026-12-13_final_compare/data/v4_v5_mag1_umbra1_table_S5.txt
+  MOVE    21.5 KB  r_evals/final_compare_20261213/v4_v5_mag1_umbra1_box_S5.pdf -> results/2026-12-13_final_compare/media/v4_v5_mag1_umbra1_box_S5.pdf
+  MOVE   496.8 KB  r_evals/final_compare_20261213/all_dycon_variants_box_S5.png -> results/2026-12-13_final_compare/media/all_dycon_variants_box_S5.png
+  MOVE   277.9 KB  r_evals/final_compare_20261213/workflow_mag1.png -> results/2026-12-13_final_compare/media/workflow_mag1.png
+  MOVE   239.3 KB  r_evals/final_compare_20261213/workflow_dycon5.png -> results/2026-12-13_final_compare/media/workflow_dycon5.png
+  MOVE     8.6 KB  r_evals/final_compare_20261213/FINDINGS.txt -> results/2026-12-13_final_compare/data/FINDINGS.txt
+  MOVE      939 B  r_evals/final_compare_20261213/README.txt -> results/2026-12-13_final_compare/data/README.txt
+  MOVE     1.3 KB  r_evals/final_compare_20261213/all_dycon_variants_box_S5.csv -> results/2026-12-13_final_compare/data/all_dycon_variants_box_S5.csv
+  MOVE    49.4 KB  r_evals/final_compare_20261213/all_dycon_variants_box_S5.pdf -> results/2026-12-13_final_compare/media/all_dycon_variants_box_S5.pdf
+  MOVE    76.5 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/20261204_methods_box_S5.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/20261204_methods_box_S5.png
+  MOVE    28.9 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/20261204_methods_box_S5_S4_S3.pdf -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/20261204_methods_box_S5_S4_S3.pdf
+  MOVE    20.5 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/20261204_methods_box_S5.pdf -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/20261204_methods_box_S5.pdf
+  MOVE    20.6 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/20261204_methods_box_S3.pdf -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/20261204_methods_box_S3.pdf
+  MOVE    73.8 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/20261204_methods_box_S4.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/20261204_methods_box_S4.png
+  MOVE   133.7 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/20261204_methods_box_S5_S4_S3.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/20261204_methods_box_S5_S4_S3.png
+  MOVE    20.4 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/20261204_methods_box_S4.pdf -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/20261204_methods_box_S4.pdf
+  MOVE    72.0 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/20261204_methods_box_S3.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/20261204_methods_box_S3.png
+  MOVE    11.0 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S5/table.csv -> results/2026-12-13_final_compare/data/team_size_S3_S4_S5/1_standard_S5/table.csv
+  MOVE    48.6 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S5/boxplot_defenses_succeeded.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S5/boxplot_defenses_succeeded.png
+  MOVE    52.7 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S5/boxplot_deliveries.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S5/boxplot_deliveries.png
+  MOVE    52.4 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S5/boxplot_resources_collected.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S5/boxplot_resources_collected.png
+  MOVE   185.0 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S5/training_curves.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S5/training_curves.png
+  MOVE    48.0 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S5/boxplot_defenses_failed.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S5/boxplot_defenses_failed.png
+  MOVE     1.4 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S5/tier_list.txt -> results/2026-12-13_final_compare/data/team_size_S3_S4_S5/1_standard_S5/tier_list.txt
+  MOVE    22.4 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S5/training_curves.csv -> results/2026-12-13_final_compare/data/team_size_S3_S4_S5/1_standard_S5/training_curves.csv
+  MOVE     2.0 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S5/manifest.json -> results/2026-12-13_final_compare/data/team_size_S3_S4_S5/1_standard_S5/manifest.json
+  MOVE   433.4 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S5/table.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S5/table.png
+  MOVE     1.7 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S5/README.txt -> results/2026-12-13_final_compare/data/team_size_S3_S4_S5/1_standard_S5/README.txt
+  MOVE    56.7 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S5/boxplot_reward.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S5/boxplot_reward.png
+  MOVE    49.8 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S5/boxplot_defense_success_rate.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S5/boxplot_defense_success_rate.png
+  MOVE    10.8 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S3/table.csv -> results/2026-12-13_final_compare/data/team_size_S3_S4_S5/1_standard_S3/table.csv
+  MOVE    48.1 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S3/boxplot_defenses_succeeded.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S3/boxplot_defenses_succeeded.png
+  MOVE    48.4 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S3/boxplot_deliveries.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S3/boxplot_deliveries.png
+  MOVE    48.5 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S3/boxplot_resources_collected.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S3/boxplot_resources_collected.png
+  MOVE   185.0 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S3/training_curves.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S3/training_curves.png
+  MOVE    47.7 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S3/boxplot_defenses_failed.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S3/boxplot_defenses_failed.png
+  MOVE     1.4 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S3/tier_list.txt -> results/2026-12-13_final_compare/data/team_size_S3_S4_S5/1_standard_S3/tier_list.txt
+  MOVE    22.4 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S3/training_curves.csv -> results/2026-12-13_final_compare/data/team_size_S3_S4_S5/1_standard_S3/training_curves.csv
+  MOVE     2.0 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S3/manifest.json -> results/2026-12-13_final_compare/data/team_size_S3_S4_S5/1_standard_S3/manifest.json
+  MOVE   437.7 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S3/table.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S3/table.png
+  MOVE     1.7 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S3/README.txt -> results/2026-12-13_final_compare/data/team_size_S3_S4_S5/1_standard_S3/README.txt
+  MOVE    55.4 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S3/boxplot_reward.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S3/boxplot_reward.png
+  MOVE    48.5 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S3/boxplot_defense_success_rate.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S3/boxplot_defense_success_rate.png
+  MOVE    10.9 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S4/table.csv -> results/2026-12-13_final_compare/data/team_size_S3_S4_S5/1_standard_S4/table.csv
+  MOVE    48.1 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S4/boxplot_defenses_succeeded.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S4/boxplot_defenses_succeeded.png
+  MOVE    52.3 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S4/boxplot_deliveries.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S4/boxplot_deliveries.png
+  MOVE    53.1 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S4/boxplot_resources_collected.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S4/boxplot_resources_collected.png
+  MOVE   185.0 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S4/training_curves.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S4/training_curves.png
+  MOVE    48.1 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S4/boxplot_defenses_failed.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S4/boxplot_defenses_failed.png
+  MOVE     1.4 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S4/tier_list.txt -> results/2026-12-13_final_compare/data/team_size_S3_S4_S5/1_standard_S4/tier_list.txt
+  MOVE    22.4 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S4/training_curves.csv -> results/2026-12-13_final_compare/data/team_size_S3_S4_S5/1_standard_S4/training_curves.csv
+  MOVE     2.0 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S4/manifest.json -> results/2026-12-13_final_compare/data/team_size_S3_S4_S5/1_standard_S4/manifest.json
+  MOVE   438.5 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S4/table.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S4/table.png
+  MOVE     1.7 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S4/README.txt -> results/2026-12-13_final_compare/data/team_size_S3_S4_S5/1_standard_S4/README.txt
+  MOVE    55.8 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S4/boxplot_reward.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S4/boxplot_reward.png
+  MOVE    49.8 KB  r_evals/final_compare_20261213/team_size_S3_S4_S5/1_standard_S4/boxplot_defense_success_rate.png -> results/2026-12-13_final_compare/media/team_size_S3_S4_S5/1_standard_S4/boxplot_defense_success_rate.png
+  MOVE    80.9 KB  r_evals/final_compare_20261213/multi_invaders/20261204_methods_box_S5_inv3.png -> results/2026-12-13_final_compare/media/multi_invaders/20261204_methods_box_S5_inv3.png
+  MOVE    60.0 KB  r_evals/final_compare_20261213/multi_invaders/20261204_modes_box_S5_inv3.png -> results/2026-12-13_final_compare/media/multi_invaders/20261204_modes_box_S5_inv3.png
+  MOVE    79.8 KB  r_evals/final_compare_20261213/multi_invaders/20261204_methods_box_S5_inv2.png -> results/2026-12-13_final_compare/media/multi_invaders/20261204_methods_box_S5_inv2.png
+  MOVE    15.8 KB  r_evals/final_compare_20261213/multi_invaders/20261204_modes_box_S5_inv3.pdf -> results/2026-12-13_final_compare/media/multi_invaders/20261204_modes_box_S5_inv3.pdf
+  MOVE    20.8 KB  r_evals/final_compare_20261213/multi_invaders/20261204_methods_box_S5_inv2.pdf -> results/2026-12-13_final_compare/media/multi_invaders/20261204_methods_box_S5_inv2.pdf
+  MOVE    20.7 KB  r_evals/final_compare_20261213/multi_invaders/20261204_methods_box_S5_inv3.pdf -> results/2026-12-13_final_compare/media/multi_invaders/20261204_methods_box_S5_inv3.pdf
+  MOVE     4.8 KB  r_evals/final_compare_20261213/multi_invaders/4_obs02_vs_baselines_S5_inv3/table.csv -> results/2026-12-13_final_compare/data/multi_invaders/4_obs02_vs_baselines_S5_inv3/table.csv
+  MOVE    34.6 KB  r_evals/final_compare_20261213/multi_invaders/4_obs02_vs_baselines_S5_inv3/boxplot_defenses_succeeded.png -> results/2026-12-13_final_compare/media/multi_invaders/4_obs02_vs_baselines_S5_inv3/boxplot_defenses_succeeded.png
+  MOVE    29.5 KB  r_evals/final_compare_20261213/multi_invaders/4_obs02_vs_baselines_S5_inv3/boxplot_deliveries.png -> results/2026-12-13_final_compare/media/multi_invaders/4_obs02_vs_baselines_S5_inv3/boxplot_deliveries.png
+  MOVE    29.9 KB  r_evals/final_compare_20261213/multi_invaders/4_obs02_vs_baselines_S5_inv3/boxplot_resources_collected.png -> results/2026-12-13_final_compare/media/multi_invaders/4_obs02_vs_baselines_S5_inv3/boxplot_resources_collected.png
+  MOVE   170.7 KB  r_evals/final_compare_20261213/multi_invaders/4_obs02_vs_baselines_S5_inv3/training_curves.png -> results/2026-12-13_final_compare/media/multi_invaders/4_obs02_vs_baselines_S5_inv3/training_curves.png
+  MOVE    29.3 KB  r_evals/final_compare_20261213/multi_invaders/4_obs02_vs_baselines_S5_inv3/boxplot_defenses_failed.png -> results/2026-12-13_final_compare/media/multi_invaders/4_obs02_vs_baselines_S5_inv3/boxplot_defenses_failed.png
+  MOVE     1.1 KB  r_evals/final_compare_20261213/multi_invaders/4_obs02_vs_baselines_S5_inv3/tier_list.txt -> results/2026-12-13_final_compare/data/multi_invaders/4_obs02_vs_baselines_S5_inv3/tier_list.txt
+  MOVE    17.1 KB  r_evals/final_compare_20261213/multi_invaders/4_obs02_vs_baselines_S5_inv3/training_curves.csv -> results/2026-12-13_final_compare/data/multi_invaders/4_obs02_vs_baselines_S5_inv3/training_curves.csv
+  MOVE     1.1 KB  r_evals/final_compare_20261213/multi_invaders/4_obs02_vs_baselines_S5_inv3/manifest.json -> results/2026-12-13_final_compare/data/multi_invaders/4_obs02_vs_baselines_S5_inv3/manifest.json
+  MOVE   190.6 KB  r_evals/final_compare_20261213/multi_invaders/4_obs02_vs_baselines_S5_inv3/table.png -> results/2026-12-13_final_compare/media/multi_invaders/4_obs02_vs_baselines_S5_inv3/table.png
+  MOVE      911 B  r_evals/final_compare_20261213/multi_invaders/4_obs02_vs_baselines_S5_inv3/README.txt -> results/2026-12-13_final_compare/data/multi_invaders/4_obs02_vs_baselines_S5_inv3/README.txt
+  MOVE    34.9 KB  r_evals/final_compare_20261213/multi_invaders/4_obs02_vs_baselines_S5_inv3/boxplot_reward.png -> results/2026-12-13_final_compare/media/multi_invaders/4_obs02_vs_baselines_S5_inv3/boxplot_reward.png
+  MOVE    33.5 KB  r_evals/final_compare_20261213/multi_invaders/4_obs02_vs_baselines_S5_inv3/boxplot_defense_success_rate.png -> results/2026-12-13_final_compare/media/multi_invaders/4_obs02_vs_baselines_S5_inv3/boxplot_defense_success_rate.png
+  MOVE    24.6 KB  r_evals/final_compare_20261213/v4_vs_baselines_12seeds/table.csv -> results/2026-12-13_final_compare/data/v4_vs_baselines_12seeds/table.csv
+  MOVE    61.1 KB  r_evals/final_compare_20261213/v4_vs_baselines_12seeds/boxplot_defenses_succeeded.png -> results/2026-12-13_final_compare/media/v4_vs_baselines_12seeds/boxplot_defenses_succeeded.png
+  MOVE    68.8 KB  r_evals/final_compare_20261213/v4_vs_baselines_12seeds/boxplot_deliveries.png -> results/2026-12-13_final_compare/media/v4_vs_baselines_12seeds/boxplot_deliveries.png
+  MOVE    68.1 KB  r_evals/final_compare_20261213/v4_vs_baselines_12seeds/boxplot_resources_collected.png -> results/2026-12-13_final_compare/media/v4_vs_baselines_12seeds/boxplot_resources_collected.png
+  MOVE   218.9 KB  r_evals/final_compare_20261213/v4_vs_baselines_12seeds/training_curves.png -> results/2026-12-13_final_compare/media/v4_vs_baselines_12seeds/training_curves.png
+  MOVE    60.6 KB  r_evals/final_compare_20261213/v4_vs_baselines_12seeds/boxplot_defenses_failed.png -> results/2026-12-13_final_compare/media/v4_vs_baselines_12seeds/boxplot_defenses_failed.png
+  MOVE     4.1 KB  r_evals/final_compare_20261213/v4_vs_baselines_12seeds/tier_list.txt -> results/2026-12-13_final_compare/data/v4_vs_baselines_12seeds/tier_list.txt
+  MOVE    33.3 KB  r_evals/final_compare_20261213/v4_vs_baselines_12seeds/training_curves.csv -> results/2026-12-13_final_compare/data/v4_vs_baselines_12seeds/training_curves.csv
+  MOVE     4.2 KB  r_evals/final_compare_20261213/v4_vs_baselines_12seeds/manifest.json -> results/2026-12-13_final_compare/data/v4_vs_baselines_12seeds/manifest.json
+  MOVE   976.6 KB  r_evals/final_compare_20261213/v4_vs_baselines_12seeds/table.png -> results/2026-12-13_final_compare/media/v4_vs_baselines_12seeds/table.png
+  MOVE     3.7 KB  r_evals/final_compare_20261213/v4_vs_baselines_12seeds/README.txt -> results/2026-12-13_final_compare/data/v4_vs_baselines_12seeds/README.txt
+  MOVE    75.9 KB  r_evals/final_compare_20261213/v4_vs_baselines_12seeds/boxplot_reward.png -> results/2026-12-13_final_compare/media/v4_vs_baselines_12seeds/boxplot_reward.png
+  MOVE    63.7 KB  r_evals/final_compare_20261213/v4_vs_baselines_12seeds/boxplot_defense_success_rate.png -> results/2026-12-13_final_compare/media/v4_vs_baselines_12seeds/boxplot_defense_success_rate.png
+  MOVE     5.1 KB  r_evals/mag1_field_20261214/action_check.py -> archive/mag/data/mag1_field_20261214/action_check.py
+  MOVE     5.8 KB  r_evals/mag1_field_20261214/field_check.py -> archive/mag/data/mag1_field_20261214/field_check.py
+  MOVE     1.7 KB  r_evals/mag1_field_20261214/field_check.json -> archive/mag/data/mag1_field_20261214/field_check.json
+  MOVE     1.1 KB  r_evals/mag1_field_20261214/action_check.json -> archive/mag/data/mag1_field_20261214/action_check.json
+  MOVE     2.0 KB  r_evals/mag1_field_20261214/README.md -> archive/mag/data/mag1_field_20261214/README.md
+  MOVE     2.7 KB  r_evals/mag1_plan_20261214/mag1_plan.json -> archive/mag/data/mag1_plan_20261214/mag1_plan.json
+  MOVE     2.9 KB  r_evals/mag1_plan_20261214/mag1_plan.log -> archive/mag/data/mag1_plan_20261214/mag1_plan.log
+  MOVE     5.1 KB  r_evals/mag1_plan_20261214/mag1_plan.py -> archive/mag/data/mag1_plan_20261214/mag1_plan.py
+  MOVE     1.3 KB  r_evals/mag1_plan_20261214/README.md -> archive/mag/data/mag1_plan_20261214/README.md
+  MOVE      214 B  r_evals/mag2_field_20261214/compare.log -> archive/mag/data/mag2_field_20261214/compare.log
+  MOVE    94.9 KB  r_evals/mag2_field_20261214/field_seed1.png -> archive/mag/media/mag2_field_20261214/field_seed1.png
+  MOVE     1.2 KB  r_evals/mag2_field_20261214/early_2seeds.log -> archive/mag/data/mag2_field_20261214/early_2seeds.log
+  MOVE    81.9 KB  r_evals/mag2_field_20261214/field_seed1003.png -> archive/mag/media/mag2_field_20261214/field_seed1003.png
+  MOVE     1.3 KB  r_evals/mag2_field_20261214/metrics.json -> archive/mag/data/mag2_field_20261214/metrics.json
+  MOVE    83.7 KB  r_evals/mag2_field_20261214/field_seed1001.png -> archive/mag/media/mag2_field_20261214/field_seed1001.png
+  MOVE    10.7 KB  r_evals/mag2_field_20261214/compare.py -> archive/mag/data/mag2_field_20261214/compare.py
+  MOVE      608 B  r_evals/mag2_field_20261214/metrics_random.json -> archive/mag/data/mag2_field_20261214/metrics_random.json
+  MOVE     2.2 KB  r_evals/mag2_field_20261214/diag/gate_stats.py -> archive/mag/data/mag2_field_20261214/diag/gate_stats.py
+  MOVE    17.9 KB  r_evals/mag2_field_20261214/diag/probe_qdetach.out -> archive/mag/data/mag2_field_20261214/diag/probe_qdetach.out
+  MOVE     1.8 KB  r_evals/mag2_field_20261214/diag/timeline_1001.jsonl -> archive/mag/data/mag2_field_20261214/diag/timeline_1001.jsonl
+  MOVE      807 B  r_evals/mag2_field_20261214/diag/gate_1003.json -> archive/mag/data/mag2_field_20261214/diag/gate_1003.json
+  MOVE      441 B  r_evals/mag2_field_20261214/diag/timeline_nofield.jsonl -> archive/mag/data/mag2_field_20261214/diag/timeline_nofield.jsonl
+  MOVE     2.3 KB  r_evals/mag2_field_20261214/diag/timeline.py -> archive/mag/data/mag2_field_20261214/diag/timeline.py
+  MOVE    19.9 KB  r_evals/mag2_field_20261214/diag/probe_noint.out -> archive/mag/data/mag2_field_20261214/diag/probe_noint.out
+  MOVE     1.8 KB  r_evals/mag2_field_20261214/diag/run_probes.sh -> archive/mag/data/mag2_field_20261214/diag/run_probes.sh
+  MOVE      809 B  r_evals/mag2_field_20261214/diag/gate_1001.json -> archive/mag/data/mag2_field_20261214/diag/gate_1001.json
+  MOVE      438 B  r_evals/mag2_field_20261214/diag/timeline_noint.jsonl -> archive/mag/data/mag2_field_20261214/diag/timeline_noint.jsonl
+  MOVE      822 B  r_evals/mag2_field_20261214/diag/probes.log -> archive/mag/data/mag2_field_20261214/diag/probes.log
+  MOVE     1.4 KB  r_evals/mag2_field_20261214/diag/README.md -> archive/mag/data/mag2_field_20261214/diag/README.md
+  MOVE    19.9 KB  r_evals/mag2_field_20261214/diag/probe_nofield.out -> archive/mag/data/mag2_field_20261214/diag/probe_nofield.out
+  MOVE      440 B  r_evals/mag2_field_20261214/diag/timeline_qdetach.jsonl -> archive/mag/data/mag2_field_20261214/diag/timeline_qdetach.jsonl
+  MOVE    19.4 KB  r_evals/mag3_field_20261217/probe_lmerge.out -> archive/mag/data/mag3_field_20261217/probe_lmerge.out
+  MOVE   182.6 KB  r_evals/mag3_field_20261217/field_seed1005.png -> archive/mag/media/mag3_field_20261217/field_seed1005.png
+  MOVE     2.2 KB  r_evals/mag3_field_20261217/timeline.py -> archive/mag/data/mag3_field_20261217/timeline.py
+  MOVE    95.5 KB  r_evals/mag3_field_20261217/probe_field_seed1001.png -> archive/mag/media/mag3_field_20261217/probe_field_seed1001.png
+  MOVE     1.9 KB  r_evals/mag3_field_20261217/run_probes.sh -> archive/mag/data/mag3_field_20261217/run_probes.sh
+  MOVE      175 B  r_evals/mag3_field_20261217/probe_decision.json -> archive/mag/data/mag3_field_20261217/probe_decision.json
+  MOVE   195.9 KB  r_evals/mag3_field_20261217/field_seed1003.png -> archive/mag/media/mag3_field_20261217/field_seed1003.png
+  MOVE      428 B  r_evals/mag3_field_20261217/timeline_probe.jsonl -> archive/mag/data/mag3_field_20261217/timeline_probe.jsonl
+  MOVE      205 B  r_evals/mag3_field_20261217/decision.json -> archive/mag/data/mag3_field_20261217/decision.json
+  MOVE      284 B  r_evals/mag3_field_20261217/probes.log -> archive/mag/data/mag3_field_20261217/probes.log
+  MOVE     3.2 KB  r_evals/mag3_field_20261217/metrics.json -> archive/mag/data/mag3_field_20261217/metrics.json
+  MOVE    19.9 KB  r_evals/mag3_field_20261217/probe_mag3.out -> archive/mag/data/mag3_field_20261217/probe_mag3.out
+  MOVE   192.5 KB  r_evals/mag3_field_20261217/field_seed1001.png -> archive/mag/media/mag3_field_20261217/field_seed1001.png
+  MOVE     3.5 KB  r_evals/mag3_field_20261217/compare.py -> archive/mag/data/mag3_field_20261217/compare.py
+  MOVE     1.0 KB  r_evals/mag3_field_20261217/probe_metrics.json -> archive/mag/data/mag3_field_20261217/probe_metrics.json
+  MOVE     4.7 KB  r_evals/plan_homogeneity_20261210/homogeneity.py -> results/2026-12-10_plan_homogeneity/data/homogeneity.py
+  MOVE      822 B  r_evals/plan_homogeneity_20261210/homogeneity_summary.txt -> results/2026-12-10_plan_homogeneity/data/homogeneity_summary.txt
+  MOVE     7.8 KB  r_evals/plan_homogeneity_20261210/homogeneity.json -> results/2026-12-10_plan_homogeneity/data/homogeneity.json
+  MOVE     1.4 KB  r_evals/plan_knockout_20261210/run_knockouts.sh -> results/2026-12-10_plan_knockout/data/run_knockouts.sh
+  MOVE     2.6 KB  r_evals/plan_knockout_20261210/knockout_eval.py -> results/2026-12-10_plan_knockout/data/knockout_eval.py
+  MOVE     3.2 KB  r_evals/plan_knockout_20261210/summarise.py -> results/2026-12-10_plan_knockout/data/summarise.py
+  MOVE     1.6 KB  r_evals/plan_knockout_20261210/run_knockouts.log -> results/2026-12-10_plan_knockout/data/run_knockouts.log
+  MOVE     1.5 KB  r_evals/plan_knockout_20261210/knockout_summary.txt -> results/2026-12-10_plan_knockout/data/knockout_summary.txt
+  MOVE     4.8 MB  r_evals/plan_knockout_20261210/v4_std/tau/seed1001/events.jsonl -> results/2026-12-10_plan_knockout/data/v4_std/tau/seed1001/events.jsonl
+  MOVE   363.2 KB  r_evals/plan_knockout_20261210/v4_std/tau/seed1001/episodes.csv -> results/2026-12-10_plan_knockout/data/v4_std/tau/seed1001/episodes.csv
+  MOVE     3.8 KB  r_evals/plan_knockout_20261210/v4_std/tau/seed1001/summary.json -> results/2026-12-10_plan_knockout/data/v4_std/tau/seed1001/summary.json
+  MOVE     3.9 MB  r_evals/plan_knockout_20261210/v4_std/tau/seed1003/events.jsonl -> results/2026-12-10_plan_knockout/data/v4_std/tau/seed1003/events.jsonl
+  MOVE   366.9 KB  r_evals/plan_knockout_20261210/v4_std/tau/seed1003/episodes.csv -> results/2026-12-10_plan_knockout/data/v4_std/tau/seed1003/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v4_std/tau/seed1003/summary.json -> results/2026-12-10_plan_knockout/data/v4_std/tau/seed1003/summary.json
+  MOVE     4.5 MB  r_evals/plan_knockout_20261210/v4_std/tau/seed1011/events.jsonl -> results/2026-12-10_plan_knockout/data/v4_std/tau/seed1011/events.jsonl
+  MOVE   363.3 KB  r_evals/plan_knockout_20261210/v4_std/tau/seed1011/episodes.csv -> results/2026-12-10_plan_knockout/data/v4_std/tau/seed1011/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v4_std/tau/seed1011/summary.json -> results/2026-12-10_plan_knockout/data/v4_std/tau/seed1011/summary.json
+  MOVE     4.4 MB  r_evals/plan_knockout_20261210/v4_std/tau/seed1009/events.jsonl -> results/2026-12-10_plan_knockout/data/v4_std/tau/seed1009/events.jsonl
+  MOVE   366.3 KB  r_evals/plan_knockout_20261210/v4_std/tau/seed1009/episodes.csv -> results/2026-12-10_plan_knockout/data/v4_std/tau/seed1009/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v4_std/tau/seed1009/summary.json -> results/2026-12-10_plan_knockout/data/v4_std/tau/seed1009/summary.json
+  MOVE     4.7 MB  r_evals/plan_knockout_20261210/v4_std/tau/seed1005/events.jsonl -> results/2026-12-10_plan_knockout/data/v4_std/tau/seed1005/events.jsonl
+  MOVE   365.3 KB  r_evals/plan_knockout_20261210/v4_std/tau/seed1005/episodes.csv -> results/2026-12-10_plan_knockout/data/v4_std/tau/seed1005/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v4_std/tau/seed1005/summary.json -> results/2026-12-10_plan_knockout/data/v4_std/tau/seed1005/summary.json
+  MOVE     4.6 MB  r_evals/plan_knockout_20261210/v4_std/tau/seed1007/events.jsonl -> results/2026-12-10_plan_knockout/data/v4_std/tau/seed1007/events.jsonl
+  MOVE   366.0 KB  r_evals/plan_knockout_20261210/v4_std/tau/seed1007/episodes.csv -> results/2026-12-10_plan_knockout/data/v4_std/tau/seed1007/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v4_std/tau/seed1007/summary.json -> results/2026-12-10_plan_knockout/data/v4_std/tau/seed1007/summary.json
+  MOVE     4.8 MB  r_evals/plan_knockout_20261210/v4_std/z/seed1001/events.jsonl -> results/2026-12-10_plan_knockout/data/v4_std/z/seed1001/events.jsonl
+  MOVE   363.2 KB  r_evals/plan_knockout_20261210/v4_std/z/seed1001/episodes.csv -> results/2026-12-10_plan_knockout/data/v4_std/z/seed1001/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v4_std/z/seed1001/summary.json -> results/2026-12-10_plan_knockout/data/v4_std/z/seed1001/summary.json
+  MOVE     4.1 MB  r_evals/plan_knockout_20261210/v4_std/z/seed1003/events.jsonl -> results/2026-12-10_plan_knockout/data/v4_std/z/seed1003/events.jsonl
+  MOVE   364.6 KB  r_evals/plan_knockout_20261210/v4_std/z/seed1003/episodes.csv -> results/2026-12-10_plan_knockout/data/v4_std/z/seed1003/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v4_std/z/seed1003/summary.json -> results/2026-12-10_plan_knockout/data/v4_std/z/seed1003/summary.json
+  MOVE     4.7 MB  r_evals/plan_knockout_20261210/v4_std/z/seed1011/events.jsonl -> results/2026-12-10_plan_knockout/data/v4_std/z/seed1011/events.jsonl
+  MOVE   363.3 KB  r_evals/plan_knockout_20261210/v4_std/z/seed1011/episodes.csv -> results/2026-12-10_plan_knockout/data/v4_std/z/seed1011/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v4_std/z/seed1011/summary.json -> results/2026-12-10_plan_knockout/data/v4_std/z/seed1011/summary.json
+  MOVE     4.8 MB  r_evals/plan_knockout_20261210/v4_std/z/seed1009/events.jsonl -> results/2026-12-10_plan_knockout/data/v4_std/z/seed1009/events.jsonl
+  MOVE   365.1 KB  r_evals/plan_knockout_20261210/v4_std/z/seed1009/episodes.csv -> results/2026-12-10_plan_knockout/data/v4_std/z/seed1009/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v4_std/z/seed1009/summary.json -> results/2026-12-10_plan_knockout/data/v4_std/z/seed1009/summary.json
+  MOVE     4.8 MB  r_evals/plan_knockout_20261210/v4_std/z/seed1005/events.jsonl -> results/2026-12-10_plan_knockout/data/v4_std/z/seed1005/events.jsonl
+  MOVE   366.1 KB  r_evals/plan_knockout_20261210/v4_std/z/seed1005/episodes.csv -> results/2026-12-10_plan_knockout/data/v4_std/z/seed1005/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v4_std/z/seed1005/summary.json -> results/2026-12-10_plan_knockout/data/v4_std/z/seed1005/summary.json
+  MOVE     4.7 MB  r_evals/plan_knockout_20261210/v4_std/z/seed1007/events.jsonl -> results/2026-12-10_plan_knockout/data/v4_std/z/seed1007/events.jsonl
+  MOVE   363.8 KB  r_evals/plan_knockout_20261210/v4_std/z/seed1007/episodes.csv -> results/2026-12-10_plan_knockout/data/v4_std/z/seed1007/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v4_std/z/seed1007/summary.json -> results/2026-12-10_plan_knockout/data/v4_std/z/seed1007/summary.json
+  MOVE     4.8 MB  r_evals/plan_knockout_20261210/v4_std/both/seed1001/events.jsonl -> results/2026-12-10_plan_knockout/data/v4_std/both/seed1001/events.jsonl
+  MOVE   365.1 KB  r_evals/plan_knockout_20261210/v4_std/both/seed1001/episodes.csv -> results/2026-12-10_plan_knockout/data/v4_std/both/seed1001/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v4_std/both/seed1001/summary.json -> results/2026-12-10_plan_knockout/data/v4_std/both/seed1001/summary.json
+  MOVE     3.9 MB  r_evals/plan_knockout_20261210/v4_std/both/seed1003/events.jsonl -> results/2026-12-10_plan_knockout/data/v4_std/both/seed1003/events.jsonl
+  MOVE   366.8 KB  r_evals/plan_knockout_20261210/v4_std/both/seed1003/episodes.csv -> results/2026-12-10_plan_knockout/data/v4_std/both/seed1003/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v4_std/both/seed1003/summary.json -> results/2026-12-10_plan_knockout/data/v4_std/both/seed1003/summary.json
+  MOVE     4.6 MB  r_evals/plan_knockout_20261210/v4_std/both/seed1011/events.jsonl -> results/2026-12-10_plan_knockout/data/v4_std/both/seed1011/events.jsonl
+  MOVE   361.9 KB  r_evals/plan_knockout_20261210/v4_std/both/seed1011/episodes.csv -> results/2026-12-10_plan_knockout/data/v4_std/both/seed1011/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v4_std/both/seed1011/summary.json -> results/2026-12-10_plan_knockout/data/v4_std/both/seed1011/summary.json
+  MOVE     4.4 MB  r_evals/plan_knockout_20261210/v4_std/both/seed1009/events.jsonl -> results/2026-12-10_plan_knockout/data/v4_std/both/seed1009/events.jsonl
+  MOVE   365.6 KB  r_evals/plan_knockout_20261210/v4_std/both/seed1009/episodes.csv -> results/2026-12-10_plan_knockout/data/v4_std/both/seed1009/episodes.csv
+  MOVE     3.8 KB  r_evals/plan_knockout_20261210/v4_std/both/seed1009/summary.json -> results/2026-12-10_plan_knockout/data/v4_std/both/seed1009/summary.json
+  MOVE     4.7 MB  r_evals/plan_knockout_20261210/v4_std/both/seed1005/events.jsonl -> results/2026-12-10_plan_knockout/data/v4_std/both/seed1005/events.jsonl
+  MOVE   364.1 KB  r_evals/plan_knockout_20261210/v4_std/both/seed1005/episodes.csv -> results/2026-12-10_plan_knockout/data/v4_std/both/seed1005/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v4_std/both/seed1005/summary.json -> results/2026-12-10_plan_knockout/data/v4_std/both/seed1005/summary.json
+  MOVE     4.6 MB  r_evals/plan_knockout_20261210/v4_std/both/seed1007/events.jsonl -> results/2026-12-10_plan_knockout/data/v4_std/both/seed1007/events.jsonl
+  MOVE   365.7 KB  r_evals/plan_knockout_20261210/v4_std/both/seed1007/episodes.csv -> results/2026-12-10_plan_knockout/data/v4_std/both/seed1007/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v4_std/both/seed1007/summary.json -> results/2026-12-10_plan_knockout/data/v4_std/both/seed1007/summary.json
+  MOVE     4.8 MB  r_evals/plan_knockout_20261210/v5_FL/tau/seed1001/events.jsonl -> results/2026-12-10_plan_knockout/data/v5_FL/tau/seed1001/events.jsonl
+  MOVE   370.3 KB  r_evals/plan_knockout_20261210/v5_FL/tau/seed1001/episodes.csv -> results/2026-12-10_plan_knockout/data/v5_FL/tau/seed1001/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v5_FL/tau/seed1001/summary.json -> results/2026-12-10_plan_knockout/data/v5_FL/tau/seed1001/summary.json
+  MOVE     4.8 MB  r_evals/plan_knockout_20261210/v5_FL/tau/seed1003/events.jsonl -> results/2026-12-10_plan_knockout/data/v5_FL/tau/seed1003/events.jsonl
+  MOVE   364.5 KB  r_evals/plan_knockout_20261210/v5_FL/tau/seed1003/episodes.csv -> results/2026-12-10_plan_knockout/data/v5_FL/tau/seed1003/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v5_FL/tau/seed1003/summary.json -> results/2026-12-10_plan_knockout/data/v5_FL/tau/seed1003/summary.json
+  MOVE     3.7 MB  r_evals/plan_knockout_20261210/v5_FL/tau/seed1011/events.jsonl -> results/2026-12-10_plan_knockout/data/v5_FL/tau/seed1011/events.jsonl
+  MOVE   369.0 KB  r_evals/plan_knockout_20261210/v5_FL/tau/seed1011/episodes.csv -> results/2026-12-10_plan_knockout/data/v5_FL/tau/seed1011/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v5_FL/tau/seed1011/summary.json -> results/2026-12-10_plan_knockout/data/v5_FL/tau/seed1011/summary.json
+  MOVE     4.9 MB  r_evals/plan_knockout_20261210/v5_FL/tau/seed1009/events.jsonl -> results/2026-12-10_plan_knockout/data/v5_FL/tau/seed1009/events.jsonl
+  MOVE   372.0 KB  r_evals/plan_knockout_20261210/v5_FL/tau/seed1009/episodes.csv -> results/2026-12-10_plan_knockout/data/v5_FL/tau/seed1009/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v5_FL/tau/seed1009/summary.json -> results/2026-12-10_plan_knockout/data/v5_FL/tau/seed1009/summary.json
+  MOVE     3.9 MB  r_evals/plan_knockout_20261210/v5_FL/tau/seed1005/events.jsonl -> results/2026-12-10_plan_knockout/data/v5_FL/tau/seed1005/events.jsonl
+  MOVE   373.7 KB  r_evals/plan_knockout_20261210/v5_FL/tau/seed1005/episodes.csv -> results/2026-12-10_plan_knockout/data/v5_FL/tau/seed1005/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v5_FL/tau/seed1005/summary.json -> results/2026-12-10_plan_knockout/data/v5_FL/tau/seed1005/summary.json
+  MOVE     4.4 MB  r_evals/plan_knockout_20261210/v5_FL/tau/seed1007/events.jsonl -> results/2026-12-10_plan_knockout/data/v5_FL/tau/seed1007/events.jsonl
+  MOVE   366.2 KB  r_evals/plan_knockout_20261210/v5_FL/tau/seed1007/episodes.csv -> results/2026-12-10_plan_knockout/data/v5_FL/tau/seed1007/episodes.csv
+  MOVE     3.8 KB  r_evals/plan_knockout_20261210/v5_FL/tau/seed1007/summary.json -> results/2026-12-10_plan_knockout/data/v5_FL/tau/seed1007/summary.json
+  MOVE     4.7 MB  r_evals/plan_knockout_20261210/v5_FL/z/seed1001/events.jsonl -> results/2026-12-10_plan_knockout/data/v5_FL/z/seed1001/events.jsonl
+  MOVE   370.6 KB  r_evals/plan_knockout_20261210/v5_FL/z/seed1001/episodes.csv -> results/2026-12-10_plan_knockout/data/v5_FL/z/seed1001/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v5_FL/z/seed1001/summary.json -> results/2026-12-10_plan_knockout/data/v5_FL/z/seed1001/summary.json
+  MOVE     5.0 MB  r_evals/plan_knockout_20261210/v5_FL/z/seed1003/events.jsonl -> results/2026-12-10_plan_knockout/data/v5_FL/z/seed1003/events.jsonl
+  MOVE   366.2 KB  r_evals/plan_knockout_20261210/v5_FL/z/seed1003/episodes.csv -> results/2026-12-10_plan_knockout/data/v5_FL/z/seed1003/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v5_FL/z/seed1003/summary.json -> results/2026-12-10_plan_knockout/data/v5_FL/z/seed1003/summary.json
+  MOVE     3.8 MB  r_evals/plan_knockout_20261210/v5_FL/z/seed1011/events.jsonl -> results/2026-12-10_plan_knockout/data/v5_FL/z/seed1011/events.jsonl
+  MOVE   371.6 KB  r_evals/plan_knockout_20261210/v5_FL/z/seed1011/episodes.csv -> results/2026-12-10_plan_knockout/data/v5_FL/z/seed1011/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v5_FL/z/seed1011/summary.json -> results/2026-12-10_plan_knockout/data/v5_FL/z/seed1011/summary.json
+  MOVE     4.8 MB  r_evals/plan_knockout_20261210/v5_FL/z/seed1009/events.jsonl -> results/2026-12-10_plan_knockout/data/v5_FL/z/seed1009/events.jsonl
+  MOVE   370.0 KB  r_evals/plan_knockout_20261210/v5_FL/z/seed1009/episodes.csv -> results/2026-12-10_plan_knockout/data/v5_FL/z/seed1009/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v5_FL/z/seed1009/summary.json -> results/2026-12-10_plan_knockout/data/v5_FL/z/seed1009/summary.json
+  MOVE     4.0 MB  r_evals/plan_knockout_20261210/v5_FL/z/seed1005/events.jsonl -> results/2026-12-10_plan_knockout/data/v5_FL/z/seed1005/events.jsonl
+  MOVE   372.1 KB  r_evals/plan_knockout_20261210/v5_FL/z/seed1005/episodes.csv -> results/2026-12-10_plan_knockout/data/v5_FL/z/seed1005/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v5_FL/z/seed1005/summary.json -> results/2026-12-10_plan_knockout/data/v5_FL/z/seed1005/summary.json
+  MOVE     4.4 MB  r_evals/plan_knockout_20261210/v5_FL/z/seed1007/events.jsonl -> results/2026-12-10_plan_knockout/data/v5_FL/z/seed1007/events.jsonl
+  MOVE   366.8 KB  r_evals/plan_knockout_20261210/v5_FL/z/seed1007/episodes.csv -> results/2026-12-10_plan_knockout/data/v5_FL/z/seed1007/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v5_FL/z/seed1007/summary.json -> results/2026-12-10_plan_knockout/data/v5_FL/z/seed1007/summary.json
+  MOVE     5.0 MB  r_evals/plan_knockout_20261210/v5_FL/none/seed1003/events.jsonl -> results/2026-12-10_plan_knockout/data/v5_FL/none/seed1003/events.jsonl
+  MOVE   366.0 KB  r_evals/plan_knockout_20261210/v5_FL/none/seed1003/episodes.csv -> results/2026-12-10_plan_knockout/data/v5_FL/none/seed1003/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v5_FL/none/seed1003/summary.json -> results/2026-12-10_plan_knockout/data/v5_FL/none/seed1003/summary.json
+  MOVE     4.7 MB  r_evals/plan_knockout_20261210/v5_FL/both/seed1001/events.jsonl -> results/2026-12-10_plan_knockout/data/v5_FL/both/seed1001/events.jsonl
+  MOVE   370.7 KB  r_evals/plan_knockout_20261210/v5_FL/both/seed1001/episodes.csv -> results/2026-12-10_plan_knockout/data/v5_FL/both/seed1001/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v5_FL/both/seed1001/summary.json -> results/2026-12-10_plan_knockout/data/v5_FL/both/seed1001/summary.json
+  MOVE     4.7 MB  r_evals/plan_knockout_20261210/v5_FL/both/seed1003/events.jsonl -> results/2026-12-10_plan_knockout/data/v5_FL/both/seed1003/events.jsonl
+  MOVE   364.5 KB  r_evals/plan_knockout_20261210/v5_FL/both/seed1003/episodes.csv -> results/2026-12-10_plan_knockout/data/v5_FL/both/seed1003/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v5_FL/both/seed1003/summary.json -> results/2026-12-10_plan_knockout/data/v5_FL/both/seed1003/summary.json
+  MOVE     3.7 MB  r_evals/plan_knockout_20261210/v5_FL/both/seed1011/events.jsonl -> results/2026-12-10_plan_knockout/data/v5_FL/both/seed1011/events.jsonl
+  MOVE   369.2 KB  r_evals/plan_knockout_20261210/v5_FL/both/seed1011/episodes.csv -> results/2026-12-10_plan_knockout/data/v5_FL/both/seed1011/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v5_FL/both/seed1011/summary.json -> results/2026-12-10_plan_knockout/data/v5_FL/both/seed1011/summary.json
+  MOVE     4.7 MB  r_evals/plan_knockout_20261210/v5_FL/both/seed1009/events.jsonl -> results/2026-12-10_plan_knockout/data/v5_FL/both/seed1009/events.jsonl
+  MOVE   370.9 KB  r_evals/plan_knockout_20261210/v5_FL/both/seed1009/episodes.csv -> results/2026-12-10_plan_knockout/data/v5_FL/both/seed1009/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v5_FL/both/seed1009/summary.json -> results/2026-12-10_plan_knockout/data/v5_FL/both/seed1009/summary.json
+  MOVE     3.9 MB  r_evals/plan_knockout_20261210/v5_FL/both/seed1005/events.jsonl -> results/2026-12-10_plan_knockout/data/v5_FL/both/seed1005/events.jsonl
+  MOVE   372.8 KB  r_evals/plan_knockout_20261210/v5_FL/both/seed1005/episodes.csv -> results/2026-12-10_plan_knockout/data/v5_FL/both/seed1005/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v5_FL/both/seed1005/summary.json -> results/2026-12-10_plan_knockout/data/v5_FL/both/seed1005/summary.json
+  MOVE     4.4 MB  r_evals/plan_knockout_20261210/v5_FL/both/seed1007/events.jsonl -> results/2026-12-10_plan_knockout/data/v5_FL/both/seed1007/events.jsonl
+  MOVE   367.6 KB  r_evals/plan_knockout_20261210/v5_FL/both/seed1007/episodes.csv -> results/2026-12-10_plan_knockout/data/v5_FL/both/seed1007/episodes.csv
+  MOVE     3.9 KB  r_evals/plan_knockout_20261210/v5_FL/both/seed1007/summary.json -> results/2026-12-10_plan_knockout/data/v5_FL/both/seed1007/summary.json
+  MOVE    19.3 KB  r_evals/ram_20261214/probe_v42.log -> results/2026-12-14_ram/data/probe_v42.log
+  MOVE    20.1 KB  r_evals/ram_20261214/probe_mag2b.log -> results/2026-12-14_ram/data/probe_mag2b.log
+  MOVE      766 B  r_evals/ram_20261214/probe_mag2.txt -> results/2026-12-14_ram/data/probe_mag2.txt
+  MOVE     2.8 KB  r_evals/ram_20261214/guard.log -> results/2026-12-14_ram/data/guard.log
+  MOVE     1.2 KB  r_evals/ram_20261214/views.py -> results/2026-12-14_ram/data/views.py
+  MOVE      886 B  r_evals/ram_20261214/probe_v42.txt -> results/2026-12-14_ram/data/probe_v42.txt
+  MOVE    21.0 KB  r_evals/ram_20261214/probe_mag2.log -> results/2026-12-14_ram/data/probe_mag2.log
+  MOVE    17.8 KB  r_evals/ram_20261214/probe_v42_K6.log -> results/2026-12-14_ram/data/probe_v42_K6.log
+  MOVE    18.1 KB  r_evals/ram_20261214/probe_v42_latent.log -> results/2026-12-14_ram/data/probe_v42_latent.log
+  MOVE     1.4 KB  r_evals/ram_20261214/rss_probe.sh -> results/2026-12-14_ram/data/rss_probe.sh
+  MOVE     1.7 KB  r_evals/ram_20261214/window_size.py -> results/2026-12-14_ram/data/window_size.py
+  MOVE      907 B  r_evals/ram_20261214/probe_mag2b.txt -> results/2026-12-14_ram/data/probe_mag2b.txt
+  MOVE     1.7 KB  r_evals/ram_20261214/probe.out -> results/2026-12-14_ram/data/probe.out
+  MOVE    24.6 KB  r_evals/seeds12/12seeds_S5/table.csv -> results/2026-12-06_seeds12/data/12seeds_S5/table.csv
+  MOVE    61.1 KB  r_evals/seeds12/12seeds_S5/boxplot_defenses_succeeded.png -> results/2026-12-06_seeds12/media/12seeds_S5/boxplot_defenses_succeeded.png
+  MOVE    68.8 KB  r_evals/seeds12/12seeds_S5/boxplot_deliveries.png -> results/2026-12-06_seeds12/media/12seeds_S5/boxplot_deliveries.png
+  MOVE    68.1 KB  r_evals/seeds12/12seeds_S5/boxplot_resources_collected.png -> results/2026-12-06_seeds12/media/12seeds_S5/boxplot_resources_collected.png
+  MOVE   218.9 KB  r_evals/seeds12/12seeds_S5/training_curves.png -> results/2026-12-06_seeds12/media/12seeds_S5/training_curves.png
+  MOVE    60.6 KB  r_evals/seeds12/12seeds_S5/boxplot_defenses_failed.png -> results/2026-12-06_seeds12/media/12seeds_S5/boxplot_defenses_failed.png
+  MOVE     4.1 KB  r_evals/seeds12/12seeds_S5/tier_list.txt -> results/2026-12-06_seeds12/data/12seeds_S5/tier_list.txt
+  MOVE    33.3 KB  r_evals/seeds12/12seeds_S5/training_curves.csv -> results/2026-12-06_seeds12/data/12seeds_S5/training_curves.csv
+  MOVE     4.2 KB  r_evals/seeds12/12seeds_S5/manifest.json -> results/2026-12-06_seeds12/data/12seeds_S5/manifest.json
+  MOVE   976.6 KB  r_evals/seeds12/12seeds_S5/table.png -> results/2026-12-06_seeds12/media/12seeds_S5/table.png
+  MOVE     3.7 KB  r_evals/seeds12/12seeds_S5/README.txt -> results/2026-12-06_seeds12/data/12seeds_S5/README.txt
+  MOVE    75.9 KB  r_evals/seeds12/12seeds_S5/boxplot_reward.png -> results/2026-12-06_seeds12/media/12seeds_S5/boxplot_reward.png
+  MOVE    63.7 KB  r_evals/seeds12/12seeds_S5/boxplot_defense_success_rate.png -> results/2026-12-06_seeds12/media/12seeds_S5/boxplot_defense_success_rate.png
+  MOVE   672.7 KB  r_evals/strategy_matrix_20261210/strategy_v5_FL_seed1003_best_val_step007301040_S5_162.9.gif -> results/2026-12-10_strategy_matrix/media/strategy_v5_FL_seed1003_best_val_step007301040_S5_162.9.gif
+  MOVE   195.1 KB  r_evals/strategy_matrix_20261210/strategy_v4_obs02_seed1011_best_val_step007400800_S5_160.0.csv -> results/2026-12-10_strategy_matrix/data/strategy_v4_obs02_seed1011_best_val_step007400800_S5_160.0.csv
+  MOVE   207.1 KB  r_evals/strategy_matrix_20261210/strategy_v5_FL_seed1003_best_val_step007301040_S5_162.9.csv -> results/2026-12-10_strategy_matrix/data/strategy_v5_FL_seed1003_best_val_step007301040_S5_162.9.csv
+  MOVE   175.9 KB  r_evals/strategy_matrix_20261210/strategy_v4_obs02_seed1011_best_val_step007400800_S5_160.0.png -> results/2026-12-10_strategy_matrix/media/strategy_v4_obs02_seed1011_best_val_step007400800_S5_160.0.png
+  MOVE   114.6 KB  r_evals/strategy_matrix_20261210/strategy_v5_FL_seed1003_best_val_step007301040_S5_162.9.png -> results/2026-12-10_strategy_matrix/media/strategy_v5_FL_seed1003_best_val_step007301040_S5_162.9.png
+  MOVE   700.3 KB  r_evals/strategy_matrix_20261210/strategy_v4_obs02_seed1011_best_val_step007400800_S5_160.0.gif -> results/2026-12-10_strategy_matrix/media/strategy_v4_obs02_seed1011_best_val_step007400800_S5_160.0.gif
+  MOVE   177.1 KB  r_evals/strategy_matrix_20261210/strategy_v4_std_seed1005_best_val_step007200120_S5_151.3.png -> results/2026-12-10_strategy_matrix/media/strategy_v4_std_seed1005_best_val_step007200120_S5_151.3.png
+  MOVE   195.6 KB  r_evals/strategy_matrix_20261210/strategy_v4_std_seed1005_best_val_step007200120_S5_151.3.csv -> results/2026-12-10_strategy_matrix/data/strategy_v4_std_seed1005_best_val_step007200120_S5_151.3.csv
+  MOVE   714.2 KB  r_evals/strategy_matrix_20261210/strategy_v4_std_seed1005_best_val_step007200120_S5_151.3.gif -> results/2026-12-10_strategy_matrix/media/strategy_v4_std_seed1005_best_val_step007200120_S5_151.3.gif
+  MOVE     2.6 KB  r_evals/strategy_matrix_20261210/v5_FL_seed1003_latent_jobs.json -> results/2026-12-10_strategy_matrix/data/v5_FL_seed1003_latent_jobs.json
+  MOVE    52.2 KB  r_evals/strategy_matrix_20261210/_recordings/v4_std/strategy/step_007200120.npz -> results/2026-12-10_strategy_matrix/data/_recordings/v4_std/strategy/step_007200120.npz
+  MOVE    71.1 KB  r_evals/strategy_matrix_20261210/_recordings/v5_FL/strategy/step_007301040.npz -> results/2026-12-10_strategy_matrix/data/_recordings/v5_FL/strategy/step_007301040.npz
+  MOVE    65.3 KB  r_evals/strategy_matrix_20261210/_recordings/v4_obs02/strategy/step_007400800.npz -> results/2026-12-10_strategy_matrix/data/_recordings/v4_obs02/strategy/step_007400800.npz
+  MOVE     2.6 MB  r_evals/v42_best_policy_seed1009_S5-0.gif -> ablations/v4.2/_reference/media/v42_best_policy_seed1009_S5-0.gif
+  MOVE     4.3 KB  r_evals/v42_latent_decoder_20261213/decoder_check.py -> archive/v5/data/v42_latent_decoder_20261213/decoder_check.py
+  MOVE     2.3 KB  r_evals/v42_latent_decoder_20261213/decoder_check.json -> archive/v5/data/v42_latent_decoder_20261213/decoder_check.json
+  MOVE     1.6 KB  r_evals/v42_latent_decoder_20261213/README.md -> archive/v5/data/v42_latent_decoder_20261213/README.md
+  MOVE     6.6 KB  r_evals/v42_obs02_early_eval_1001.log -> ablations/v4.2/obs02/data/v42_obs02_early_eval_1001.log
+  MOVE     6.6 KB  r_evals/v42_obs02_early_eval_1003.log -> ablations/v4.2/obs02/data/v42_obs02_early_eval_1003.log
+  MOVE    20.8 KB  r_evals/v42_report_20261216/13_box_obs02_v42_v4_copa_aqmix_S5.pdf -> results/2026-12-16_v42_report/media/13_box_obs02_v42_v4_copa_aqmix_S5.pdf
+  MOVE     2.0 MB  r_evals/v42_report_20261216/05_gif_copa_best_seed1005.gif -> results/2026-12-16_v42_report/media/05_gif_copa_best_seed1005.gif
+  MOVE    21.2 KB  r_evals/v42_report_20261216/10_workflow_v42_learned_vs_hardcoded.svg -> results/2026-12-16_v42_report/media/10_workflow_v42_learned_vs_hardcoded.svg
+  MOVE     2.0 MB  r_evals/v42_report_20261216/09_gif_v4_best_targets_1agent.gif -> results/2026-12-16_v42_report/media/09_gif_v4_best_targets_1agent.gif
+  MOVE    31.9 KB  r_evals/v42_report_20261216/15_box_plus_runs_S5_S4_S3.pdf -> results/2026-12-16_v42_report/media/15_box_plus_runs_S5_S4_S3.pdf
+  MOVE      549 B  r_evals/v42_report_20261216/13_obs02_S5.txt -> results/2026-12-16_v42_report/data/13_obs02_S5.txt
+  MOVE     2.6 MB  r_evals/v42_report_20261216/07_gif_v42_best_seed1009.gif -> results/2026-12-16_v42_report/media/07_gif_v42_best_seed1009.gif
+  MOVE     2.6 KB  r_evals/v42_report_20261216/17_task_success_plus_runs_all_sets.csv -> results/2026-12-16_v42_report/data/17_task_success_plus_runs_all_sets.csv
+  MOVE    26.4 KB  r_evals/v42_report_20261216/03_training_curves_v42_vs_baselines.pdf -> results/2026-12-16_v42_report/media/03_training_curves_v42_vs_baselines.pdf
+  MOVE      824 B  r_evals/v42_report_20261216/12_v4_top7_ablations_S5.txt -> results/2026-12-16_v42_report/data/12_v4_top7_ablations_S5.txt
+  MOVE      852 B  r_evals/v42_report_20261216/02_tasks_table_v42_vs_baselines_v4.csv -> results/2026-12-16_v42_report/data/02_tasks_table_v42_vs_baselines_v4.csv
+  MOVE     4.1 KB  r_evals/v42_report_20261216/04_all_runs_ranked_S5.txt -> results/2026-12-16_v42_report/data/04_all_runs_ranked_S5.txt
+  MOVE   109.1 KB  r_evals/v42_report_20261216/13_box_obs02_v42_v4_copa_aqmix_S5.png -> results/2026-12-16_v42_report/media/13_box_obs02_v42_v4_copa_aqmix_S5.png
+  MOVE   181.7 KB  r_evals/v42_report_20261216/11_strategy_matrix_v42_best.csv -> results/2026-12-16_v42_report/data/11_strategy_matrix_v42_best.csv
+  MOVE     3.0 MB  r_evals/v42_report_20261216/09_gif_v4_best_targets_5agents.gif -> results/2026-12-16_v42_report/media/09_gif_v4_best_targets_5agents.gif
+  MOVE   240.0 KB  r_evals/v42_report_20261216/17_task_success_plus_runs_all_sets.png -> results/2026-12-16_v42_report/media/17_task_success_plus_runs_all_sets.png
+  MOVE     2.0 MB  r_evals/v42_report_20261216/14_gif_aqmix_full_best_seed1007.gif -> results/2026-12-16_v42_report/media/14_gif_aqmix_full_best_seed1007.gif
+  MOVE     2.5 MB  r_evals/v42_report_20261216/08_gif_v4_best_seed1005.gif -> results/2026-12-16_v42_report/media/08_gif_v4_best_seed1005.gif
+  MOVE    86.3 KB  r_evals/v42_report_20261216/02_tasks_table_v42_vs_baselines_v4.png -> results/2026-12-16_v42_report/media/02_tasks_table_v42_vs_baselines_v4.png
+  MOVE    21.7 KB  r_evals/v42_report_20261216/01_box_v42_vs_baselines_S5.pdf -> results/2026-12-16_v42_report/media/01_box_v42_vs_baselines_S5.pdf
+  MOVE   244.7 KB  r_evals/v42_report_20261216/12_box_v4_top7_ablations_S5.png -> results/2026-12-16_v42_report/media/12_box_v4_top7_ablations_S5.png
+  MOVE     2.3 MB  r_evals/v42_report_20261216/11_strategy_matrix_v42_best.gif -> results/2026-12-16_v42_report/media/11_strategy_matrix_v42_best.gif
+  MOVE   220.3 KB  r_evals/v42_report_20261216/04_top10_runs_trimmed_S5.png -> results/2026-12-16_v42_report/media/04_top10_runs_trimmed_S5.png
+  MOVE   105.9 KB  r_evals/v42_report_20261216/03_training_curves_v42_vs_baselines.csv -> results/2026-12-16_v42_report/data/03_training_curves_v42_vs_baselines.csv
+  MOVE     2.9 KB  r_evals/v42_report_20261216/17_task_success_plus_runs_all_sets.md -> results/2026-12-16_v42_report/data/17_task_success_plus_runs_all_sets.md
+  MOVE   108.4 KB  r_evals/v42_report_20261216/01_box_v42_vs_baselines_S5.png -> results/2026-12-16_v42_report/media/01_box_v42_vs_baselines_S5.png
+  MOVE    92.4 KB  r_evals/v42_report_20261216/15_box_plus_runs_S5_S4_S3.png -> results/2026-12-16_v42_report/media/15_box_plus_runs_S5_S4_S3.png
+  MOVE    32.3 KB  r_evals/v42_report_20261216/16_box_plus_runs_S5_inv2_inv3.pdf -> results/2026-12-16_v42_report/media/16_box_plus_runs_S5_inv2_inv3.pdf
+  MOVE     2.0 MB  r_evals/v42_report_20261216/06_gif_aqmix_best_seed1019.gif -> results/2026-12-16_v42_report/media/06_gif_aqmix_best_seed1019.gif
+  MOVE   505.2 KB  r_evals/v42_report_20261216/10_workflow_v42_learned_vs_hardcoded.png -> results/2026-12-16_v42_report/media/10_workflow_v42_learned_vs_hardcoded.png
+  MOVE   303.0 KB  r_evals/v42_report_20261216/03_training_curves_v42_vs_baselines.png -> results/2026-12-16_v42_report/media/03_training_curves_v42_vs_baselines.png
+  MOVE     2.5 MB  r_evals/v42_report_20261216/09_gif_v4_best_targets_3agents.gif -> results/2026-12-16_v42_report/media/09_gif_v4_best_targets_3agents.gif
+  MOVE    98.7 KB  r_evals/v42_report_20261216/16_box_plus_runs_S5_inv2_inv3.png -> results/2026-12-16_v42_report/media/16_box_plus_runs_S5_inv2_inv3.png
+  MOVE   161.1 KB  r_evals/v42_report_20261216/11_strategy_matrix_v42_best.png -> results/2026-12-16_v42_report/media/11_strategy_matrix_v42_best.png
+  MOVE    24.5 KB  r_evals/v42_report_20261216/12_box_v4_top7_ablations_S5.pdf -> results/2026-12-16_v42_report/media/12_box_v4_top7_ablations_S5.pdf
+  MOVE     6.0 KB  r_evals/v42_report_20261216/README.md -> results/2026-12-16_v42_report/data/README.md
+  MOVE     1.0 KB  r_evals/v42_report_20261216/02_tasks_table_v42_vs_baselines_v4.md -> results/2026-12-16_v42_report/data/02_tasks_table_v42_vs_baselines_v4.md
+  MOVE     2.0 KB  r_evals/v42_report_20261216/04_top10_runs_trimmed_S5.md -> results/2026-12-16_v42_report/data/04_top10_runs_trimmed_S5.md
+  MOVE    42.7 KB  r_evals/v42_report_20261216/_recordings/v42_seed1009/strategy/step_007301040.npz -> results/2026-12-16_v42_report/data/_recordings/v42_seed1009/strategy/step_007301040.npz
+  MOVE    13.0 KB  r_evals/v42_report_20261216/make/evals.log -> results/2026-12-16_v42_report/data/make/evals.log
+  MOVE     1.8 KB  r_evals/v42_report_20261216/make/evals.sh -> results/2026-12-16_v42_report/data/make/evals.sh
+  MOVE    25.3 KB  r_evals/v42_report_20261216/make/report.py -> results/2026-12-16_v42_report/data/make/report.py
+  MOVE     5.8 KB  r_evals/v42_report_20261216/make/strategy.py -> results/2026-12-16_v42_report/data/make/strategy.py
+  MOVE     7.2 KB  r_evals/v42_report_20261216/make/gifs.py -> results/2026-12-16_v42_report/data/make/gifs.py
+  MOVE    21.1 KB  r_evals/v5fl_generalisation_20261212/v5fl_vs_v4_box_S4.pdf -> archive/v5/media/v5fl_generalisation_20261212/v5fl_vs_v4_box_S4.pdf
+  MOVE   103.5 KB  r_evals/v5fl_generalisation_20261212/v5fl_vs_v4_box_S5.png -> archive/v5/media/v5fl_generalisation_20261212/v5fl_vs_v4_box_S5.png
+  MOVE   103.9 KB  r_evals/v5fl_generalisation_20261212/v5fl_vs_v4_box_S5_inv2.png -> archive/v5/media/v5fl_generalisation_20261212/v5fl_vs_v4_box_S5_inv2.png
+  MOVE     3.2 KB  r_evals/v5fl_generalisation_20261212/v5fl_vs_v4_table.txt -> archive/v5/data/v5fl_generalisation_20261212/v5fl_vs_v4_table.txt
+  MOVE    21.3 KB  r_evals/v5fl_generalisation_20261212/v5fl_vs_v4_box_S5_inv3.pdf -> archive/v5/media/v5fl_generalisation_20261212/v5fl_vs_v4_box_S5_inv3.pdf
+  MOVE    98.5 KB  r_evals/v5fl_generalisation_20261212/v5fl_vs_v4_box_S3.png -> archive/v5/media/v5fl_generalisation_20261212/v5fl_vs_v4_box_S3.png
+  MOVE    21.4 KB  r_evals/v5fl_generalisation_20261212/v5fl_vs_v4_box_S5_inv2.pdf -> archive/v5/media/v5fl_generalisation_20261212/v5fl_vs_v4_box_S5_inv2.pdf
+  MOVE     2.7 MB  r_evals/v5fl_generalisation_20261212/policy_best_step007301040_S5_0.gif -> archive/v5/media/v5fl_generalisation_20261212/policy_best_step007301040_S5_0.gif
+  MOVE    20.7 KB  r_evals/v5fl_generalisation_20261212/v5fl_vs_v4_box_S3.pdf -> archive/v5/media/v5fl_generalisation_20261212/v5fl_vs_v4_box_S3.pdf
+  MOVE    99.2 KB  r_evals/v5fl_generalisation_20261212/v5fl_vs_v4_box_S4.png -> archive/v5/media/v5fl_generalisation_20261212/v5fl_vs_v4_box_S4.png
+  MOVE   105.5 KB  r_evals/v5fl_generalisation_20261212/v5fl_vs_v4_box_S5_inv3.png -> archive/v5/media/v5fl_generalisation_20261212/v5fl_vs_v4_box_S5_inv3.png
+  MOVE    21.9 KB  r_evals/v5fl_generalisation_20261212/v5fl_vs_v4_box_S5.pdf -> archive/v5/media/v5fl_generalisation_20261212/v5fl_vs_v4_box_S5.pdf
+  MOVE     3.2 KB  r_evals/v5fl_plan_vs_behaviour_20261214/plan_follow.log -> archive/v5/data/v5fl_plan_vs_behaviour_20261214/plan_follow.log
+  MOVE     5.2 KB  r_evals/v5fl_plan_vs_behaviour_20261214/plan_follow.py -> archive/v5/data/v5fl_plan_vs_behaviour_20261214/plan_follow.py
+  MOVE      644 B  r_evals/v5fl_plan_vs_behaviour_20261214/pairs_v42_latent.log -> archive/v5/data/v5fl_plan_vs_behaviour_20261214/pairs_v42_latent.log
+  MOVE    10.5 KB  r_evals/v5fl_plan_vs_behaviour_20261214/plan_follow_raw.json -> archive/v5/data/v5fl_plan_vs_behaviour_20261214/plan_follow_raw.json
+  MOVE     1.2 KB  r_evals/v5fl_plan_vs_behaviour_20261214/pairs_v4_std.json -> archive/v5/data/v5fl_plan_vs_behaviour_20261214/pairs_v4_std.json
+  MOVE      718 B  r_evals/v5fl_plan_vs_behaviour_20261214/pairs_v42_latent.json -> archive/v5/data/v5fl_plan_vs_behaviour_20261214/pairs_v42_latent.json
+  MOVE     1.2 KB  r_evals/v5fl_plan_vs_behaviour_20261214/pairs_v42_jobs.json -> archive/v5/data/v5fl_plan_vs_behaviour_20261214/pairs_v42_jobs.json
+  MOVE     1.1 KB  r_evals/v5fl_plan_vs_behaviour_20261214/pairs_v42_jobs.log -> archive/v5/data/v5fl_plan_vs_behaviour_20261214/pairs_v42_jobs.log
+  MOVE     3.7 KB  r_evals/v5fl_plan_vs_behaviour_20261214/pairs.py -> archive/v5/data/v5fl_plan_vs_behaviour_20261214/pairs.py
+  MOVE     3.0 KB  r_evals/v5fl_plan_vs_behaviour_20261214/plan_follow.json -> archive/v5/data/v5fl_plan_vs_behaviour_20261214/plan_follow.json
+  MOVE     1.1 KB  r_evals/v5fl_plan_vs_behaviour_20261214/pairs_fl.log -> archive/v5/data/v5fl_plan_vs_behaviour_20261214/pairs_fl.log
+  MOVE     1.1 KB  r_evals/v5fl_plan_vs_behaviour_20261214/pairs_mag1.log -> archive/v5/data/v5fl_plan_vs_behaviour_20261214/pairs_mag1.log
+  MOVE     1.2 KB  r_evals/v5fl_plan_vs_behaviour_20261214/pairs_v5_FL.json -> archive/v5/data/v5fl_plan_vs_behaviour_20261214/pairs_v5_FL.json
+  MOVE     1.1 KB  r_evals/v5fl_plan_vs_behaviour_20261214/pairs_v4.log -> archive/v5/data/v5fl_plan_vs_behaviour_20261214/pairs_v4.log
+  MOVE     2.5 KB  r_evals/v5fl_plan_vs_behaviour_20261214/README.md -> archive/v5/data/v5fl_plan_vs_behaviour_20261214/README.md
+  MOVE     1.2 KB  r_evals/v5fl_plan_vs_behaviour_20261214/pairs_mag1.json -> archive/v5/data/v5fl_plan_vs_behaviour_20261214/pairs_mag1.json
+
+## Merged into results_v4/<tag> before the results/ copy is deleted (20)
+  MERGE    4.2 MB  results/tr_AQF2/dashboard/aqmix_full_seed1001/scenario_dynamic.gif -> results_v4/tr_AQF2/dashboard/aqmix_full_seed1001/scenario_dynamic.gif (ends in ablations/A-QMIX/AQF2/data/tr_AQF2/dashboard/aqmix_full_seed1001/scenario_dynamic.gif)
+  MERGE    4.3 MB  results/tr_AQF2/dashboard/aqmix_full_seed1001/scenario_large.gif -> results_v4/tr_AQF2/dashboard/aqmix_full_seed1001/scenario_large.gif (ends in ablations/A-QMIX/AQF2/data/tr_AQF2/dashboard/aqmix_full_seed1001/scenario_large.gif)
+  MERGE    4.0 MB  results/tr_AQF2/dashboard/aqmix_full_seed1001/scenario_train.gif -> results_v4/tr_AQF2/dashboard/aqmix_full_seed1001/scenario_train.gif (ends in ablations/A-QMIX/AQF2/data/tr_AQF2/dashboard/aqmix_full_seed1001/scenario_train.gif)
+  MERGE     948 B  results/tr_AQF2/dashboard/aqmix_full_seed1001/status.json -> results_v4/tr_AQF2/dashboard/aqmix_full_seed1001/status.json (ends in ablations/A-QMIX/AQF2/data/tr_AQF2/dashboard/aqmix_full_seed1001/status.json)
+  MERGE    4.2 MB  results/tr_AQF2/dashboard/aqmix_full_seed1003/scenario_dynamic.gif -> results_v4/tr_AQF2/dashboard/aqmix_full_seed1003/scenario_dynamic.gif (ends in ablations/A-QMIX/AQF2/data/tr_AQF2/dashboard/aqmix_full_seed1003/scenario_dynamic.gif)
+  MERGE    4.4 MB  results/tr_AQF2/dashboard/aqmix_full_seed1003/scenario_large.gif -> results_v4/tr_AQF2/dashboard/aqmix_full_seed1003/scenario_large.gif (ends in ablations/A-QMIX/AQF2/data/tr_AQF2/dashboard/aqmix_full_seed1003/scenario_large.gif)
+  MERGE    3.7 MB  results/tr_AQF2/dashboard/aqmix_full_seed1003/scenario_train.gif -> results_v4/tr_AQF2/dashboard/aqmix_full_seed1003/scenario_train.gif (ends in ablations/A-QMIX/AQF2/data/tr_AQF2/dashboard/aqmix_full_seed1003/scenario_train.gif)
+  MERGE     948 B  results/tr_AQF2/dashboard/aqmix_full_seed1003/status.json -> results_v4/tr_AQF2/dashboard/aqmix_full_seed1003/status.json (ends in ablations/A-QMIX/AQF2/data/tr_AQF2/dashboard/aqmix_full_seed1003/status.json)
+  MERGE    4.1 MB  results/tr_AQF2/dashboard/aqmix_full_seed1005/scenario_dynamic.gif -> results_v4/tr_AQF2/dashboard/aqmix_full_seed1005/scenario_dynamic.gif (ends in ablations/A-QMIX/AQF2/data/tr_AQF2/dashboard/aqmix_full_seed1005/scenario_dynamic.gif)
+  MERGE    4.4 MB  results/tr_AQF2/dashboard/aqmix_full_seed1005/scenario_large.gif -> results_v4/tr_AQF2/dashboard/aqmix_full_seed1005/scenario_large.gif (ends in ablations/A-QMIX/AQF2/data/tr_AQF2/dashboard/aqmix_full_seed1005/scenario_large.gif)
+  MERGE    3.9 MB  results/tr_AQF2/dashboard/aqmix_full_seed1005/scenario_train.gif -> results_v4/tr_AQF2/dashboard/aqmix_full_seed1005/scenario_train.gif (ends in ablations/A-QMIX/AQF2/data/tr_AQF2/dashboard/aqmix_full_seed1005/scenario_train.gif)
+  MERGE     948 B  results/tr_AQF2/dashboard/aqmix_full_seed1005/status.json -> results_v4/tr_AQF2/dashboard/aqmix_full_seed1005/status.json (ends in ablations/A-QMIX/AQF2/data/tr_AQF2/dashboard/aqmix_full_seed1005/status.json)
+  MERGE    4.2 MB  results/tr_AQF2/dashboard/aqmix_full_seed1007/scenario_dynamic.gif -> results_v4/tr_AQF2/dashboard/aqmix_full_seed1007/scenario_dynamic.gif (ends in ablations/A-QMIX/AQF2/data/tr_AQF2/dashboard/aqmix_full_seed1007/scenario_dynamic.gif)
+  MERGE    4.4 MB  results/tr_AQF2/dashboard/aqmix_full_seed1007/scenario_large.gif -> results_v4/tr_AQF2/dashboard/aqmix_full_seed1007/scenario_large.gif (ends in ablations/A-QMIX/AQF2/data/tr_AQF2/dashboard/aqmix_full_seed1007/scenario_large.gif)
+  MERGE    3.7 MB  results/tr_AQF2/dashboard/aqmix_full_seed1007/scenario_train.gif -> results_v4/tr_AQF2/dashboard/aqmix_full_seed1007/scenario_train.gif (ends in ablations/A-QMIX/AQF2/data/tr_AQF2/dashboard/aqmix_full_seed1007/scenario_train.gif)
+  MERGE     948 B  results/tr_AQF2/dashboard/aqmix_full_seed1007/status.json -> results_v4/tr_AQF2/dashboard/aqmix_full_seed1007/status.json (ends in ablations/A-QMIX/AQF2/data/tr_AQF2/dashboard/aqmix_full_seed1007/status.json)
+  MERGE    4.2 MB  results/tr_AQF2/dashboard/aqmix_full_seed1009/scenario_dynamic.gif -> results_v4/tr_AQF2/dashboard/aqmix_full_seed1009/scenario_dynamic.gif (ends in ablations/A-QMIX/AQF2/data/tr_AQF2/dashboard/aqmix_full_seed1009/scenario_dynamic.gif)
+  MERGE    4.6 MB  results/tr_AQF2/dashboard/aqmix_full_seed1009/scenario_large.gif -> results_v4/tr_AQF2/dashboard/aqmix_full_seed1009/scenario_large.gif (ends in ablations/A-QMIX/AQF2/data/tr_AQF2/dashboard/aqmix_full_seed1009/scenario_large.gif)
+  MERGE    4.1 MB  results/tr_AQF2/dashboard/aqmix_full_seed1009/scenario_train.gif -> results_v4/tr_AQF2/dashboard/aqmix_full_seed1009/scenario_train.gif (ends in ablations/A-QMIX/AQF2/data/tr_AQF2/dashboard/aqmix_full_seed1009/scenario_train.gif)
+  MERGE     947 B  results/tr_AQF2/dashboard/aqmix_full_seed1009/status.json -> results_v4/tr_AQF2/dashboard/aqmix_full_seed1009/status.json (ends in ablations/A-QMIX/AQF2/data/tr_AQF2/dashboard/aqmix_full_seed1009/status.json)
+
+## Deletions (463, 131.9 GB)
+  DEL      9.6 GB  results/+AQMIX_std   (duplicate of results_v4/+AQMIX_std (prefix))
+  DEL      7.5 GB  results/+COPA_std   (duplicate of results_v4/+COPA_std (prefix))
+  DEL      1.8 MB  results/tr_A2/dycon/seed1001/live   (heavy part of an archived run)
+  DEL    117.4 MB  results/tr_A2/dycon/seed1001/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A2/dycon/seed1001/checkpoints   (heavy part of an archived run)
+  DEL     87.5 MB  results/tr_A2/dycon/seed1001/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_A2/dycon/seed1001/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A2/dycon/seed1003/live   (heavy part of an archived run)
+  DEL    117.4 MB  results/tr_A2/dycon/seed1003/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A2/dycon/seed1003/checkpoints   (heavy part of an archived run)
+  DEL     86.7 MB  results/tr_A2/dycon/seed1003/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_A2/dycon/seed1003/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A2/dycon/seed1005/live   (heavy part of an archived run)
+  DEL    117.4 MB  results/tr_A2/dycon/seed1005/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A2/dycon/seed1005/checkpoints   (heavy part of an archived run)
+  DEL     87.3 MB  results/tr_A2/dycon/seed1005/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_A2/dycon/seed1005/best_val/opt.th   (heavy part of an archived run)
+  DEL      3.9 MB  results/tr_A2/knockout/seed1005_K3/events.jsonl   (heavy part of an archived run)
+  DEL      3.8 MB  results/tr_A2/knockout/seed1005_K0/events.jsonl   (heavy part of an archived run)
+  DEL      3.9 MB  results/tr_A2/knockout/seed1003_K0/events.jsonl   (heavy part of an archived run)
+  DEL      3.8 MB  results/tr_A2/knockout/seed1001_K3/events.jsonl   (heavy part of an archived run)
+  DEL      3.7 MB  results/tr_A2/knockout/seed1001_K0/events.jsonl   (heavy part of an archived run)
+  DEL      4.1 MB  results/tr_A2/knockout/seed1003_K3/events.jsonl   (heavy part of an archived run)
+  DEL      3.9 MB  results/tr_A2/robust/seed1005_p0.3/events.jsonl   (heavy part of an archived run)
+  DEL      3.8 MB  results/tr_A2/robust/seed1001_p0.3/events.jsonl   (heavy part of an archived run)
+  DEL      3.8 MB  results/tr_A2/robust/seed1001_p0.6/events.jsonl   (heavy part of an archived run)
+  DEL      4.0 MB  results/tr_A2/robust/seed1003_p0.9/events.jsonl   (heavy part of an archived run)
+  DEL      3.8 MB  results/tr_A2/robust/seed1001_eps0/events.jsonl   (heavy part of an archived run)
+  DEL      4.1 MB  results/tr_A2/robust/seed1003_eps0/events.jsonl   (heavy part of an archived run)
+  DEL      4.1 MB  results/tr_A2/robust/seed1003_p0.6/events.jsonl   (heavy part of an archived run)
+  DEL      4.1 MB  results/tr_A2/robust/seed1003_p0.3/events.jsonl   (heavy part of an archived run)
+  DEL      3.9 MB  results/tr_A2/robust/seed1005_eps0/events.jsonl   (heavy part of an archived run)
+  DEL      3.9 MB  results/tr_A2/robust/seed1005_p0.6/events.jsonl   (heavy part of an archived run)
+  DEL      3.8 MB  results/tr_A2/robust/seed1001_p0.9/events.jsonl   (heavy part of an archived run)
+  DEL      3.8 MB  results/tr_A2/robust/seed1005_p0.9/events.jsonl   (heavy part of an archived run)
+  DEL      1.5 MB  results/tr_AQF1/aqmix_full/seed1001/live   (heavy part of an archived run)
+  DEL      7.6 MB  results/tr_AQF1/aqmix_full/seed1001/tensorboard   (heavy part of an archived run)
+  DEL    792.7 MB  results/tr_AQF1/aqmix_full/seed1001/checkpoints   (heavy part of an archived run)
+  DEL      5.6 MB  results/tr_AQF1/aqmix_full/seed1001/metrics.csv   (heavy part of an archived run)
+  DEL      5.3 MB  results/tr_AQF1/aqmix_full/seed1001/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.5 MB  results/tr_AQF1/aqmix_full/seed1003/live   (heavy part of an archived run)
+  DEL      7.6 MB  results/tr_AQF1/aqmix_full/seed1003/tensorboard   (heavy part of an archived run)
+  DEL    792.7 MB  results/tr_AQF1/aqmix_full/seed1003/checkpoints   (heavy part of an archived run)
+  DEL      5.6 MB  results/tr_AQF1/aqmix_full/seed1003/metrics.csv   (heavy part of an archived run)
+  DEL      5.3 MB  results/tr_AQF1/aqmix_full/seed1003/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.5 MB  results/tr_AQF1/aqmix_full/seed1005/live   (heavy part of an archived run)
+  DEL      7.6 MB  results/tr_AQF1/aqmix_full/seed1005/tensorboard   (heavy part of an archived run)
+  DEL    792.7 MB  results/tr_AQF1/aqmix_full/seed1005/checkpoints   (heavy part of an archived run)
+  DEL      5.6 MB  results/tr_AQF1/aqmix_full/seed1005/metrics.csv   (heavy part of an archived run)
+  DEL      5.3 MB  results/tr_AQF1/aqmix_full/seed1005/best_val/opt.th   (heavy part of an archived run)
+  DEL      4.1 GB  results/tr_AQF2   (duplicate of results_v4/tr_AQF2 (prefix))
+  DEL      8.1 GB  results/tr_AQMIX1   (duplicate of results_v4/tr_AQMIX1 (prefix))
+  DEL      3.9 MB  results/tr_AQMIX2/robust/seed1009_inv3/events.jsonl   (heavy part of an archived run)
+  DEL      4.1 MB  results/tr_AQMIX2/robust/seed1003_inv2/events.jsonl   (heavy part of an archived run)
+  DEL      3.8 MB  results/tr_AQMIX2/robust/seed1007_inv2/events.jsonl   (heavy part of an archived run)
+  DEL      3.6 MB  results/tr_AQMIX2/robust/seed1009_inv2/events.jsonl   (heavy part of an archived run)
+  DEL      4.1 MB  results/tr_AQMIX2/robust/seed1007_inv3/events.jsonl   (heavy part of an archived run)
+  DEL      4.0 MB  results/tr_AQMIX2/robust/seed1001_inv2/events.jsonl   (heavy part of an archived run)
+  DEL      3.6 MB  results/tr_AQMIX2/robust/seed1005_inv2/events.jsonl   (heavy part of an archived run)
+  DEL      4.4 MB  results/tr_AQMIX2/robust/seed1003_inv3/events.jsonl   (heavy part of an archived run)
+  DEL      4.4 MB  results/tr_AQMIX2/robust/seed1001_inv3/events.jsonl   (heavy part of an archived run)
+  DEL      3.9 MB  results/tr_AQMIX2/robust/seed1005_inv3/events.jsonl   (heavy part of an archived run)
+  DEL      1.5 MB  results/tr_AQMIX2/aqmix/seed1001/live   (heavy part of an archived run)
+  DEL      7.6 MB  results/tr_AQMIX2/aqmix/seed1001/tensorboard   (heavy part of an archived run)
+  DEL    792.8 MB  results/tr_AQMIX2/aqmix/seed1001/checkpoints   (heavy part of an archived run)
+  DEL      5.6 MB  results/tr_AQMIX2/aqmix/seed1001/metrics.csv   (heavy part of an archived run)
+  DEL      5.3 MB  results/tr_AQMIX2/aqmix/seed1001/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.5 MB  results/tr_AQMIX2/aqmix/seed1003/live   (heavy part of an archived run)
+  DEL      7.6 MB  results/tr_AQMIX2/aqmix/seed1003/tensorboard   (heavy part of an archived run)
+  DEL    792.8 MB  results/tr_AQMIX2/aqmix/seed1003/checkpoints   (heavy part of an archived run)
+  DEL      5.6 MB  results/tr_AQMIX2/aqmix/seed1003/metrics.csv   (heavy part of an archived run)
+  DEL      5.3 MB  results/tr_AQMIX2/aqmix/seed1003/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.5 MB  results/tr_AQMIX2/aqmix/seed1009/live   (heavy part of an archived run)
+  DEL      7.6 MB  results/tr_AQMIX2/aqmix/seed1009/tensorboard   (heavy part of an archived run)
+  DEL    792.8 MB  results/tr_AQMIX2/aqmix/seed1009/checkpoints   (heavy part of an archived run)
+  DEL      5.6 MB  results/tr_AQMIX2/aqmix/seed1009/metrics.csv   (heavy part of an archived run)
+  DEL      5.3 MB  results/tr_AQMIX2/aqmix/seed1009/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.5 MB  results/tr_AQMIX2/aqmix/seed1005/live   (heavy part of an archived run)
+  DEL      7.6 MB  results/tr_AQMIX2/aqmix/seed1005/tensorboard   (heavy part of an archived run)
+  DEL    792.8 MB  results/tr_AQMIX2/aqmix/seed1005/checkpoints   (heavy part of an archived run)
+  DEL      5.6 MB  results/tr_AQMIX2/aqmix/seed1005/metrics.csv   (heavy part of an archived run)
+  DEL      5.3 MB  results/tr_AQMIX2/aqmix/seed1005/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.5 MB  results/tr_AQMIX2/aqmix/seed1007/live   (heavy part of an archived run)
+  DEL      7.6 MB  results/tr_AQMIX2/aqmix/seed1007/tensorboard   (heavy part of an archived run)
+  DEL    792.8 MB  results/tr_AQMIX2/aqmix/seed1007/checkpoints   (heavy part of an archived run)
+  DEL      5.5 MB  results/tr_AQMIX2/aqmix/seed1007/metrics.csv   (heavy part of an archived run)
+  DEL      5.3 MB  results/tr_AQMIX2/aqmix/seed1007/best_val/opt.th   (heavy part of an archived run)
+  DEL      2.4 GB  results/tr_AQMIX_obs02   (duplicate of results_v4/tr_AQMIX_obs02 (identical))
+  DEL      1.8 MB  results/tr_A_abl_K0/dycon/seed1001/live   (heavy part of an archived run)
+  DEL    117.4 MB  results/tr_A_abl_K0/dycon/seed1001/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A_abl_K0/dycon/seed1001/checkpoints   (heavy part of an archived run)
+  DEL     78.3 MB  results/tr_A_abl_K0/dycon/seed1001/metrics.csv   (heavy part of an archived run)
+  DEL      6.9 MB  results/tr_A_abl_K0/dycon/seed1001/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A_abl_K0/dycon/seed1003/live   (heavy part of an archived run)
+  DEL    117.4 MB  results/tr_A_abl_K0/dycon/seed1003/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A_abl_K0/dycon/seed1003/checkpoints   (heavy part of an archived run)
+  DEL     78.3 MB  results/tr_A_abl_K0/dycon/seed1003/metrics.csv   (heavy part of an archived run)
+  DEL      6.9 MB  results/tr_A_abl_K0/dycon/seed1003/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A_abl_K0/dycon/seed1005/live   (heavy part of an archived run)
+  DEL    117.4 MB  results/tr_A_abl_K0/dycon/seed1005/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A_abl_K0/dycon/seed1005/checkpoints   (heavy part of an archived run)
+  DEL     78.3 MB  results/tr_A_abl_K0/dycon/seed1005/metrics.csv   (heavy part of an archived run)
+  DEL      6.9 MB  results/tr_A_abl_K0/dycon/seed1005/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A_abl_noplan/dycon/seed1001/live   (heavy part of an archived run)
+  DEL    104.1 MB  results/tr_A_abl_noplan/dycon/seed1001/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A_abl_noplan/dycon/seed1001/checkpoints   (heavy part of an archived run)
+  DEL     80.4 MB  results/tr_A_abl_noplan/dycon/seed1001/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_A_abl_noplan/dycon/seed1001/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A_abl_noplan/dycon/seed1003/live   (heavy part of an archived run)
+  DEL    104.1 MB  results/tr_A_abl_noplan/dycon/seed1003/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A_abl_noplan/dycon/seed1003/checkpoints   (heavy part of an archived run)
+  DEL     80.3 MB  results/tr_A_abl_noplan/dycon/seed1003/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_A_abl_noplan/dycon/seed1003/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A_abl_noplan/dycon/seed1009/live   (heavy part of an archived run)
+  DEL    104.1 MB  results/tr_A_abl_noplan/dycon/seed1009/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A_abl_noplan/dycon/seed1009/checkpoints   (heavy part of an archived run)
+  DEL     80.4 MB  results/tr_A_abl_noplan/dycon/seed1009/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_A_abl_noplan/dycon/seed1009/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A_abl_noplan/dycon/seed1005/live   (heavy part of an archived run)
+  DEL    104.1 MB  results/tr_A_abl_noplan/dycon/seed1005/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A_abl_noplan/dycon/seed1005/checkpoints   (heavy part of an archived run)
+  DEL     80.4 MB  results/tr_A_abl_noplan/dycon/seed1005/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_A_abl_noplan/dycon/seed1005/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A_abl_noplan/dycon/seed1007/live   (heavy part of an archived run)
+  DEL    104.1 MB  results/tr_A_abl_noplan/dycon/seed1007/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A_abl_noplan/dycon/seed1007/checkpoints   (heavy part of an archived run)
+  DEL     80.5 MB  results/tr_A_abl_noplan/dycon/seed1007/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_A_abl_noplan/dycon/seed1007/best_val/opt.th   (heavy part of an archived run)
+  DEL      3.8 MB  results/tr_A_abl_noplan/knockout/seed1005_K3/events.jsonl   (heavy part of an archived run)
+  DEL      1.6 MB  results/tr_A_abl_noplan/knockout/seed1005_K0/events.jsonl   (heavy part of an archived run)
+  DEL      3.1 MB  results/tr_A_abl_noplan/knockout/seed1003_K0/events.jsonl   (heavy part of an archived run)
+  DEL      3.9 MB  results/tr_A_abl_noplan/knockout/seed1001_K3/events.jsonl   (heavy part of an archived run)
+  DEL      3.5 MB  results/tr_A_abl_noplan/knockout/seed1001_K0/events.jsonl   (heavy part of an archived run)
+  DEL      4.0 MB  results/tr_A_abl_noplan/knockout/seed1003_K3/events.jsonl   (heavy part of an archived run)
+  DEL      3.8 MB  results/tr_A_abl_noplan/robust/seed1005_p0.3/events.jsonl   (heavy part of an archived run)
+  DEL      3.8 MB  results/tr_A_abl_noplan/robust/seed1001_p0.3/events.jsonl   (heavy part of an archived run)
+  DEL      3.8 MB  results/tr_A_abl_noplan/robust/seed1009_p0.3/events.jsonl   (heavy part of an archived run)
+  DEL      3.8 MB  results/tr_A_abl_noplan/robust/seed1001_p0.6/events.jsonl   (heavy part of an archived run)
+  DEL      4.0 MB  results/tr_A_abl_noplan/robust/seed1003_p0.9/events.jsonl   (heavy part of an archived run)
+  DEL      3.8 MB  results/tr_A_abl_noplan/robust/seed1001_eps0/events.jsonl   (heavy part of an archived run)
+  DEL      3.6 MB  results/tr_A_abl_noplan/robust/seed1007_p0.9/events.jsonl   (heavy part of an archived run)
+  DEL      4.0 MB  results/tr_A_abl_noplan/robust/seed1003_eps0/events.jsonl   (heavy part of an archived run)
+  DEL      4.0 MB  results/tr_A_abl_noplan/robust/seed1003_p0.6/events.jsonl   (heavy part of an archived run)
+  DEL      4.0 MB  results/tr_A_abl_noplan/robust/seed1003_p0.3/events.jsonl   (heavy part of an archived run)
+  DEL      3.8 MB  results/tr_A_abl_noplan/robust/seed1009_p0.6/events.jsonl   (heavy part of an archived run)
+  DEL      3.7 MB  results/tr_A_abl_noplan/robust/seed1005_eps0/events.jsonl   (heavy part of an archived run)
+  DEL      3.8 MB  results/tr_A_abl_noplan/robust/seed1005_p0.6/events.jsonl   (heavy part of an archived run)
+  DEL      3.3 MB  results/tr_A_abl_noplan/robust/seed1009_K0/events.jsonl   (heavy part of an archived run)
+  DEL      3.6 MB  results/tr_A_abl_noplan/robust/seed1009_p0.9/events.jsonl   (heavy part of an archived run)
+  DEL      3.7 MB  results/tr_A_abl_noplan/robust/seed1007_p0.3/events.jsonl   (heavy part of an archived run)
+  DEL      3.7 MB  results/tr_A_abl_noplan/robust/seed1001_p0.9/events.jsonl   (heavy part of an archived run)
+  DEL      3.7 MB  results/tr_A_abl_noplan/robust/seed1007_p0.6/events.jsonl   (heavy part of an archived run)
+  DEL      3.3 MB  results/tr_A_abl_noplan/robust/seed1007_K0/events.jsonl   (heavy part of an archived run)
+  DEL      3.6 MB  results/tr_A_abl_noplan/robust/seed1007_eps0/events.jsonl   (heavy part of an archived run)
+  DEL      3.6 MB  results/tr_A_abl_noplan/robust/seed1009_eps0/events.jsonl   (heavy part of an archived run)
+  DEL      3.7 MB  results/tr_A_abl_noplan/robust/seed1005_p0.9/events.jsonl   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A_abl_noread/dycon/seed1001/live   (heavy part of an archived run)
+  DEL    117.4 MB  results/tr_A_abl_noread/dycon/seed1001/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A_abl_noread/dycon/seed1001/checkpoints   (heavy part of an archived run)
+  DEL     87.2 MB  results/tr_A_abl_noread/dycon/seed1001/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_A_abl_noread/dycon/seed1001/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A_abl_noread/dycon/seed1003/live   (heavy part of an archived run)
+  DEL    117.4 MB  results/tr_A_abl_noread/dycon/seed1003/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A_abl_noread/dycon/seed1003/checkpoints   (heavy part of an archived run)
+  DEL     87.1 MB  results/tr_A_abl_noread/dycon/seed1003/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_A_abl_noread/dycon/seed1003/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A_abl_noread/dycon/seed1005/live   (heavy part of an archived run)
+  DEL    117.4 MB  results/tr_A_abl_noread/dycon/seed1005/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A_abl_noread/dycon/seed1005/checkpoints   (heavy part of an archived run)
+  DEL     87.1 MB  results/tr_A_abl_noread/dycon/seed1005/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_A_abl_noread/dycon/seed1005/best_val/opt.th   (heavy part of an archived run)
+  DEL      3.7 MB  results/tr_A_abl_noread/knockout/seed1005_K3/events.jsonl   (heavy part of an archived run)
+  DEL      3.7 MB  results/tr_A_abl_noread/knockout/seed1005_K0/events.jsonl   (heavy part of an archived run)
+  DEL      3.0 MB  results/tr_A_abl_noread/knockout/seed1003_K0/events.jsonl   (heavy part of an archived run)
+  DEL      3.6 MB  results/tr_A_abl_noread/knockout/seed1001_K3/events.jsonl   (heavy part of an archived run)
+  DEL      3.5 MB  results/tr_A_abl_noread/knockout/seed1001_K0/events.jsonl   (heavy part of an archived run)
+  DEL      3.0 MB  results/tr_A_abl_noread/knockout/seed1003_K3/events.jsonl   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A_f5Mpsi/dycon/seed1001/live   (heavy part of an archived run)
+  DEL    121.2 MB  results/tr_A_f5Mpsi/dycon/seed1001/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A_f5Mpsi/dycon/seed1001/checkpoints   (heavy part of an archived run)
+  DEL     90.3 MB  results/tr_A_f5Mpsi/dycon/seed1001/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_A_f5Mpsi/dycon/seed1001/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A_f5Mpsi/dycon/seed1003/live   (heavy part of an archived run)
+  DEL    121.2 MB  results/tr_A_f5Mpsi/dycon/seed1003/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A_f5Mpsi/dycon/seed1003/checkpoints   (heavy part of an archived run)
+  DEL     90.4 MB  results/tr_A_f5Mpsi/dycon/seed1003/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_A_f5Mpsi/dycon/seed1003/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A_f5Mpsi/dycon/seed1005/live   (heavy part of an archived run)
+  DEL    121.2 MB  results/tr_A_f5Mpsi/dycon/seed1005/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A_f5Mpsi/dycon/seed1005/checkpoints   (heavy part of an archived run)
+  DEL     90.3 MB  results/tr_A_f5Mpsi/dycon/seed1005/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_A_f5Mpsi/dycon/seed1005/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A_old1/dycon/seed1001/live   (heavy part of an archived run)
+  DEL     45.5 MB  results/tr_A_old1/dycon/seed1001/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A_old1/dycon/seed1001/checkpoints   (heavy part of an archived run)
+  DEL     34.5 MB  results/tr_A_old1/dycon/seed1001/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_A_old1/dycon/seed1001/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A_old1/dycon/seed1003/live   (heavy part of an archived run)
+  DEL     45.5 MB  results/tr_A_old1/dycon/seed1003/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A_old1/dycon/seed1003/checkpoints   (heavy part of an archived run)
+  DEL     34.6 MB  results/tr_A_old1/dycon/seed1003/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_A_old1/dycon/seed1003/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A_old1/dycon/seed1005/live   (heavy part of an archived run)
+  DEL     45.5 MB  results/tr_A_old1/dycon/seed1005/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A_old1/dycon/seed1005/checkpoints   (heavy part of an archived run)
+  DEL     34.5 MB  results/tr_A_old1/dycon/seed1005/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_A_old1/dycon/seed1005/best_val/opt.th   (heavy part of an archived run)
+  DEL      3.6 MB  results/tr_A_old1/knockout/seed1005_K3/events.jsonl   (heavy part of an archived run)
+  DEL      3.4 MB  results/tr_A_old1/knockout/seed1005_K0/events.jsonl   (heavy part of an archived run)
+  DEL      3.6 MB  results/tr_A_old1/knockout/seed1003_K0/events.jsonl   (heavy part of an archived run)
+  DEL      3.7 MB  results/tr_A_old1/knockout/seed1001_K3/events.jsonl   (heavy part of an archived run)
+  DEL      3.5 MB  results/tr_A_old1/knockout/seed1001_K0/events.jsonl   (heavy part of an archived run)
+  DEL      3.8 MB  results/tr_A_old1/knockout/seed1003_K3/events.jsonl   (heavy part of an archived run)
+  DEL      3.6 MB  results/tr_A_old1/robust/seed1005_p0.3/events.jsonl   (heavy part of an archived run)
+  DEL      3.7 MB  results/tr_A_old1/robust/seed1001_p0.3/events.jsonl   (heavy part of an archived run)
+  DEL      3.7 MB  results/tr_A_old1/robust/seed1001_p0.6/events.jsonl   (heavy part of an archived run)
+  DEL      3.7 MB  results/tr_A_old1/robust/seed1003_p0.9/events.jsonl   (heavy part of an archived run)
+  DEL      3.7 MB  results/tr_A_old1/robust/seed1001_eps0/events.jsonl   (heavy part of an archived run)
+  DEL      3.6 MB  results/tr_A_old1/robust/seed1003_eps0/events.jsonl   (heavy part of an archived run)
+  DEL      3.7 MB  results/tr_A_old1/robust/seed1003_p0.6/events.jsonl   (heavy part of an archived run)
+  DEL      3.8 MB  results/tr_A_old1/robust/seed1003_p0.3/events.jsonl   (heavy part of an archived run)
+  DEL      3.6 MB  results/tr_A_old1/robust/seed1005_eps0/events.jsonl   (heavy part of an archived run)
+  DEL      3.6 MB  results/tr_A_old1/robust/seed1005_p0.6/events.jsonl   (heavy part of an archived run)
+  DEL      3.7 MB  results/tr_A_old1/robust/seed1001_p0.9/events.jsonl   (heavy part of an archived run)
+  DEL      3.6 MB  results/tr_A_old1/robust/seed1005_p0.9/events.jsonl   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A_old2_OPM/dycon/seed1001/live   (heavy part of an archived run)
+  DEL     49.4 MB  results/tr_A_old2_OPM/dycon/seed1001/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A_old2_OPM/dycon/seed1001/checkpoints   (heavy part of an archived run)
+  DEL     37.6 MB  results/tr_A_old2_OPM/dycon/seed1001/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_A_old2_OPM/dycon/seed1001/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A_old2_OPM/dycon/seed1003/live   (heavy part of an archived run)
+  DEL     49.4 MB  results/tr_A_old2_OPM/dycon/seed1003/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A_old2_OPM/dycon/seed1003/checkpoints   (heavy part of an archived run)
+  DEL     37.6 MB  results/tr_A_old2_OPM/dycon/seed1003/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_A_old2_OPM/dycon/seed1003/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A_old2_OPM/dycon/seed1005/live   (heavy part of an archived run)
+  DEL     49.4 MB  results/tr_A_old2_OPM/dycon/seed1005/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A_old2_OPM/dycon/seed1005/checkpoints   (heavy part of an archived run)
+  DEL     37.6 MB  results/tr_A_old2_OPM/dycon/seed1005/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_A_old2_OPM/dycon/seed1005/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A_old_f5M/dycon/seed1001/live   (heavy part of an archived run)
+  DEL     45.5 MB  results/tr_A_old_f5M/dycon/seed1001/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A_old_f5M/dycon/seed1001/checkpoints   (heavy part of an archived run)
+  DEL     34.5 MB  results/tr_A_old_f5M/dycon/seed1001/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_A_old_f5M/dycon/seed1001/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A_old_f5M/dycon/seed1003/live   (heavy part of an archived run)
+  DEL     45.5 MB  results/tr_A_old_f5M/dycon/seed1003/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A_old_f5M/dycon/seed1003/checkpoints   (heavy part of an archived run)
+  DEL     34.4 MB  results/tr_A_old_f5M/dycon/seed1003/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_A_old_f5M/dycon/seed1003/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_A_old_f5M/dycon/seed1005/live   (heavy part of an archived run)
+  DEL     45.5 MB  results/tr_A_old_f5M/dycon/seed1005/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_A_old_f5M/dycon/seed1005/checkpoints   (heavy part of an archived run)
+  DEL     34.4 MB  results/tr_A_old_f5M/dycon/seed1005/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_A_old_f5M/dycon/seed1005/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_Bego2/dycon/seed1001/live   (heavy part of an archived run)
+  DEL    117.7 MB  results/tr_Bego2/dycon/seed1001/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_Bego2/dycon/seed1001/checkpoints   (heavy part of an archived run)
+  DEL     86.8 MB  results/tr_Bego2/dycon/seed1001/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_Bego2/dycon/seed1001/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_Bego2/dycon/seed1003/live   (heavy part of an archived run)
+  DEL    117.7 MB  results/tr_Bego2/dycon/seed1003/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_Bego2/dycon/seed1003/checkpoints   (heavy part of an archived run)
+  DEL     87.0 MB  results/tr_Bego2/dycon/seed1003/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_Bego2/dycon/seed1003/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_Bego2/dycon/seed1005/live   (heavy part of an archived run)
+  DEL    117.7 MB  results/tr_Bego2/dycon/seed1005/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_Bego2/dycon/seed1005/checkpoints   (heavy part of an archived run)
+  DEL     86.8 MB  results/tr_Bego2/dycon/seed1005/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_Bego2/dycon/seed1005/best_val/opt.th   (heavy part of an archived run)
+  DEL      4.0 MB  results/tr_Bego2/robust/seed1005_p0.3/events.jsonl   (heavy part of an archived run)
+  DEL      4.1 MB  results/tr_Bego2/robust/seed1001_p0.3/events.jsonl   (heavy part of an archived run)
+  DEL      4.1 MB  results/tr_Bego2/robust/seed1001_p0.6/events.jsonl   (heavy part of an archived run)
+  DEL      3.8 MB  results/tr_Bego2/robust/seed1003_p0.9/events.jsonl   (heavy part of an archived run)
+  DEL      3.8 MB  results/tr_Bego2/robust/seed1005_K0/events.jsonl   (heavy part of an archived run)
+  DEL      4.1 MB  results/tr_Bego2/robust/seed1001_eps0/events.jsonl   (heavy part of an archived run)
+  DEL      3.9 MB  results/tr_Bego2/robust/seed1003_eps0/events.jsonl   (heavy part of an archived run)
+  DEL      3.9 MB  results/tr_Bego2/robust/seed1003_p0.6/events.jsonl   (heavy part of an archived run)
+  DEL      3.9 MB  results/tr_Bego2/robust/seed1003_p0.3/events.jsonl   (heavy part of an archived run)
+  DEL      3.7 MB  results/tr_Bego2/robust/seed1003_K0/events.jsonl   (heavy part of an archived run)
+  DEL      4.0 MB  results/tr_Bego2/robust/seed1005_eps0/events.jsonl   (heavy part of an archived run)
+  DEL      4.0 MB  results/tr_Bego2/robust/seed1005_p0.6/events.jsonl   (heavy part of an archived run)
+  DEL      4.0 MB  results/tr_Bego2/robust/seed1001_K0/events.jsonl   (heavy part of an archived run)
+  DEL      4.0 MB  results/tr_Bego2/robust/seed1001_p0.9/events.jsonl   (heavy part of an archived run)
+  DEL      3.9 MB  results/tr_Bego2/robust/seed1005_p0.9/events.jsonl   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_Bego3/dycon/seed1001/live   (heavy part of an archived run)
+  DEL    104.4 MB  results/tr_Bego3/dycon/seed1001/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_Bego3/dycon/seed1001/checkpoints   (heavy part of an archived run)
+  DEL     80.6 MB  results/tr_Bego3/dycon/seed1001/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_Bego3/dycon/seed1001/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_Bego3/dycon/seed1003/live   (heavy part of an archived run)
+  DEL    104.4 MB  results/tr_Bego3/dycon/seed1003/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_Bego3/dycon/seed1003/checkpoints   (heavy part of an archived run)
+  DEL     80.6 MB  results/tr_Bego3/dycon/seed1003/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_Bego3/dycon/seed1003/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_Bego3/dycon/seed1009/live   (heavy part of an archived run)
+  DEL    104.4 MB  results/tr_Bego3/dycon/seed1009/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_Bego3/dycon/seed1009/checkpoints   (heavy part of an archived run)
+  DEL     80.5 MB  results/tr_Bego3/dycon/seed1009/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_Bego3/dycon/seed1009/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_Bego3/dycon/seed1005/live   (heavy part of an archived run)
+  DEL    104.4 MB  results/tr_Bego3/dycon/seed1005/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_Bego3/dycon/seed1005/checkpoints   (heavy part of an archived run)
+  DEL     80.6 MB  results/tr_Bego3/dycon/seed1005/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_Bego3/dycon/seed1005/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_Bego3/dycon/seed1007/live   (heavy part of an archived run)
+  DEL    104.4 MB  results/tr_Bego3/dycon/seed1007/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_Bego3/dycon/seed1007/checkpoints   (heavy part of an archived run)
+  DEL     80.6 MB  results/tr_Bego3/dycon/seed1007/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_Bego3/dycon/seed1007/best_val/opt.th   (heavy part of an archived run)
+  DEL      3.9 MB  results/tr_Bego3/robust/seed1005_p0.3/events.jsonl   (heavy part of an archived run)
+  DEL      4.1 MB  results/tr_Bego3/robust/seed1001_p0.3/events.jsonl   (heavy part of an archived run)
+  DEL      4.0 MB  results/tr_Bego3/robust/seed1009_p0.3/events.jsonl   (heavy part of an archived run)
+  DEL      4.0 MB  results/tr_Bego3/robust/seed1001_p0.6/events.jsonl   (heavy part of an archived run)
+  DEL      3.9 MB  results/tr_Bego3/robust/seed1003_p0.9/events.jsonl   (heavy part of an archived run)
+  DEL      3.1 MB  results/tr_Bego3/robust/seed1005_K0/events.jsonl   (heavy part of an archived run)
+  DEL      3.9 MB  results/tr_Bego3/robust/seed1001_eps0/events.jsonl   (heavy part of an archived run)
+  DEL      3.7 MB  results/tr_Bego3/robust/seed1007_p0.9/events.jsonl   (heavy part of an archived run)
+  DEL      3.9 MB  results/tr_Bego3/robust/seed1003_eps0/events.jsonl   (heavy part of an archived run)
+  DEL      4.0 MB  results/tr_Bego3/robust/seed1003_p0.6/events.jsonl   (heavy part of an archived run)
+  DEL      4.0 MB  results/tr_Bego3/robust/seed1003_p0.3/events.jsonl   (heavy part of an archived run)
+  DEL      3.9 MB  results/tr_Bego3/robust/seed1009_p0.6/events.jsonl   (heavy part of an archived run)
+  DEL      3.3 MB  results/tr_Bego3/robust/seed1003_K0/events.jsonl   (heavy part of an archived run)
+  DEL      3.9 MB  results/tr_Bego3/robust/seed1005_eps0/events.jsonl   (heavy part of an archived run)
+  DEL      3.9 MB  results/tr_Bego3/robust/seed1005_p0.6/events.jsonl   (heavy part of an archived run)
+  DEL      3.0 MB  results/tr_Bego3/robust/seed1009_K0/events.jsonl   (heavy part of an archived run)
+  DEL      3.9 MB  results/tr_Bego3/robust/seed1009_p0.9/events.jsonl   (heavy part of an archived run)
+  DEL      2.5 MB  results/tr_Bego3/robust/seed1001_K0/events.jsonl   (heavy part of an archived run)
+  DEL      3.7 MB  results/tr_Bego3/robust/seed1007_p0.3/events.jsonl   (heavy part of an archived run)
+  DEL      4.0 MB  results/tr_Bego3/robust/seed1001_p0.9/events.jsonl   (heavy part of an archived run)
+  DEL      3.8 MB  results/tr_Bego3/robust/seed1007_p0.6/events.jsonl   (heavy part of an archived run)
+  DEL      2.8 MB  results/tr_Bego3/robust/seed1007_K0/events.jsonl   (heavy part of an archived run)
+  DEL      3.7 MB  results/tr_Bego3/robust/seed1007_eps0/events.jsonl   (heavy part of an archived run)
+  DEL      3.9 MB  results/tr_Bego3/robust/seed1009_eps0/events.jsonl   (heavy part of an archived run)
+  DEL      4.0 MB  results/tr_Bego3/robust/seed1005_p0.9/events.jsonl   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_Bego_f5Mpsi/dycon/seed1001/live   (heavy part of an archived run)
+  DEL    121.6 MB  results/tr_Bego_f5Mpsi/dycon/seed1001/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_Bego_f5Mpsi/dycon/seed1001/checkpoints   (heavy part of an archived run)
+  DEL     90.1 MB  results/tr_Bego_f5Mpsi/dycon/seed1001/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_Bego_f5Mpsi/dycon/seed1001/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_Bego_f5Mpsi/dycon/seed1003/live   (heavy part of an archived run)
+  DEL    121.6 MB  results/tr_Bego_f5Mpsi/dycon/seed1003/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_Bego_f5Mpsi/dycon/seed1003/checkpoints   (heavy part of an archived run)
+  DEL     90.1 MB  results/tr_Bego_f5Mpsi/dycon/seed1003/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_Bego_f5Mpsi/dycon/seed1003/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_Bego_f5Mpsi/dycon/seed1005/live   (heavy part of an archived run)
+  DEL    121.6 MB  results/tr_Bego_f5Mpsi/dycon/seed1005/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_Bego_f5Mpsi/dycon/seed1005/checkpoints   (heavy part of an archived run)
+  DEL     90.0 MB  results/tr_Bego_f5Mpsi/dycon/seed1005/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_Bego_f5Mpsi/dycon/seed1005/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_Bego_old/dycon/seed1001/live   (heavy part of an archived run)
+  DEL     45.9 MB  results/tr_Bego_old/dycon/seed1001/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_Bego_old/dycon/seed1001/checkpoints   (heavy part of an archived run)
+  DEL     34.9 MB  results/tr_Bego_old/dycon/seed1001/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_Bego_old/dycon/seed1001/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_Bego_old/dycon/seed1003/live   (heavy part of an archived run)
+  DEL     45.9 MB  results/tr_Bego_old/dycon/seed1003/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_Bego_old/dycon/seed1003/checkpoints   (heavy part of an archived run)
+  DEL     34.9 MB  results/tr_Bego_old/dycon/seed1003/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_Bego_old/dycon/seed1003/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_Bego_old/dycon/seed1005/live   (heavy part of an archived run)
+  DEL     45.9 MB  results/tr_Bego_old/dycon/seed1005/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_Bego_old/dycon/seed1005/checkpoints   (heavy part of an archived run)
+  DEL     34.9 MB  results/tr_Bego_old/dycon/seed1005/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_Bego_old/dycon/seed1005/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_Bego_old2_OPM/dycon/seed1001/live   (heavy part of an archived run)
+  DEL     49.7 MB  results/tr_Bego_old2_OPM/dycon/seed1001/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_Bego_old2_OPM/dycon/seed1001/checkpoints   (heavy part of an archived run)
+  DEL     37.9 MB  results/tr_Bego_old2_OPM/dycon/seed1001/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_Bego_old2_OPM/dycon/seed1001/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_Bego_old2_OPM/dycon/seed1003/live   (heavy part of an archived run)
+  DEL     49.7 MB  results/tr_Bego_old2_OPM/dycon/seed1003/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_Bego_old2_OPM/dycon/seed1003/checkpoints   (heavy part of an archived run)
+  DEL     37.9 MB  results/tr_Bego_old2_OPM/dycon/seed1003/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_Bego_old2_OPM/dycon/seed1003/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.8 MB  results/tr_Bego_old2_OPM/dycon/seed1005/live   (heavy part of an archived run)
+  DEL     49.7 MB  results/tr_Bego_old2_OPM/dycon/seed1005/tensorboard   (heavy part of an archived run)
+  DEL      1.0 GB  results/tr_Bego_old2_OPM/dycon/seed1005/checkpoints   (heavy part of an archived run)
+  DEL     37.9 MB  results/tr_Bego_old2_OPM/dycon/seed1005/metrics.csv   (heavy part of an archived run)
+  DEL      7.0 MB  results/tr_Bego_old2_OPM/dycon/seed1005/best_val/opt.th   (heavy part of an archived run)
+  DEL      2.5 MB  results/tr_COPA1/copa/seed1001/live   (heavy part of an archived run)
+  DEL     10.5 MB  results/tr_COPA1/copa/seed1001/tensorboard   (heavy part of an archived run)
+  DEL    610.4 MB  results/tr_COPA1/copa/seed1001/checkpoints   (heavy part of an archived run)
+  DEL      7.6 MB  results/tr_COPA1/copa/seed1001/metrics.csv   (heavy part of an archived run)
+  DEL      2.1 MB  results/tr_COPA1/copa/seed1001/best_val/coach_opt.th   (heavy part of an archived run)
+  DEL      2.0 MB  results/tr_COPA1/copa/seed1001/best_val/opt.th   (heavy part of an archived run)
+  DEL      2.5 MB  results/tr_COPA1/copa/seed1003/live   (heavy part of an archived run)
+  DEL     10.5 MB  results/tr_COPA1/copa/seed1003/tensorboard   (heavy part of an archived run)
+  DEL    610.4 MB  results/tr_COPA1/copa/seed1003/checkpoints   (heavy part of an archived run)
+  DEL      7.6 MB  results/tr_COPA1/copa/seed1003/metrics.csv   (heavy part of an archived run)
+  DEL      2.1 MB  results/tr_COPA1/copa/seed1003/best_val/coach_opt.th   (heavy part of an archived run)
+  DEL      2.0 MB  results/tr_COPA1/copa/seed1003/best_val/opt.th   (heavy part of an archived run)
+  DEL      2.5 MB  results/tr_COPA1/copa/seed1005/live   (heavy part of an archived run)
+  DEL     10.5 MB  results/tr_COPA1/copa/seed1005/tensorboard   (heavy part of an archived run)
+  DEL    610.4 MB  results/tr_COPA1/copa/seed1005/checkpoints   (heavy part of an archived run)
+  DEL      7.6 MB  results/tr_COPA1/copa/seed1005/metrics.csv   (heavy part of an archived run)
+  DEL      2.1 MB  results/tr_COPA1/copa/seed1005/best_val/coach_opt.th   (heavy part of an archived run)
+  DEL      2.0 MB  results/tr_COPA1/copa/seed1005/best_val/opt.th   (heavy part of an archived run)
+  DEL      4.7 MB  results/tr_COPA2/robust/seed1009_inv3/events.jsonl   (heavy part of an archived run)
+  DEL      4.2 MB  results/tr_COPA2/robust/seed1003_inv2/events.jsonl   (heavy part of an archived run)
+  DEL      4.5 MB  results/tr_COPA2/robust/seed1007_inv2/events.jsonl   (heavy part of an archived run)
+  DEL      4.4 MB  results/tr_COPA2/robust/seed1009_inv2/events.jsonl   (heavy part of an archived run)
+  DEL      4.8 MB  results/tr_COPA2/robust/seed1007_inv3/events.jsonl   (heavy part of an archived run)
+  DEL      4.4 MB  results/tr_COPA2/robust/seed1001_inv2/events.jsonl   (heavy part of an archived run)
+  DEL      5.0 MB  results/tr_COPA2/robust/seed1005_inv2/events.jsonl   (heavy part of an archived run)
+  DEL      4.5 MB  results/tr_COPA2/robust/seed1003_inv3/events.jsonl   (heavy part of an archived run)
+  DEL      4.7 MB  results/tr_COPA2/robust/seed1001_inv3/events.jsonl   (heavy part of an archived run)
+  DEL      5.3 MB  results/tr_COPA2/robust/seed1005_inv3/events.jsonl   (heavy part of an archived run)
+  DEL      2.5 MB  results/tr_COPA2/copa/seed1001/live   (heavy part of an archived run)
+  DEL     10.5 MB  results/tr_COPA2/copa/seed1001/tensorboard   (heavy part of an archived run)
+  DEL    610.5 MB  results/tr_COPA2/copa/seed1001/checkpoints   (heavy part of an archived run)
+  DEL      7.6 MB  results/tr_COPA2/copa/seed1001/metrics.csv   (heavy part of an archived run)
+  DEL      2.1 MB  results/tr_COPA2/copa/seed1001/best_val/coach_opt.th   (heavy part of an archived run)
+  DEL      2.0 MB  results/tr_COPA2/copa/seed1001/best_val/opt.th   (heavy part of an archived run)
+  DEL      2.5 MB  results/tr_COPA2/copa/seed1003/live   (heavy part of an archived run)
+  DEL     10.5 MB  results/tr_COPA2/copa/seed1003/tensorboard   (heavy part of an archived run)
+  DEL    610.5 MB  results/tr_COPA2/copa/seed1003/checkpoints   (heavy part of an archived run)
+  DEL      7.6 MB  results/tr_COPA2/copa/seed1003/metrics.csv   (heavy part of an archived run)
+  DEL      2.1 MB  results/tr_COPA2/copa/seed1003/best_val/coach_opt.th   (heavy part of an archived run)
+  DEL      2.0 MB  results/tr_COPA2/copa/seed1003/best_val/opt.th   (heavy part of an archived run)
+  DEL      2.5 MB  results/tr_COPA2/copa/seed1009/live   (heavy part of an archived run)
+  DEL     10.5 MB  results/tr_COPA2/copa/seed1009/tensorboard   (heavy part of an archived run)
+  DEL    610.5 MB  results/tr_COPA2/copa/seed1009/checkpoints   (heavy part of an archived run)
+  DEL      7.6 MB  results/tr_COPA2/copa/seed1009/metrics.csv   (heavy part of an archived run)
+  DEL      2.1 MB  results/tr_COPA2/copa/seed1009/best_val/coach_opt.th   (heavy part of an archived run)
+  DEL      2.0 MB  results/tr_COPA2/copa/seed1009/best_val/opt.th   (heavy part of an archived run)
+  DEL      2.5 MB  results/tr_COPA2/copa/seed1005/live   (heavy part of an archived run)
+  DEL     10.5 MB  results/tr_COPA2/copa/seed1005/tensorboard   (heavy part of an archived run)
+  DEL    610.5 MB  results/tr_COPA2/copa/seed1005/checkpoints   (heavy part of an archived run)
+  DEL      7.6 MB  results/tr_COPA2/copa/seed1005/metrics.csv   (heavy part of an archived run)
+  DEL      2.1 MB  results/tr_COPA2/copa/seed1005/best_val/coach_opt.th   (heavy part of an archived run)
+  DEL      2.0 MB  results/tr_COPA2/copa/seed1005/best_val/opt.th   (heavy part of an archived run)
+  DEL      2.5 MB  results/tr_COPA2/copa/seed1007/live   (heavy part of an archived run)
+  DEL     10.5 MB  results/tr_COPA2/copa/seed1007/tensorboard   (heavy part of an archived run)
+  DEL    610.5 MB  results/tr_COPA2/copa/seed1007/checkpoints   (heavy part of an archived run)
+  DEL      7.6 MB  results/tr_COPA2/copa/seed1007/metrics.csv   (heavy part of an archived run)
+  DEL      2.1 MB  results/tr_COPA2/copa/seed1007/best_val/coach_opt.th   (heavy part of an archived run)
+  DEL      2.0 MB  results/tr_COPA2/copa/seed1007/best_val/opt.th   (heavy part of an archived run)
+  DEL      1.9 GB  results/tr_COPA_obs02   (duplicate of results_v4/tr_COPA_obs02 (identical))
+  DEL         0 B  results_v4/.train.lock   (training lock (the shared lock is results/.train.lock from now on))
+  DEL    580.1 MB  results_v4/tr_A_v4_eps0_oom   (user 2026-12-17: delete)
+  DEL      6.1 GB  results_v4/tr_A_v4_fail   (user 2026-12-17: delete)
+  DEL    206.1 MB  results_v42/_aborted_tr_A_v42_K6_20261214   (user 2026-12-17: delete)
+  DEL     46.6 MB  results_v42/probe_lmerge   (user 2026-12-17: delete)
+  DEL     15.0 GB  results_mag1/+mag1A   (Mag run / probe (record kept in archive/mag/data))
+  DEL      7.5 GB  results_mag1/tr_A_mag1   (Mag run / probe (record kept in archive/mag/data))
+  DEL     48.8 MB  results_mag2/diag_probe_nofield   (Mag run / probe (record kept in archive/mag/data))
+  DEL     48.8 MB  results_mag2/diag_probe_noint   (Mag run / probe (record kept in archive/mag/data))
+  DEL     48.8 MB  results_mag2/diag_probe_qdetach   (Mag run / probe (record kept in archive/mag/data))
+  DEL      2.5 GB  results_mag2/tr_A_mag2   (Mag run / probe (record kept in archive/mag/data))
+  DEL     44.8 MB  results_mag3/probe_mag3   (Mag run / probe (record kept in archive/mag/data))
+  DEL      3.4 GB  results_mag3/tr_A_mag3   (Mag run / probe (record kept in archive/mag/data))
+  DEL     41.3 KB  r_evals/failed_20261217   (user 2026-12-17: delete)
+  DEL     21.7 KB  r_evals/field_reality_20261214/__pycache__   (python cache)
+  DEL     12.9 KB  r_evals/mag1_field_20261214/__pycache__   (python cache)
+  DEL      5.8 KB  r_evals/mag1_plan_20261214/__pycache__   (python cache)
+  DEL     12.5 KB  r_evals/mag2_field_20261214/__pycache__   (python cache)
+  DEL      5.5 KB  r_evals/mag2_field_20261214/diag/__pycache__   (python cache)
+  DEL      5.4 KB  r_evals/plan_homogeneity_20261210/__pycache__   (python cache)
+  DEL      7.2 KB  r_evals/plan_knockout_20261210/__pycache__   (python cache)
+  DEL      3.4 KB  r_evals/ram_20261214/__pycache__   (python cache)
+  DEL      4.5 KB  r_evals/v42_latent_decoder_20261213/__pycache__   (python cache)
+  DEL     10.6 KB  r_evals/v5fl_plan_vs_behaviour_20261214/__pycache__   (python cache)
+
+## Notes
+  kept dycon5/: 19 files besides __pycache__ (the git merge has not removed it)
+  kept dycon_mag1/: 17 files besides __pycache__ (the git merge has not removed it)
+  kept dycon_mag2/: 19 files besides __pycache__ (the git merge has not removed it)
+  kept dycon_mag3/: 12 files besides __pycache__ (the git merge has not removed it)
+
+## Git estimate (.gitignore of /home/msmarl3/docker_env_reorg/marl-copa-env/src/marl-copa)
+  files after the move: 192226 (322.3 GB)
+  not ignored, git would add: 15573 files (3.9 GB)
+    results/      5776 files     1.9 GB
+    ablations/    7056 files     1.6 GB
+    archive/      2741 files   343.3 MB
+  files >= 95 MB not ignored: 0

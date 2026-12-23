@@ -1,0 +1,28 @@
+Parameter counts (sum of p.numel()), CPU build, DIMS = {'observation_dim': 14, 'attribute_dim': 4, 'entity_dim': 7, 'n_actions': 5}
+
+## v4.2 (V42Agent, dycon42/config/v42.yaml)
+encoder                      250240
+consensus                     58758
+rnn                          102912
+q_head                        22533
+target_head                   18180
+pi_self                       34181
+pi_pred                       19333
+ctx_q                          4576
+ctx_k                           832
+ctx_v                           832
+delta                         39297
+TOTAL agent module           551674
+
+## v4.3 (V43Agent, dycon43/config/v43.yaml)
+encoder                      250240
+consensus                     58758
+rnn                          102912
+q_head                        22533
+target_head                   18180
+pi_self                       34181
+pi_pred                       19333
+ctx_q                          4576
+ctx_k                           832
+ctx_v                           832
+TOTAL agent module           512377

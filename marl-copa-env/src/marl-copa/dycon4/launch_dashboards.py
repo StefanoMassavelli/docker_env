@@ -1,7 +1,7 @@
 """DyCon v4 dashboard + TensorBoard: ``python3 -B -u -m dycon4.launch_dashboards [--run TAG] [--no_browser]``.
 
-Exactly :mod:`dycon.launch_dashboards` with the v4 patches: the launcher follows the launches in ``results_v4/``
-(TensorBoard on ``results_v4/<TAG>``, state file ``results_v4/.dashboards.json``) and starts
+Exactly :mod:`dycon.launch_dashboards` with the v4 patches: the launcher follows the launches in the v4 results root
+(TensorBoard on ``<root>/<TAG>``, state file ``<root>/.dashboards.json``) and starts
 ``-m dycon4.dashboard`` instead of ``-m dycon.dashboard``. Host wrapper: ``dycon4/scripts/dashboard_v4.sh``.
 """
 import sys
@@ -22,9 +22,9 @@ def dashboard_cmd(port, tag=None, extra=()):
 
 
 class Launcher(_base.Launcher):
-    """:class:`dycon.launch_dashboards.Launcher` on ``results_v4/`` (whatever results folder it is given)."""
+    """:class:`dycon.launch_dashboards.Launcher` on the v4 results root (whatever results folder it is given)."""
     def __init__(self, results, *args, **kwargs):
-        """Same arguments; ``results`` is replaced by ``results_v4/``."""
+        """Same arguments; ``results`` is replaced by the v4 results root."""
         kwargs.setdefault('dash_cmd', dashboard_cmd)
         super().__init__(v4_root(), *args, **kwargs)
 

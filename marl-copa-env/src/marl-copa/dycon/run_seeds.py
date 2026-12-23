@@ -6,11 +6,11 @@ Usage (inside the container, from /root/marl-copa)::
     python3 -B -m dycon.run_seeds --tag TAG --methods dycon aqmix copa
     python3 -B -m dycon.run_seeds --tag modeB_test --obs_mode B --max_parallel 3 --gpus 0
 
-``--tag TAG`` is required: everything of the launch is stored in
-``src/marl-copa/results/<TAG>/`` and an existing ``results/<TAG>`` is refused
-(choose a new tag for every launch)::
+``--tag TAG`` is required: everything of the launch is stored in ``<results root>/<TAG>/``
+(:func:`dycon.paths.results_root`: ``$DYCON_RESULTS_ROOT``, e.g. ``ablations/v4.2/noGRU/data``, else
+``results/<YYYY-MM-DD>_dycon/data``) and an existing ``<TAG>`` folder is refused (choose a new tag for every launch)::
 
-    results/<TAG>/
+    <results root>/<TAG>/
         launch.json                 commands, PIDs, states (read by the dashboard)
         logs/<method>-seed<N>.log   full output of each run
         <method>/seed<N>/           run outputs (checkpoints, metrics, progress.json, live/ ...)
@@ -40,11 +40,11 @@ def build_jobs(methods, seeds, tag, forward):
     Args:
         methods: Method names.
         seeds: Training seeds.
-        tag: Results tag (folder ``results/<TAG>``).
+        tag: Results tag (folder ``<results root>/<TAG>``).
         forward: Extra ``dycon.train`` flags (list of strings).
 
     Returns:
-        ``(jobs, root)`` with ``root = results/<TAG>``.
+        ``(jobs, root)`` with ``root = <results root>/<TAG>``.
     """
     from dycon.train import default_output
     root = results_dir(tag)
@@ -66,7 +66,7 @@ def main(argv=None):
     from dycon.commands import epilog
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                                      epilog='Any dycon.train flag is forwarded (python3 -B -m dycon.train --help).\n' + epilog())
-    parser.add_argument('--tag', required=True, help='results folder name: results/<TAG>/ (must not exist yet)')
+    parser.add_argument('--tag', required=True, help='results folder name: <results root>/<TAG>/ (must not exist yet)')
     parser.add_argument('--methods', nargs='+', default=['dycon'], choices=METHODS)
     parser.add_argument('--seeds', nargs='+', type=int, help='default: seeds of the config')
     parser.add_argument('--max_parallel', type=int,

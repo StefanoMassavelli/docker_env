@@ -2,11 +2,12 @@
 
 Usage (inside the container, from /root/marl-copa)::
 
-    python3 -B -m dycon4.report_figures                       # -> r_evals/figures_<YYYYMMDD>/
-    python3 -B -m dycon4.report_figures --out r_evals/figs_test --only 1 5
+    python3 -B -m dycon4.report_figures                       # -> results/<YYYY-MM-DD>_figures/media/
+    python3 -B -m dycon4.report_figures --out /tmp/figs_test --only 1 5
 
 Every file is named ``<YYYYMMDD>_<name>.png`` (+ ``.pdf``), the date the figure is made. An existing output folder is
-refused (nothing is overwritten); the files are owned by the owner of ``r_evals/``.
+refused (nothing is overwritten); the files are owned by the owner of the parent folder. Runs are read from
+``--logdir`` (default: the ``data/`` folder holding ``tr_A_v4``, :func:`dycon.paths.find_run`).
 
 Data: the newest best_val final evaluation of every seed folder (``evals/<set>_best_*/eval.json``, the dashboard rule;
 seeds in ``dycon4/config/excluded_seeds.yaml`` left out), all available seeds (user). A box = the episode rewards of
@@ -349,13 +350,16 @@ def make(logdir, out, only=None):
 def main(argv=None):
     """Write the report figures."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--out', help='output folder (default r_evals/figures_<YYYYMMDD>)')
-    parser.add_argument('--logdir', default='results_v4')
+    parser.add_argument('--out', help='output folder (default results/<YYYY-MM-DD>_figures/media)')
+    parser.add_argument('--logdir', help='folder holding the run folders (default: the one holding tr_A_v4)')
     parser.add_argument('--only', nargs='+', type=int, choices=sorted(FIGURES), help='figure numbers (default all)')
     args = parser.parse_args(argv)
-    out = Path(args.out) if args.out else paths.ROOT / 'r_evals' / ('figures_' + Out.date)
+    out = Path(args.out) if args.out else paths.media_dir('figures')
     out = out if out.is_absolute() else paths.ROOT / out
-    logdir = Path(args.logdir) if Path(args.logdir).is_absolute() else paths.ROOT / args.logdir
+    run = paths.find_run(METHODS[-1][0])
+    if not args.logdir and run is None:
+        parser.error('%s not found under results/, ablations/, archive/: give --logdir' % METHODS[-1][0])
+    logdir = paths.ROOT / args.logdir if args.logdir else run.parent
     files = make(logdir, out, args.only)
     print('written to %s:\n  %s' % (out, '\n  '.join(files)))
     return 0

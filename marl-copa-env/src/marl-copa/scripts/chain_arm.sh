@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # One 6-seed test arm, unattended (user, 2026-12-11: "6 seeds chain" for the auxQ arm, DyCon_Mag1 and DyCon_Umbra1).
-# Used by dycon4/scripts/chain_auxq.sh, dycon_mag1/scripts/chain_mag1.sh, dycon_umbra1/scripts/chain_umbra1.sh.
+# Used by scripts/chain_20261217.sh and scripts/chain_ablations_20261217.sh.
 #
 #   bash scripts/chain_arm.sh PKG TAG CONFIG RESULTS_ROOT NAME "COMPARE_TAGS" ["EXTRA_REF ..."]
 #
-# 1. waits for the shared training lock (results_v4/.train.lock, flock): only ONE 6-seed launch trains at a time,
+# RESULTS_ROOT: the data folder of the runs, e.g. ablations/v4.2/noGRU/data; exported as $DYCON_RESULTS_ROOT, so PKG
+# trains / evaluates there (dycon.paths.results_root; user 2026-12-17).
+# 1. waits for the shared training lock (results/.train.lock, flock): only ONE 6-seed launch trains at a time,
 #    3 seeds in parallel (about 10 GB RAM per training, 62 GB host: at most 3 trainings at once);
 # 2. trains TAG, seeds 1001-1011 (PKG.run_seeds --config CONFIG), releases the lock;
 # 3. S5 final evaluation of every seed (PKG.final_eval, EVAL_PAR at a time), the 1 seed farthest from the median removed;
@@ -13,17 +15,18 @@
 # Events for the watcher: "=== TRAINING START", "SEED END <tag> seedN", "ALL SEEDS TRAINED", "EVALUATIONS DONE",
 # "TRAINING FAILED", "FINAL EVAL FAILED", "=== all done".
 set -u
-cd /root/marl-copa 2>/dev/null || cd "$(dirname -- "${BASH_SOURCE[0]}")/.." || exit 1
+cd "$(dirname -- "${BASH_SOURCE[0]}")/.." || exit 1   # the tree holding this script (/root/marl-copa in the container)
 PKG=$1 TAG=$2 CFG=$3 RR=$4 NAME=$5 CMP=$6 EXTRA=${7:-}
 DRY=${CHAIN_DRY:-0}
 MAXPAR=${CHAIN_MAX_PARALLEL:-3}
 EVAL_PAR=${EVAL_PAR:-3}
 SEEDS6=${CHAIN_SEEDS:-"1001 1003 1005 1007 1009 1011"}   # CHAIN_SEEDS: another seed list (2026-12-14)
 KOUT=${CHAIN_K_OUT:-1}                                   # CHAIN_K_OUT: seeds removed as outliers (0 = none)
-LOCK=results_v4/.train.lock
-mkdir -p "$RR"
+LOCK=results/.train.lock
+export DYCON_RESULTS_ROOT=$RR
 if [[ $DRY != 1 ]]; then
   [[ -f /.dockerenv ]] || { echo "run inside the container"; exit 1; }
+  mkdir -p "$RR"
   exec >> "$RR/chain_$NAME.log" 2>&1
 fi
 echo "=== start $NAME ($TAG, $PKG, --config $CFG) $(date)"

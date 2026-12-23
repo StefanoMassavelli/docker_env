@@ -1,29 +1,42 @@
-# Local experiments and historical project (not part of the release).
-/results/
-# DyCon v4 / fair-baseline runs: committed (user, 2026-12-04: results + best policies, ~1.1 GB), except the heavy parts
-# (129 GB in total; 67 files > GitHub's 100 MB limit): periodic checkpoints, TensorBoard logs, live snapshots,
-# per-update metrics.csv (~90 MB each), the per-episode event logs and the optimizer states in best_val/
-# (only needed to resume training). The best_val/ policy weights (agent / mac / mixer / coach / posterior) are kept.
-/results_v4/**/checkpoints/
-/results_v4/**/tensorboard/
-/results_v4/**/live/
-/results_v4/**/metrics.csv
-/results_v4/**/events.jsonl
-/results_v4/**/best_val/*opt.th
-# DyCon v5 runs (2026-12-07): ignored like /results/ until the user decides what to commit
-/results_v5/
-# DyCon_Mag1 / DyCon_Umbra1 runs (2026-12-11): ignored like /results_v5/
-/results_mag1/
-/results_umbra1/
-/results_v42/
-# DyCon_Mag2 runs (2026-12-15): ignored like /results_mag1/ (2.7 GB, files > 100 MB GitHub limit)
-/results_mag2/
-# Magnet3 runs (2026-12-16): ignored like /results_mag2/
-/results_mag3/
+# Results (user 2026-12-17, scripts/oneoff/reorganize_20261217.py): results/<date>_<label>/, ablations/<method>/<ablation>/
+# and archive/ are committed like results_v4/ was (user 2026-12-04: results + best policies), except the heavy parts:
+# periodic checkpoints, TensorBoard logs, live snapshots, per-update metrics.csv (~90 MB each), the per-episode event
+# logs and the optimizer states in best_val/ (only needed to resume training). The best_val/ policy weights are kept.
+/results/**/checkpoints/
+/results/**/tensorboard/
+/results/**/live/
+/results/**/metrics.csv
+/results/**/events.jsonl
+/results/**/best_val/*opt.th
+/ablations/**/checkpoints/
+/ablations/**/tensorboard/
+/ablations/**/live/
+/ablations/**/metrics.csv
+/ablations/**/events.jsonl
+/ablations/**/best_val/*opt.th
+# archive/pre-v4: only the numbers (user 2026-12-18); its GIFs, figures, replays and best_val weights stay on disk
+/archive/pre-v4/**
+!/archive/pre-v4/**/
+!/archive/pre-v4/**/*.json
+!/archive/pre-v4/**/*.yaml
+!/archive/pre-v4/**/*.csv
+!/archive/pre-v4/**/*.txt
+!/archive/pre-v4/**/*.log
+/archive/**/checkpoints/
+/archive/**/tensorboard/
+/archive/**/live/
+/archive/**/metrics.csv
+/archive/**/events.jsonl
+/archive/**/best_val/*opt.th
+# the best +v4A_std seed stays committed whole, every checkpoint included (commit 0be73ba)
+!/results/*/data/+v4A_std/dycon/seed1005/**
+/results/*/data/+v4A_std/dycon/seed1005/tensorboard/
+.train.lock
+# old result roots until the reorganization script has moved them (it removes them)
+/results_*/
 /logs/
 /src-2/
 /release/
-/archive/
 
 # Generated files.
 __pycache__/
@@ -43,5 +56,3 @@ venv/
 !.env.example
 .netrc
 
-/results_v4/.train.lock
-/results_v4/.final_ready

@@ -1,11 +1,11 @@
-"""Training curves (Val reward vs environment steps) of several runs across results_v4/ and results/ (user, 2026-12-01).
+"""Training curves (Val reward vs environment steps) of several runs (user, 2026-12-01).
 
 Usage (inside the container, from /root/marl-copa)::
 
     python3 -B -m dycon4.curves                                   # the user's important runs (below)
-    python3 -B -m dycon4.curves --tags tr_A_v4 tr_COPA2 --out results_v4/exports/my_curves
+    python3 -B -m dycon4.curves --tags tr_A_v4 tr_COPA2 --out results/2026-12-17_my_curves/media
 
-Per run (``results_v4/<tag>`` first, then ``results/<tag>``): every seed's ``val_history.csv`` (greedy reward on the
+Per run (:func:`dycon.paths.find_run`: ``results/*/data``, ``ablations/*/*/data``, ``archive/*/data``): every seed's ``val_history.csv`` (greedy reward on the
 Val scenarios at every checkpoint, the curve best_val is chosen on) and ``best_val.json`` (the best policy). Seeds in
 ``dycon4/config/excluded_seeds.yaml`` are left out. Writes:
 
@@ -20,7 +20,7 @@ from datetime import datetime
 
 import numpy as np
 
-from dycon4.compare import excluded, seed_means, tag_dir
+from dycon4.compare import excluded, find_run, seed_means
 
 IMPORTANT = ('tr_A_v4', 'tr_A_v4_eps0', 'tr_A_v4_gru5_mapS', 'tr_A_v4_frz5', 'tr_AQMIX1', 'tr_AQF2', 'tr_AQ_comm',
              'tr_AQF_comm', 'tr_COPA2')
@@ -29,7 +29,7 @@ COLOURS = ('#0098FF', '#f97316', '#a78bfa', '#4ade80', '#f43f5e', '#facc15', '#2
 
 def seed_curves(tag):
     """``{seed: (steps, val, best_step, best_score)}`` of one run (excluded seeds left out)."""
-    d = tag_dir(tag)
+    d = find_run(tag)
     out = {}
     if d is None:
         return out
@@ -135,10 +135,10 @@ def main(argv=None):
     from dycon import paths
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--tags', nargs='+', default=list(IMPORTANT))
-    parser.add_argument('--out', help='output folder (default results_v4/exports/curves_<date_time>)')
+    parser.add_argument('--out', help='output folder (default results/<YYYY-MM-DD>_curves_<HHMMSS>/media)')
     args = parser.parse_args(argv)
     from pathlib import Path
-    out = Path(args.out) if args.out else paths.ROOT / 'results_v4' / 'exports' / ('curves_' + datetime.now().strftime('%Y%m%d-%H%M%S'))
+    out = Path(args.out) if args.out else paths.media_dir('curves_' + datetime.now().strftime('%H%M%S'))
     files = plot(args.tags, out)
     print('written to %s: %s' % (out, ', '.join(files)))
     return 0

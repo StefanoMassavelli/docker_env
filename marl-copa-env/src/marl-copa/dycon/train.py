@@ -109,7 +109,7 @@ def main(argv=None):
     """Run one training job; returns 0 on success."""
     cfg, args = from_cli(argv, extra=lambda p: p.add_argument('--output', type=Path))
     if cfg.tag is None:
-        raise SystemExit('ERROR: --tag TAG is required (results go to results/<TAG>/)')
+        raise SystemExit('ERROR: --tag TAG is required (results go to <results root>/<TAG>/)')
     out = Path(args.output) if args.output else default_output(cfg)
     out.mkdir(parents=True, exist_ok=False)
     # Start / end time and final status for the dashboard (dycon/runmeta.py).

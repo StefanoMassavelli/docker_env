@@ -2,7 +2,7 @@
 
 Exactly :mod:`dycon.run_seeds` (5 seeds of the config, at most 5 at a time) with the v4 patches
 (:mod:`dycon4.install`): every child runs ``-m dycon4.train`` with ``--config dycon4/config/v4.yaml`` (unless
-``--config`` is given) and writes to ``results_v4/<TAG>/``.
+``--config`` is given) and writes to ``<results root>/<TAG>/`` (:func:`dycon.paths.results_root`).
 """
 from dycon4.install import install, with_v4_config
 

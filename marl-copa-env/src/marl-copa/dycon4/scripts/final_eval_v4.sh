@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Final evaluation of a DyCon v4 launch (every seed at once; best_val; S5 by default) under results_v4/.
+# Final evaluation of a DyCon v4 launch (every seed at once; best_val; S5 by default) (found by dycon.paths.find_run).
 #   bash dycon4/scripts/final_eval_v4.sh --run tr_A_v4 --set S5
 #   bash dycon4/scripts/final_eval_v4.sh --list-runs
 # Then: python3 -B -m dycon4.compare   (v4 vs v2 / A-QMIX / COPA table with Welch tests)

@@ -138,15 +138,17 @@ class TestTrainingCurves(unittest.TestCase):
             self.assertIsNone(training_curve(tmp, '../../etc/passwd'))          # outside the logdir: refused
 
     def test_save_folder_rules(self):
-        """Save: r_evals/<name>, only letters / digits / . _ -; an existing folder is refused (409)."""
+        """Save: results/<today>_<name>/media, only letters / digits / . _ -; an existing dated folder is refused (409)."""
+        from datetime import date
         from dycon.eval_dashboard import save_folder
+        today = date.today().isoformat()
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             target, err = save_folder('v4_vs_baselines-1.0', root)
-            self.assertEqual((target, err), (root / 'v4_vs_baselines-1.0', None))
+            self.assertEqual((target, err), (root / (today + '_v4_vs_baselines-1.0') / 'media', None))
             for bad in ('', '..', 'a/b', '../x', 'with space', 'x' * 81):
                 self.assertIsNone(save_folder(bad, root)[0], bad)
-            (root / 'taken').mkdir()
+            (root / (today + '_taken')).mkdir()
             self.assertEqual(save_folder('taken', root), (None, 'exists'))
 
     def test_page_order(self):

@@ -31,7 +31,7 @@ from dycon.jobs import Job, run_jobs
 def main(argv=None):
     """Run (or list) the grid and write the ranking; returns 0 if every run completed."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--tag', required=True, help='results folder name: results/<TAG>/ (must not exist yet)')
+    parser.add_argument('--tag', required=True, help='results folder name: <results root>/<TAG>/ (must not exist yet)')
     parser.add_argument('--seed', type=int)
     parser.add_argument('--parallel', type=int, default=1)
     parser.add_argument('--gpus', nargs='+', default=['0'])

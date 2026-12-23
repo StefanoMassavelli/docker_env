@@ -7,11 +7,13 @@ end times and their CUDA_VISIBLE_DEVICES, then write ``completed.json``
 import contextlib
 import io
 import json
+import os
 import sys
 import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -114,9 +116,10 @@ class TestRunJobs(unittest.TestCase):
 
 
 class TestMPS(unittest.TestCase):
-    """NVIDIA MPS daemon lifecycle (skipped where the control binary is missing)."""
+    """NVIDIA MPS daemon lifecycle (skipped where the control binary is missing or no GPU is visible)."""
 
     @unittest.skipUnless(__import__('shutil').which('nvidia-cuda-mps-control'), 'MPS not available')
+    @unittest.skipIf(os.environ.get('CUDA_VISIBLE_DEVICES') == '', 'no GPU visible (CPU-only test run)')
     def test_start_reuse_stop(self):
         """A stale control socket is not mistaken for a daemon; reuse never stops a foreign daemon."""
         from dycon.jobs import MPS
@@ -173,14 +176,15 @@ class TestProgress(unittest.TestCase):
 
 
 class TestRunSeedsCli(unittest.TestCase):
-    """dycon.run_seeds: tag required, results/<TAG>/ layout, validated commands."""
+    """dycon.run_seeds: tag required, <results root>/<TAG>/ layout, validated commands."""
 
     @unittest.skipUnless(HAS_TORCH, 'PyTorch not installed; run inside the container')
     def test_dry_run_commands(self):
-        """Default seeds come from the config; flags are forwarded; outputs go to results/<TAG>/."""
+        """Default seeds come from the config; flags are forwarded; outputs go to $DYCON_RESULTS_ROOT/<TAG>/ (nested)."""
+        from dycon.paths import RESULTS_ENV
         from dycon.run_seeds import main
         buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
+        with contextlib.redirect_stdout(buf), mock.patch.dict(os.environ, {RESULTS_ENV: 'ablations/v4.2/noGRU/data'}):
             self.assertEqual(main(['--tag', 'unit_dry', '--dry_run', '--methods', 'dycon', 'aqmix', '--K', '2']), 0)
         cmds = [l for l in buf.getvalue().splitlines() if '-m dycon.train' in l]
         self.assertEqual(len(cmds), 10)                                   # 5 default seeds x 2 methods (2026-11-25)
@@ -188,8 +192,8 @@ class TestRunSeedsCli(unittest.TestCase):
         for seed in (1001, 1003, 1005, 1007, 1009):
             self.assertTrue(any('--seed %d' % seed in c and '--method dycon' in c for c in cmds))
         self.assertTrue(all('--K 2' in c and '--tag unit_dry' in c and '--output' in c for c in cmds))
-        self.assertTrue(any(c.endswith('results/unit_dry/aqmix/seed1005') for c in cmds))
-        self.assertTrue(any(c.endswith('results/unit_dry/dycon/seed1001') for c in cmds))
+        self.assertTrue(any(c.endswith('ablations/v4.2/noGRU/data/unit_dry/aqmix/seed1005') for c in cmds))
+        self.assertTrue(any(c.endswith('ablations/v4.2/noGRU/data/unit_dry/dycon/seed1001') for c in cmds))
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             main(['--tag', 'unit_dry', '--dry_run', '--seeds', '1001', '1003', '--max_parallel', '1'])
@@ -197,19 +201,19 @@ class TestRunSeedsCli(unittest.TestCase):
 
     @unittest.skipUnless(HAS_TORCH, 'PyTorch not installed; run inside the container')
     def test_tag_required_and_existing_tag_refused(self):
-        """No --tag -> usage error; an existing results/<TAG> -> refused before anything starts."""
+        """No --tag -> usage error; an existing <results root>/<TAG> -> refused before anything starts."""
         from dycon.config import results_dir
+        from dycon.paths import RESULTS_ENV
         from dycon.run_seeds import main
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             main(['--dry_run'])
-        root = results_dir('unit_existing_tag')
-        root.mkdir(parents=True)
-        try:
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {RESULTS_ENV: tmp}):
+            root = results_dir('unit_existing_tag')
+            self.assertEqual(root, Path(tmp) / 'unit_existing_tag')            # an absolute root is used as is
+            root.mkdir()
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(main(['--tag', 'unit_existing_tag', '--total_steps', '1160']), 2)
             self.assertEqual(list(root.iterdir()), [])                     # nothing was started
-        finally:
-            root.rmdir()
         with self.assertRaises(ValueError):
             results_dir('../escape')
 

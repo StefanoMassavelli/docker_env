@@ -5,6 +5,69 @@ Newest first. Frozen in every entry:
 - the approved scenario sets (val, val35, S3, S4, S5, D3to5, D5to3, Dvar) and their seeds;
 - the 145-step test protocol.
 
+## 2026-12-23: DyCon v4.4
+- New package `dycon44/` (user): agents send only their own observation, receivers write it into their own maps, and the
+  map is encoded together with the observation; arms `rule` and `learned`. See `docs/DYCON44_PLAN.md`, `dycon44/README.md`.
+- `scripts/chain_ablations_20261217.sh`: both v4.4 arms train right after v4.3, 6 seeds each.
+
+## Reorganisation, DyCon v4.3 and the v4.2 ablation switches (2026-12-17/18, branch `reorg-v43`)
+**Requested by the user** (2026-12-17): archive v5, remove the Mag packages, try a consensus with a proof (v4.3), repeat
+the v4 learning-layer ablations on v4.2, and move the results into one dated layout after the 2026-12-17 campaign.
+Nothing here changes a trained run: every default keeps the earlier behaviour and the seeded initial weights.
+- **v5 archived, parts absorbed by v4.2.** `dycon5/` moved to `archive/v5/dycon5/` (not runnable there). v4.2 keeps only
+  what it builds on: `dycon42/v5_agent.py` (the constructor of v5's agent, same module order, so the same seeded weights
+  and checkpoint keys) and `dycon42/jobs.py` (map-slot presence, target features, job exploration, the latent decoder's
+  parameters); the `v5:` config section now lives in `dycon42/config/defaults.yaml`. A v5-only config is refused
+  (`dycon42/install.py:158`).
+- **v4.2 latent archived with v5:** `archive/v5/v42_latent.yaml`, `archive/v5/test_v42_latent.py`,
+  `archive/v5/chain_v42_latent.sh`; `v42.jobs: latent` is refused (`dycon42/agent.py:435-436`). `V42LatentAgent` stays as
+  the base class of v4.2.
+- **Mag removed, one part absorbed:** `dycon_mag1/`, `dycon_mag2/`, `dycon_mag3/` deleted (git history). Mag1's intent
+  recorder (the `L_int` labels) is now in `dycon42/install.py` (`IntentRecorder`, lines 12-14 and 179). Design record
+  `docs/MAGNET_IMPLEMENTATION.md` moved to `archive/mag/MAGNET_IMPLEMENTATION.md` (links in `docs/ALGORITHMS.md` §11,
+  `docs/TECHNICAL_REPORT.md`, `docs/UMBRA_IMPLEMENTATION.md`, `docs/figures/make_workflows.py` updated).
+- **New package `dycon43/` (DyCon v4.3):** v4.2 minus the learned response `Delta_self`; rounds 1-3 are a fixed max
+  under the total order `(-age, p, claimant priority, claimant index, job)` (freshness first, user decision 2026-12-18),
+  with the agreement theorem for a component of diameter <= 3 (`dycon43/consensus.py`; `docs/ALGORITHMS.md` §15).
+  Counters `cons_disagree`, `diam_gt_K` in the training metrics. Tests `dycon43/tests/test_v43.py` (14). Not trained yet.
+- **Seven v4.2 ablation arms** (`dycon42/config/v42_<arm>.yaml`, report §23.7), each a switch whose default is v4.2:
+  - noGRU: `v4.gru_reset_every: 1` (also cuts `h_prev` in `pi_self` / `Delta_self`, `dycon42/agent.py:210-213`);
+  - noMapMem: `v4.ttl_resource / ttl_invader / ttl_absent: 0` (this step's sightings and messages only);
+  - noMem: both of the above;
+  - noPred: `v42.predict_teammates: false` (no round-0 predictions of teammates, `L_pred` has no pairs);
+  - flatCert: `v42.certainty: flat` (every claim p = 1);
+  - noCtxQ: `v42.q_reads_ctx: false` (the Q-head reads zeros instead of the consensus context);
+  - vdn: `model.mixer: vdn` (`dycon/learner.py:76-80`, sum of the agents' Q instead of the A-QMIX mixer).
+
+  Tests `dycon42/tests/test_v42_ablations.py` (13). Chain `scripts/chain_ablations_20261217.sh` (v4.3, then the seven
+  arms; 6 seeds each, paired vs `tr_A_v42`), progress line `scripts/progress_ablations_20261217.py`, test
+  `tests/test_ablation_chain.py`.
+- **Results layout** (applied after the campaign by `scripts/after_campaign_20261217.sh` through
+  `scripts/oneoff/reorganize_20261217.py`; plan in `scripts/oneoff/reorganize_20261217_dryrun.txt`):
+  `results/<YYYY-MM-DD>_<label>/{media,data}`, `ablations/<method>/<ablation>/{media,data}`,
+  `archive/{v5,mag,pre-v4}/{media,data}`, `archive/MOVES.tsv`. Code: `dycon/paths.py` (`results_root` with
+  `$DYCON_RESULTS_ROOT`, `find_run`, `moved`, `media_dir`); the dashboards save to `results/<date>_<name>/media/`
+  (`dycon/eval_dashboard.py: save_folder`); `scripts/chain_arm.sh` takes the data folder as RESULTS_ROOT. Tests
+  `tests/test_results_layout.py` (4), `dycon42/tests/test_v42_paths.py` (2). Layout notes: `results/README.md`.
+- **Scripts removed** (git history; only the running campaign's chains are kept): `dycon4/scripts/chain_{auxq,evals,fair,
+  mem,noplanq,obs,seeds12,v4,v4abl}.sh`, `dycon4/scripts/figure_evals.sh`, `dycon42/scripts/chain_v42_{12,K6,obs02}.sh`,
+  `scripts/{chain_20261214,chain_final,chain_v2,host_final_commit,host_v42_latent_commit,queue_20261215,ram_probe}.sh`.
+  References to them in the READMEs and docstrings are marked "(historical; script removed 2026-12-17)".
+- **Docs:** `docs/ALGORITHMS.md` (status note, §15 v4.3), `docs/COMMANDS.md` (section "Layout and commands after the
+  2026-12-17 reorganisation"; Mag / v5 lines marked "(archived/removed 2026-12-17)"; the lines naming removed chain
+  scripts are kept and tagged "(historical; script removed 2026-12-18)", and `tests/test_commands.py` skips lines
+  tagged "(historical"), `dycon42/CHANGELOG.md`,
+  `dycon43/CHANGELOG.md`, `results/README.md`.
+- **Technical report rearranged** (user decision: rearranged and extended, never shortened). `docs/TECHNICAL_REPORT.md`
+  is now a preface ("How to read this report"), Parts 1-7 (motivation, design-choice taxonomy, environment, methods,
+  results, ablations, open problems) and Appendix B (file map of the new layout), with a table of contents. The previous
+  report is Appendix A, "Research log", word for word with its headings demoted by one level; it is cited as "Research
+  log §N". `scripts/oneoff/check_report_coverage.py` checks that every line of the old report (git `HEAD`) is still
+  there and that the log block is verbatim. References to old report sections in `docs/ALGORITHMS.md`,
+  `docs/COMMANDS.md`, `docs/DYCON42_FEASIBILITY.md`, `docs/ABLATION_PLAN_LEARNING_LAYERS.md`,
+  `docs/UMBRA_IMPLEMENTATION.md`, `dycon42/README.md` and `copa/README.md` now say "Research log §N" (the copa README
+  cited old line numbers; its pinned hash in `copa/UPSTREAM.json` was updated).
+
 ## Campaign 2026-12-17 prepared (2026-12-16)
 **Requested by the user** (plan grilled and approved on 2026-12-16): more consensus in v4.2, a coefficient ablation, and
 Magnet3 (the action only from a learned, correct field; continue only if it beats v4).

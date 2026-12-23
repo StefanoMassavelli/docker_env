@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Periodic evaluation (plateau test) of the saved checkpoints of a run: final-eval procedure (greedy, stored scenarios,
 # same metrics) on the first 200 scenarios of S5, one point per checkpoint. Every seed at the same time.
-# Results in results/<TAG>/<method>/seed<N>/periodic_eval/ (+ periodic_eval.csv); box plots in the training dashboard.
+# Results in <results root>/<TAG>/<method>/seed<N>/periodic_eval/ (+ periodic_eval.csv); box plots in the training dashboard.
 #
 #   bash scripts/periodic_eval.sh --run T_run3                   # every checkpoint of every seed
 #   bash scripts/periodic_eval.sh --run T_run3 --every 500000    # only steps that are multiples of 500k

@@ -1,9 +1,11 @@
-"""Final comparison folder (user, 2026-12-11): ``python3 -B -m dycon4.final_report [--out r_evals/NAME] [--no-new]``.
+"""Final comparison folder (user, 2026-12-11): ``python3 -B -m dycon4.final_report [--out DIR] [--no-new]``.
 
-Builds ``r_evals/final_compare_<YYYYMMDD>/`` (an existing folder is refused):
+Builds ``results/<YYYY-MM-DD>_final_compare/media/`` (an existing folder is refused). Runs are found with
+:func:`dycon.paths.find_run`; the older analysis folders (``r_evals/...``) through ``archive/MOVES.tsv``
+(:func:`dycon.paths.moved`; layout of 2026-12-17):
 
 1. ``all_dycon_variants_box_S5.png`` (+ ``.csv``): every DyCon variant / ablation with S5 best_val evaluations
-   (v2 in ``results/``, v4 mode A and B, v5, noplanQ, auxQ, Mag1, Umbra1), outliers removed (``excluded_seeds.yaml``),
+   (v2 in ``archive/pre-v4``, v4 mode A and B, v5, noplanQ, auxQ, Mag1, Umbra1), outliers removed (``excluded_seeds.yaml``),
    ordered left to right from the lowest to the highest mean; dashed line = ``+AQMIX_std``. A ``+`` run replaces the
    run(s) it was assembled from (no seed counted twice).
 2. ``v4_vs_baselines_12seeds/``: copy of ``r_evals/seeds12/12seeds_S5`` (box plots, table, tier list).
@@ -28,12 +30,12 @@ from pathlib import Path
 import numpy as np
 
 from dycon import paths
-from dycon4.compare import excluded, tag_dir
+from dycon4.compare import excluded, find_run
 
 GREY = '#9e9e9e'
 COL = dict(v2=GREY, v4A='#257de0', v4B='#6a4ce2', v5='#ee7fac', mag1='#008a17', umbra1='#ec4647', aq='#00b894',
            copa='#f47230')
-ROOTS = ('results', 'results_v4', 'results_v5', 'results_mag1', 'results_umbra1')
+FAMILIES = (('archive/pre-v4/', 'v2'), ('archive/v5/', 'v5'), ('archive/mag/', 'mag1'))   # by folder, else v4A / v4B
 BASELINE_WORDS = ('AQ', 'COPA')
 SKIP_WORDS = ('_fail', '_oom', 'unittest', 'valchk')
 
@@ -41,7 +43,7 @@ SKIP_WORDS = ('_fail', '_oom', 'unittest', 'valchk')
 # ------------------------------------------------------------------------------------------------------------ data
 def seed_evals(tag, set_='S5', trimmed=True):
     """``{seed: eval.json dict}`` (newest best_val evaluation per seed) of ``tag``; excluded seeds out if trimmed."""
-    d = tag_dir(tag)
+    d = find_run(tag)
     if d is None:
         return {}
     skip = set(excluded(tag)) if trimmed else set()
@@ -68,35 +70,28 @@ def pooled(tag, set_='S5', trimmed=True):
     return vals
 
 
-def family(tag, root):
-    if root == 'results':
-        return 'v2'
-    if root == 'results_v5':
-        return 'v5'
-    if root == 'results_mag1':
-        return 'mag1'
-    if root == 'results_umbra1':
-        return 'umbra1'
+def family(tag, run):
+    rel = run.relative_to(paths.ROOT).as_posix()
+    for prefix, fam in FAMILIES:
+        if rel.startswith(prefix):
+            return fam
     return 'v4B' if ('_B' in tag or tag.startswith('tr_B') or tag.startswith('+v4B')) else 'v4A'
 
 
 def discover():
     """``[(tag, family)]`` of every DyCon (non-baseline) run with >= 2 evaluated S5 seeds; ``+`` runs replace their parts."""
     found = []
-    for root in ROOTS:
-        base = paths.ROOT / root
-        if not base.is_dir():
-            continue
+    for base in paths.run_roots():
         for d in sorted(base.iterdir()):
             tag = d.name
             if not d.is_dir() or any(w in tag for w in BASELINE_WORDS) or any(w in tag for w in SKIP_WORDS):
                 continue
             if not (tag.startswith('tr_') or tag.startswith('+')):
                 continue
-            if tag_dir(tag) != d:                       # a tag found earlier in another root wins (compare.tag_dir)
+            if find_run(tag) != d:                       # a tag found earlier in another root wins
                 continue
             if len(seed_evals(tag)) >= 2:
-                found.append((tag, family(tag, root)))
+                found.append((tag, family(tag, d)))
     absorbed = set()
     for tag, _ in found:
         if tag.startswith('+'):
@@ -272,28 +267,29 @@ def generalisation(argv=None):
 
 
 def copy_existing(out, readme):
-    R = paths.ROOT / 'r_evals'
-    src = R / 'seeds12' / '12seeds_S5'
-    if src.is_dir():
-        shutil.copytree(src, out / 'v4_vs_baselines_12seeds')
+    srcs = [s for s in paths.moved('r_evals/seeds12/12seeds_S5') if s.is_dir()]
+    for src in srcs:                                     # media/ and data/ halves back into one folder
+        shutil.copytree(src, out / 'v4_vs_baselines_12seeds', dirs_exist_ok=True)
+    if srcs:
         readme.append(('v4_vs_baselines_12seeds/', 'copy of r_evals/seeds12/12seeds_S5 (12 seeds, outliers removed)'))
     inv = out / 'multi_invaders'
     inv.mkdir()
-    for f in sorted((R / 'figures_20261204').glob('*inv*')):
+    figs = paths.moved('r_evals/figures_20261204')
+    for f in sorted(f for d in figs for f in d.glob('*inv*')):
         shutil.copy2(f, inv / f.name)
-    s = R / 'evals_20261203' / '4_obs02_vs_baselines_S5_inv3'
-    if s.is_dir():
-        shutil.copytree(s, inv / s.name)
+    for s in paths.moved('r_evals/evals_20261203/4_obs02_vs_baselines_S5_inv3'):
+        if s.is_dir():
+            shutil.copytree(s, inv / s.name, dirs_exist_ok=True)
     readme.append(('multi_invaders/', 'existing figures (r_evals/figures_20261204 *inv*, evals_20261203/4_*): 5 seeds'))
     ts = out / 'team_size_S3_S4_S5'
     ts.mkdir()
-    for f in sorted((R / 'figures_20261204').glob('*methods_box_S[345]*')):
+    for f in sorted(f for d in figs for f in d.glob('*methods_box_S[345]*')):
         if 'inv' not in f.name:
             shutil.copy2(f, ts / f.name)
     for n in ('1_standard_S3', '1_standard_S4', '1_standard_S5'):
-        s = R / 'evals_20261203' / n
-        if s.is_dir():
-            shutil.copytree(s, ts / n)
+        for s in paths.moved('r_evals/evals_20261203/' + n):
+            if s.is_dir():
+                shutil.copytree(s, ts / n, dirs_exist_ok=True)
     readme.append(('team_size_S3_S4_S5/', 'existing S3 / S4 / S5 baselines vs DyCon v4 figures (5 seeds; 2026-12-03/04)'))
     for name in ('dycon4', 'dycon5', 'mag1', 'umbra1'):
         f = paths.ROOT / 'docs' / 'figures' / ('workflow_%s.png' % name)
@@ -305,7 +301,7 @@ def copy_existing(out, readme):
 # ------------------------------------------------------------------------------------------------------ findings
 def knock_rewards(tag, test):
     """``{seed: S5 reward}`` of the robustness test ``test`` of ``tag`` (``<tag>/robust/seed<S>_<test>``)."""
-    d = tag_dir(tag)
+    d = find_run(tag)
     out = {}
     if d is None:
         return out
@@ -319,9 +315,8 @@ def knock_rewards(tag, test):
 
 
 def plan_knock(label, k):
-    D = paths.ROOT / 'r_evals' / 'plan_knockout_20261210' / label / k
     out = {}
-    for f in D.glob('seed*/summary.json'):
+    for f in (f for D in paths.moved('r_evals/plan_knockout_20261210/%s/%s' % (label, k)) for f in D.glob('seed*/summary.json')):
         out[int(f.parent.name[4:])] = json.loads(f.read_text())['sets']['S5']['M1_reward']['mean']
     return out
 
@@ -384,7 +379,7 @@ def claims():
                 C.append(dict(text='PLAN at test time (%s): %s on the trained policy' % (name, what),
                               test='paired t-test over %d seeds, S5' % len(set(a) & set(base)), diff=d, lo=lo, hi=hi,
                               p=p, a=None, b=None))
-    hom = paths.ROOT / 'r_evals' / 'plan_homogeneity_20261210' / 'homogeneity.json'
+    hom = paths.moved('r_evals/plan_homogeneity_20261210/homogeneity.json')[0]
     if hom.exists():
         H = json.loads(hom.read_text())
         v4 = [s['target_pair_same'] for s in H.get('v4_std', {}).values()]
@@ -429,10 +424,10 @@ def findings(out, readme):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--out', type=Path, help='default r_evals/final_compare_<YYYYMMDD>')
+    ap.add_argument('--out', type=Path, help='default results/<YYYY-MM-DD>_final_compare/media')
     ap.add_argument('--no-new', dest='no_new', action='store_true', help='tolerate missing Mag1 / Umbra1 / auxQ runs')
     a = ap.parse_args(argv)
-    out = a.out or paths.ROOT / 'r_evals' / ('final_compare_%s' % datetime.now().strftime('%Y%m%d'))
+    out = a.out or paths.media_dir('final_compare')
     out = out if out.is_absolute() else paths.ROOT / out
     if out.exists():
         raise SystemExit('%s exists: refused (nothing is overwritten)' % out)

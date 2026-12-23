@@ -78,7 +78,7 @@ from support.dashboard import _save_gif, run_directory_name   # noqa: E402 (unmo
 
 from dycon.progress import read_progress, speed_eta   # noqa: E402
 
-RESULTS = paths.ROOT / 'results'
+RESULTS = paths.results_root('dycon')
 # Scalar tags offered in the metric selector (any other tag in metrics.csv also works via ?tag=).
 TAGS = ('reward', 'val_M1', 'q_loss', 'acc_loss', 'mi_loss', 'coh_loss', 'mi_nll', 'role_entropy',
         'target_loss', 'target_acc', 'role_purity', 'val_D_target_acc', 'val_D_colour_conflict_rate',
@@ -154,7 +154,7 @@ class Target:
         """``(tag, root)`` of the launch to show; ``root`` is None while no launch exists."""
         if self.fixed:
             root = self.results / self.fixed
-            return self.fixed, (root if root.exists() else None)
+            return self.fixed, (root if root.exists() else paths.find_run(self.fixed))
         with self.lock:
             if time.time() - self.checked > 3.0:
                 self.cached = latest_launch(self.results, include_train_only=False)

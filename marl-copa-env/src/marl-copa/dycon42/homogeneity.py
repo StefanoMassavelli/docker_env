@@ -11,8 +11,10 @@ Greedy replays of the first 10 S5 scenarios with the best_val policy of each see
 Gate (user, 2026-12-12): problem 3 counts as resolved when the mean ``target_pair_same`` of the seeds is at most
 ``--gate`` (0.25, v4 level: v4 0.18 [0.14-0.25], v5 FL 0.62). Exit code 3 when it is not.
 
-    python3 -B -m dycon42.homogeneity --root results_v42 --tag tr_A_v42_latent --seeds 1001 1003 1005 --gate 0.25 --out FILE
-    python3 -B -m dycon42.homogeneity --root results_v42 --tag tr_A_v42_latent --compare --out FILE   (all seeds + v4 / v5 rows)
+    python3 -B -m dycon42.homogeneity --tag tr_A_v42 --seeds 1001 1003 1005 --gate 0.25 --out FILE
+    python3 -B -m dycon42.homogeneity --tag tr_A_v42 --compare --out FILE   (all seeds + v4 / v5 rows)
+
+``--root DATA`` (e.g. ``ablations/v4.2/noGRU/data``) reads ``DATA/<TAG>``; default: :func:`dycon.paths.find_run`.
 
 Run inside the container (PYTHONPATH=/root/marl-copa).
 """
@@ -31,7 +33,7 @@ paths.setup()
 
 KEYS = ('job_pair_same', 'all_same', 'distinct_jobs', 'target_pair_same')
 N_EP = 10
-STORED = Path('r_evals/plan_homogeneity_20261210/homogeneity.json')     # v4 / v5 rows (2026-12-10)
+STORED = paths.moved('r_evals/plan_homogeneity_20261210/homogeneity.json')[0]   # v4 / v5 rows (2026-12-10)
 
 
 def seed_stats(run_dir, n_ep=N_EP):
@@ -95,7 +97,7 @@ def header():
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--root', default='results_v42')
+    ap.add_argument('--root', help='data folder holding TAG (relative to the project or absolute); default: find_run')
     ap.add_argument('--tag', required=True)
     ap.add_argument('--seeds', nargs='+', type=int, help='default: every seed with a best_val checkpoint')
     ap.add_argument('--gate', type=float, help='exit 3 when the mean target_pair_same is above this value')
@@ -103,7 +105,11 @@ def main(argv=None):
     ap.add_argument('--label', default='v42')
     ap.add_argument('--out')
     a = ap.parse_args(argv)
-    base = paths.ROOT / a.root / a.tag / 'dycon'
+    run = paths.ROOT / a.root / a.tag if a.root else paths.find_run(a.tag)
+    if run is None:
+        print('run %s not found' % a.tag)
+        return 2
+    base = run / 'dycon'
     dirs = [base / ('seed%d' % s) for s in a.seeds] if a.seeds else sorted(base.glob('seed*'))
     dirs = [d for d in dirs if (d / 'best_val').is_dir()]
     if not dirs:
@@ -114,8 +120,8 @@ def main(argv=None):
         res[d.name] = seed_stats(d)
         print(d.name, {k: round(v, 3) for k, v in res[d.name].items()}, flush=True)
     lines = header()
-    if a.compare and (paths.ROOT / STORED).exists():
-        stored = json.loads((paths.ROOT / STORED).read_text())
+    if a.compare and STORED.exists():
+        stored = json.loads(STORED.read_text())
         for label, seeds in stored.items():
             lines.append(row(label, seeds))
     lines.append(row(a.label, res))

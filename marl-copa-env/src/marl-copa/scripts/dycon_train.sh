@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Train DyCon seeds (and optionally baselines) in parallel on the GPU. --tag TAG is REQUIRED:
-# results go to results/TAG/ (an existing TAG is refused).
+# results go to <results root>/TAG/ (results/<date>_dycon/data or $DYCON_RESULTS_ROOT) (an existing TAG is refused).
 # Default: method dycon, seeds of dycon/config/dycon.yaml (1001 1003 1005 1007 1009, 5 at a time), observation mode A.
 #   bash scripts/dycon_train.sh --tag TAG
 #   bash scripts/dycon_train.sh --tag TAG --seeds 1001 --total_steps 1000000

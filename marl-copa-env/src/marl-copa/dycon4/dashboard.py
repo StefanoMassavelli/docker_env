@@ -1,7 +1,7 @@
 """DyCon v4 live training dashboard: ``python3 -B -u -m dycon4.dashboard [--run TAG] [--port 8088] [--gifs]``.
 
-Exactly :mod:`dycon.dashboard` with the v4 patches (:mod:`dycon4.install`): it reads ``results_v4/`` instead of
-``results/``, accepts the ``v4`` config section and builds the v4 agent. Episode GIFs are off unless ``--gifs``
+Exactly :mod:`dycon.dashboard` with the v4 patches (:mod:`dycon4.install`): it reads the v4 results root (:func:`dycon4.install.v4_root`) instead of
+the stock one, accepts the ``v4`` config section and builds the v4 agent. Episode GIFs are off unless ``--gifs``
 (the renderer and the strategy panels assume 3 latent roles; v4 has 5 job types), as in :mod:`dycon4.final_eval`.
 Usually started through :mod:`dycon4.launch_dashboards` / ``dycon4/scripts/dashboard_v4.sh`` (with TensorBoard).
 """
@@ -17,7 +17,7 @@ GIFS = '--gifs'
 
 
 def point_to_v4():
-    """``RESULTS`` and every ``results=`` default of :mod:`dycon.dashboard` -> ``results_v4/`` (idempotent)."""
+    """``RESULTS`` and every ``results=`` default of :mod:`dycon.dashboard` -> the v4 results root (idempotent)."""
     old, new = _base.RESULTS, v4_root()
     _base.RESULTS = new
     for f in (_base.latest_launch, _base.train_only_launches, _base.Target.__init__, _base.serve):

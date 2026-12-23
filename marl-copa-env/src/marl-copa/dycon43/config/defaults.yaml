@@ -1,0 +1,5 @@
+# DyCon v4.3 section, added to the configuration at load time by dycon43/install.py (no other package is edited).
+v43:
+  enabled: false           # true (dycon43/config/v43.yaml, user 2026-12-17) = build dycon43.agent.V43Agent: v4.2 with
+                           # the learned response removed and the consensus a fixed total-order max (dycon43/consensus.py);
+                           # order freshness first (user 2026-12-18): (-age, p, claimant priority, claimant index, job)

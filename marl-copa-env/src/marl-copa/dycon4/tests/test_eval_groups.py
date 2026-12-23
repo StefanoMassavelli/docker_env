@@ -7,6 +7,7 @@ import json
 import sys
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -73,10 +74,10 @@ class TestSelection(unittest.TestCase):
 class TestSave(unittest.TestCase):
 
     def test_writes_everything_in_input_order_and_refuses_existing(self):
-        """Box plots / table / tier list / README in r_evals/<root>/<name>; --order input keeps the --tags order."""
+        """Box plots / table / tier list / README in <root>/<date>_<name>/media; --order input keeps the --tags order."""
         from dycon4 import eval_groups
         with tempfile.TemporaryDirectory() as d:
-            logdir, root = Path(d) / 'res', Path(d) / 'r_evals' / 'group'
+            logdir, root = Path(d) / 'res', Path(d) / 'results'
             for tag, r in (('tr_A_v4', 2.0), ('tr_A_v4_obs02', 3.0), ('tr_A_v4_obsinf', 1.0)):
                 for s in (1001, 1005):
                     fake_eval(logdir, tag, s, reward=r + (s - 1001) / 100)
@@ -84,6 +85,7 @@ class TestSave(unittest.TestCase):
             with mock.patch('dycon4.compare.excluded', lambda tag: {}), \
                     mock.patch('dycon4.compare.table', lambda *a, **k: ['rank run', '   1 tr_A_v4_obs02']):
                 out = eval_groups.save('3_obs', 'S5', tags + ['tr_missing'], 'tr_A_v4', logdir, root, order='input')
+                self.assertEqual(out, root / ('%s_3_obs' % date.today().isoformat()) / 'media')
                 for f in ('boxplot_reward.png', 'table.png', 'table.csv', 'tier_list.txt', 'README.txt'):
                     self.assertTrue((out / f).exists(), f)
                 rows = csv.DictReader((out / 'table.csv').read_text().splitlines())

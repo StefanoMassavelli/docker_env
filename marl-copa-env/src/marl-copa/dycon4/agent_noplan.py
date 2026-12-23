@@ -42,16 +42,16 @@ class MapTokenEncoder(LocalEncoder):
         self.map_encode = nn.Linear(MAP_TOKEN, self.personal[0].in_features)
 
     def forward(self, obs, c, a_prev_onehot, map_tok, map_vis):
-        """``e [B, N, h]``; ``map_tok [B, N, 8, 9]``, ``map_vis [B, N, 8]`` (agent i's own map)."""
+        """``e [B, N, h]``; ``map_tok [B, N, 8, 9]``, ``map_vis [B, N, 8]`` (agent i's own map); ``obs['e']`` None: map only (v4.4)."""
         ha = self.agent_encode(torch.cat([obs['o'], c, a_prev_onehot], -1))            # [B, N, h]
-        he = self.other_encode(obs['e'])                                               # [B, L, h]
+        he = ha[:, :0] if obs['e'] is None else self.other_encode(obs['e'])            # [B, L, h]
         hm = self.map_encode(map_tok)                                                  # [B, N, 8, h]
         B, N, h = ha.shape
         L = he.shape[1]
         m = obs['m']                                                                   # [B, N, N + L]
         eye = torch.eye(N, device=m.device).unsqueeze(0)
         x = torch.cat([ha.unsqueeze(2), ha.unsqueeze(1).expand(B, N, N, h), he.unsqueeze(1).expand(B, N, L, h), hm], 2)
-        vis = torch.cat([torch.ones(B, N, 1, device=m.device), m[..., :N] * (1 - eye), m[..., N:], map_vis], -1)
+        vis = torch.cat([torch.ones(B, N, 1, device=m.device), m[..., :N] * (1 - eye), m[..., N:N + L], map_vis], -1)
         n = x.shape[2]
         return self.personal(self.mha(x.reshape(B * N, n, h), vis.reshape(B * N, 1, n))).view(B, N, h)
 

@@ -22,8 +22,7 @@ import torch
 import torch.nn.functional as F
 
 from dycon4 import tasks
-from dycon5 import jobs
-from dycon42 import belief
+from dycon42 import belief, jobs
 from dycon42.agent import V42LatentAgent
 
 NONE = tasks.N_LM                         # entry index "no map entry" (scout ring point / no target)

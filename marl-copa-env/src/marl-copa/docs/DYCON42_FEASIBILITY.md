@@ -2,7 +2,7 @@
 
 > **Where things stand (2026-12-15):** the latent design below (v4.2 latent) failed its gate (§8). The same consensus on
 > v4's explicit jobs with 3 fixed rounds, **DyCon v4.2**, is now the best DyCon on the same seeds: S5 150.7 ± 6.0
-> against v4's 143.2 (§9). Its results, cost and ablation plan are in `docs/TECHNICAL_REPORT.md` §23, and its
+> against v4's 143.2 (§9). Its results, cost and ablation plan are in `docs/TECHNICAL_REPORT.md` Research log §23 (Appendix A), and its
 > algorithm card is in `docs/ALGORITHMS.md` §14.
 
 **Renamed 2026-12-15 (user):** DyCon v6 → **v4.2 latent** (latent jobs; tag `tr_A_v42_latent`), v6x → **v4.2** (v4's explicit jobs, 3 fixed rounds; tag `tr_A_v42`), package `dycon6` → `dycon42`, `results_v6` → `results_v42`, config section `v6:` → `v42:` (old configs with `v6:` still load). Names in older text, quotes included, were updated by `scripts/oneoff/rename_v6_to_v42.py`.
@@ -677,10 +677,10 @@ The explicit jobs are what makes the claim consensus work.
 - **same-target pairs 0.32 [0.27–0.38]**, 0.29 of them on resources, against v4's 0.18 / 0.17.
 
 This is above the old 0.25 gate, so v4.2's gain does not come from more complementary targets.
-The cause is an open question (`docs/TECHNICAL_REPORT.md` §23.4).
+The cause is an open question (`docs/TECHNICAL_REPORT.md` Research log §23.4; now Part 7.3.3).
 
 **Radius 0.2 L** (6 seeds, final 2026-12-16): 155.8 ± 3.4 against v4's 155.3 ± 3.9 at the same radius and seeds,
 paired +0.5 (p = 0.85): equal. The gain of v4.2 shows at radius 0.1 L only (`results_v42/v42_obs02_paired.txt`).
 
-**Running:** `+v42A` (12 seeds). **Planned:** the v4 ablations repeated on v4.2 (`docs/TECHNICAL_REPORT.md` §23.7).
+**Running:** `+v42A` (12 seeds). **Planned:** the v4 ablations repeated on v4.2 (`docs/TECHNICAL_REPORT.md` Research log §23.7; status now in Part 6.14).
 

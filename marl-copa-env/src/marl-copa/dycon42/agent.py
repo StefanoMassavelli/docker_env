@@ -1,6 +1,8 @@
 """DyCon v4.2 agent: consensus on per-agent belief rows with softmax certainty and max fusion (user, 2026-12-11/12).
 
-Design: docs/DYCON42_FEASIBILITY.md (revisions 1-2). v5 FL with the plan layer replaced:
+Design: docs/DYCON42_FEASIBILITY.md (revisions 1-2). v5 FL with the plan layer replaced. Since 2026-12-17 (user) only
+the explicit-job subclass :class:`dycon42.explicit.V42Agent` is built; ``v42.jobs: latent`` is archived with v5
+(``archive/v5/``), and this class stays as its base (the latent decoders are built and deleted, as before):
 
 * every agent holds a **claim row**: for each agent j it knows, the latent job it believes j does, its certainty p
   (softmax probability at T = 1) and the claimant (:mod:`dycon42.belief`);
@@ -21,6 +23,10 @@ Messages are detached between agents (claims are discrete; caches are inputs). L
 ``L_pred = CE(l_ij^0, pi*_j)`` on pairs where i heard j directly in the step (pi*_j travels with j's latest
 message); ``L_int`` (Mag1's intent label).
 Mode A only.
+
+Ablation switches (user 2026-12-17, defaults = the behaviour above): ``v42.predict_teammates`` (noPred),
+``v42.certainty: flat`` (flatCert), ``v42.q_reads_ctx`` (noCtxQ); ``v4.gru_reset_every`` also cuts h_prev in pi_self /
+Delta_self (noGRU); the mixer is ``model.mixer`` (dycon.learner, vdn arm).
 """
 import math
 
@@ -32,10 +38,9 @@ from dycon.modules.agent import LOCAL_KEYS
 from dycon.modules.consensus import empty_message
 from dycon4 import tasks
 from dycon4.agent import V4_STATE_KEYS
-from dycon5 import jobs
-from dycon5.agent import V5Agent
-from dycon42 import belief
+from dycon42 import belief, jobs
 from dycon42.lmerge import LearnedMerge
+from dycon42.v5_agent import V5Agent
 
 V42_STATE_KEYS = V4_STATE_KEYS
 D_PSI_V42 = tasks.D_PSI + 1                 # 47: v4 psi + the per-step priority
@@ -49,10 +54,10 @@ def mlp(din, dh, dout):
 
 
 class PublicDecoder(nn.Module):
-    """``D(t, psi_j, M_i)``: latent job t of agent j -> one entry of holder i's map (pointer, straight-through).
+    """v4.2-latent's public decoder ``D(t, psi_j, M_i)``, parameters only (user 2026-12-17: v4.2-latent archived with v5).
 
-    Query ``W_q [emb_t; hold_j]``; key ``W_k [info, present, x - x_j, y - y_j, age / 10, |p - p_j|, onehot_k]``. Only
-    the holder's map and j's cached position / held item are used, so any agent can decode any teammate's job.
+    Built and deleted by :class:`dycon42.explicit.V42Agent`, because its parameter draw sits in the seeded
+    initialisation; its forward pass is in the git history of ``dycon42/agent.py`` (before 2026-12-17).
     """
     def __init__(self, m, d=32):
         super().__init__()
@@ -61,42 +66,10 @@ class PublicDecoder(nn.Module):
         self.q = nn.Linear(16 + tasks.N_HOLD, d)
         self.k = nn.Linear(6 + tasks.N_LM, d)
 
-    def forward(self, M, ref, hold):
-        """Decode every job for reference agents ``R``.
-
-        Args:
-            M: Holder maps ``[B, N, 8, 5]``.
-            ref: Reference positions ``[B, N, R, 2]`` (p_j as held by i; R = N teammates or 1 = self).
-            hold: Reference held item ``[B, N, R, 4]``.
-
-        Returns:
-            ``(w_st [B,N,R,m,8], w_soft [B,N,R,m,8], slot [B,N,R,m] long)``: straight-through pointer (hard forward),
-            soft weights, hard entry index.
-        """
-        B, N, R = ref.shape[:3]
-        E = tasks.N_LM
-        pos = M[..., tasks.F_X:tasks.F_Y + 1]                                                  # [B,N,8,2]
-        rel = pos.unsqueeze(2) - ref.unsqueeze(3)                                              # [B,N,R,8,2]
-        info = M[..., tasks.F_INFO].unsqueeze(2).expand(B, N, R, E)
-        pres = M[..., tasks.F_PRES].unsqueeze(2).expand(B, N, R, E)
-        age = (M[..., tasks.F_AGE] / 10.0).unsqueeze(2).expand(B, N, R, E)
-        onehot = torch.eye(E, device=M.device).view(1, 1, 1, E, E).expand(B, N, R, E, E)
-        keys = self.k(torch.cat([info.unsqueeze(-1), pres.unsqueeze(-1), rel, age.unsqueeze(-1),
-                                 rel.norm(dim=-1, keepdim=True), onehot], -1))                 # [B,N,R,8,d]
-        jobs_ = self.emb.weight.view(1, 1, 1, self.m, -1).expand(B, N, R, self.m, 16)
-        qry = self.q(torch.cat([jobs_, hold.unsqueeze(3).expand(B, N, R, self.m, tasks.N_HOLD)], -1))   # [B,N,R,m,d]
-        s = torch.einsum('bnrtd,bnrkd->bnrtk', qry, keys) / math.sqrt(self.d)
-        known = jobs.slot_present(M).view(B, N, 1, 1, E)
-        s = torch.where(known > 0, s, torch.full_like(s, -1e9))
-        w = F.softmax(s, -1)
-        slot = w.argmax(-1)
-        hard = F.one_hot(slot, E).to(w.dtype)
-        w_st = hard + w - w.detach() if torch.is_grad_enabled() else hard
-        return w_st, w, slot
-
 
 class V42LatentAgent(V5Agent):
-    """Parameter-shared v42 policy (``cfg.v42.enabled``); see the module docstring."""
+    """Parameter-shared v42 policy (``cfg.v42.enabled``); see the module docstring. Base of
+    :class:`dycon42.explicit.V42Agent`, which provides ``job_mask``, ``own_decode`` and ``mate_targets``."""
     v42 = True
     N_SLOT = tasks.N_LM                        # entry one-hot width (v42: + 1 for "no map entry", the scout ring)
 
@@ -130,6 +103,9 @@ class V42LatentAgent(V5Agent):
         self.q_head = nn.Sequential(nn.Linear(h + m + tasks.TAU_DIM + D_CTX, h), nn.ReLU(), nn.Linear(h, self.na))
         self.exchange_claims = bool(g.get('exchange_claims', True))   # false: arm noCons (own proposals only)
         self.lambda_map = float(g.get('lambda_map', 0.0))
+        self.predict_teammates = bool(g.get('predict_teammates', True))   # false: arm noPred (own claims only)
+        self.flat_cert = str(g.get('certainty', 'softmax')) == 'flat'     # arm flatCert: every claim has p = 1
+        self.q_reads_ctx = bool(g.get('q_reads_ctx', True))               # false: arm noCtxQ
         self.lmerge = LearnedMerge() if str(g.get('map_merge', 'freshest')) == 'learned' else None
         self.collect = False                       # set by the learner patch around the online unroll
         self._stash = []
@@ -143,24 +119,9 @@ class V42LatentAgent(V5Agent):
         return st
 
     # ------------------------------------------------------------- helpers
-    def job_mask(self, M, st, own, hold):
-        """``[B, i, j, m]`` jobs holder i may claim for agent j (1 = allowed), or None (latent jobs: all allowed)."""
-        return None
-
     @staticmethod
     def _masked(x, msk):
         return x if msk is None else x.masked_fill(msk <= 0, -1e9)
-
-    def own_decode(self, M, own, hold, C=None, st=None):
-        """Own jobs: ``(tau [B,N,m,5], w_st, w_soft [B,N,m,8], slot [B,N,m], target [B,N,m,2])``."""
-        w_st, w, slot = self.pub(M, own.unsqueeze(2), hold.unsqueeze(2))
-        w_st, w, slot = w_st[:, :, 0], w[:, :, 0], slot[:, :, 0]
-        pos = M[..., tasks.F_X:tasks.F_Y + 1]
-        target = w_st @ pos                                                                     # [B,N,m,2]
-        known = (w_st * jobs.slot_present(M).unsqueeze(2)).sum(-1)
-        age = (w_st * M[..., tasks.F_AGE].unsqueeze(2)).sum(-1)
-        tau = jobs.tau_of(target, known, age, own.unsqueeze(2).expand_as(target))
-        return tau, w_st, w, slot, target
 
     def mate_tokens(self, C, st, M, own, prio):
         """Teammate tokens ``[B, i, j, d_tok]`` + mask from holder i's claims (no gradient: received information)."""
@@ -178,20 +139,6 @@ class V42LatentAgent(V5Agent):
             off = 1 - torch.eye(N, device=own.device).view(1, N, N)
             mask = valid.float() * off * st['hc']
             return tok * mask.unsqueeze(-1), mask, sl
-
-    def mate_targets(self, a, st, M):
-        """Holder i's decoding of j's claimed job ``a [B,i,j]``: ``(entry, target [..,2], known, age)`` per (i, j)."""
-        B, N = a.shape[:2]
-        p_j = st['cpsi'][..., :2]
-        hold_j = st['cpsi'][..., 2:2 + tasks.N_HOLD]
-        _, _, slot = self.pub(M, p_j, hold_j)                                                   # [B,i,j,m]
-        sl = slot.gather(-1, a.unsqueeze(-1)).squeeze(-1)                                       # [B,i,j]
-        pos = M[..., tasks.F_X:tasks.F_Y + 1]                                                   # [B,i,8,2]
-        tgt = torch.gather(pos.unsqueeze(2).expand(B, N, N, tasks.N_LM, 2), 3,
-                           sl.view(B, N, N, 1, 1).expand(B, N, N, 1, 2)).squeeze(3)
-        known = jobs.slot_present(M).gather(-1, sl.view(B, N, N))
-        age = M[..., tasks.F_AGE].gather(-1, sl.view(B, N, N))
-        return sl, tgt, known, age
 
     def context(self, e, slot_own, tok, mask):
         """``ctx_i(t) [B, N, m, D_CTX]``: attention from (t, its entry, e_i) over the teammate tokens."""
@@ -241,7 +188,7 @@ class V42LatentAgent(V5Agent):
         c = (obs['c'] - 0.5) * a1
         a_oh = F.one_hot(state['a'], self.na).float()
         enc_in = dict(obs, o=obs['o'] * a1)
-        e = self.encoder(enc_in, c if self.c_in_encoder else torch.zeros_like(c), a_oh) * a1
+        e = self.encode(enc_in, c if self.c_in_encoder else torch.zeros_like(c), a_oh) * a1
         cons, prm, m = self.consensus, self.prm, self.m
         B, N = alive.shape
         dev = e.device
@@ -249,16 +196,21 @@ class V42LatentAgent(V5Agent):
         eye = torch.eye(N, device=dev).view(1, N, N)
         inp = tasks.local_inputs(obs, self.mode, alive)
         own, hold = inp['own'], inp['hold']
-        M = tasks.observe(state['map'], inp, prm, alive)
+        M = self.own_map(state, inp, alive)
         jseed = state.get('jseed', torch.zeros(B, N, device=dev))
         jeps = state.get('jeps', torch.zeros(B, N, device=dev))
         tstep = state.get('tstep', torch.zeros(B, N, device=dev))
         prio = tasks.hash_uniform(jseed, PRIO_SALT) * alive
-        psi = torch.cat([tasks.psi_from_map(own, hold, M, prm), prio.unsqueeze(-1)], -1)
+        psi = self.own_psi(own, hold, M, prio)
         st, psi, join = cons.prepare(state, e, c, alive, extra=psi)
         keep = (1 - ((1 - alive) + join)).clamp(0, 1)
         st['age'] = (state['age'] + 1) * state['known'] * keep.unsqueeze(-1) * st['known']   # claim ages (own too)
         h_prev, z_prev = state['h'], state['z']
+        cut = None
+        if self.gru_reset_every > 0:
+            # memory ablation: h_prev also feeds pi_self and Delta_self, so it is cut here, not only the GRU input
+            cut = ((tstep > 0) & (torch.remainder(tstep, self.gru_reset_every) == 0)).float().unsqueeze(-1)
+            h_prev = h_prev * (1 - cut)
         # ---- round 0: own proposal + predictions of the teammates (local data only)
         C = st['L']
         jm = self.job_mask(M, st, own, hold)                                                   # None (latent) or [B,i,j,m]
@@ -267,6 +219,8 @@ class V42LatentAgent(V5Agent):
         ell0 = torch.where(eye.unsqueeze(-1) > 0, l_self.unsqueeze(2).expand(B, N, N, m), l_pred)
         prob0 = F.softmax(ell0.detach(), -1)
         p0, a0 = prob0.max(-1)
+        if self.flat_cert:
+            p0 = torch.ones_like(p0)
         explored = torch.zeros(B, N, dtype=torch.bool, device=dev)
         if self.job_explore:
             av_own = torch.ones(B, N, m, device=dev) if jm is None else jm[:, idx, idx]
@@ -275,6 +229,8 @@ class V42LatentAgent(V5Agent):
             a0 = torch.where(eye > 0, a_own.unsqueeze(-1).expand(B, N, N), a0)
             p0 = torch.where((eye > 0) & explored.unsqueeze(-1), torch.ones_like(p0), p0)
         prop_valid = ((eye > 0) | ((st['hc'] * st['known']) > 0)) & (alive.unsqueeze(-1) > 0)
+        if not self.predict_teammates:
+            prop_valid = prop_valid & (eye > 0)
         src_i = idx.view(1, N, 1).expand(B, N, N)
         new_C = belief.encode(a0, p0, src_i, torch.zeros_like(p0), prop_valid, m)
         C, st['age'] = self.fuse_with(C, st['age'], new_C, prop_valid, prio)
@@ -322,11 +278,13 @@ class V42LatentAgent(V5Agent):
             st['known'] = torch.clamp(st['known'] + direct + fval.float(), 0, 1)
             if self.share_map:
                 M = (self.lmerge or tasks.merge)(M, inbox['psi'][..., :tasks.D_PSI], direct, obs['delay'], prm, alive)
-                psi = torch.cat([tasks.psi_from_map(own, hold, M, prm), prio.unsqueeze(-1)], -1)
+                psi = self.own_psi(own, hold, M, prio)
             # response (rounds 1..K-2): own claim from l_self + Delta_self, competing with a teammate's directive
             if 1 <= k <= self.K - 2:
                 l_final = self.respond(e, h_prev, C, st, M, own, hold, prio, l_self)
                 pr, ar = F.softmax(l_final.detach(), -1).max(-1)
+                if self.flat_cert:
+                    pr = torch.ones_like(pr)
                 diag = eye > 0
                 # a new own claim only when it says something new: another job, or a certainty that moved by more
                 # than P_EPS, or the held diagonal is a teammate's directive (then the own claim competes with it)
@@ -348,9 +306,8 @@ class V42LatentAgent(V5Agent):
         st['L'] = C
         st = cons.expire(st)
         C = st['L']
-        if self.gru_reset_every > 0:
-            cut = ((tstep > 0) & (torch.remainder(tstep, self.gru_reset_every) == 0)).float().unsqueeze(-1)
-            h0 = h0 * (1 - cut)
+        if cut is not None:
+            h0 = h0 * (1 - cut)                                                   # joiner_from_psi would re-fill h0
         # ---- the committed job: the diagonal claim
         fa, fp, fs, fv, fval = belief.decode(C, m)
         own_ok = fval[:, idx, idx]
@@ -360,6 +317,8 @@ class V42LatentAgent(V5Agent):
         tau_all, w_st, w_soft, slot_own, targets = self.own_decode(M, own, hold, C, st)        # [B,N,m,...]
         tok, tmask, _ = self.mate_tokens(C, st, M, own, prio)
         ctx = self.context(e, slot_own, tok, tmask)                                             # [B,N,m,d]
+        if not self.q_reads_ctx:
+            ctx = torch.zeros_like(ctx)                                 # same parameters, the ctx columns read zeros
         pick = job.view(B, N, 1, 1)
         tau = tau_all.gather(2, pick.expand(B, N, 1, tau_all.shape[-1])).squeeze(2) * a1
         ctx_a = ctx.gather(2, pick.expand(B, N, 1, D_CTX)).squeeze(2)
@@ -473,11 +432,9 @@ def check_config(cfg):
         raise ValueError('DyCon v4.2 is implemented for observation mode A only')
     if str(cfg.v5.job_mode) != 'latent':
         raise ValueError('DyCon v4.2 needs v5.job_mode: latent (fully latent jobs)')
-    if int(cfg.model.n_roles) < 2:
-        raise ValueError('DyCon v4.2 needs model.n_roles >= 2 latent jobs')
-    if str(cfg.v42.get('jobs', 'latent')) not in ('latent', 'explicit'):
-        raise ValueError('v42.jobs must be latent or explicit')
-    if str(cfg.v42.get('jobs', 'latent')) == 'explicit' and int(cfg.model.n_roles) != tasks.N_JOBS:
+    if str(cfg.v42.get('jobs', 'latent')) != 'explicit':
+        raise ValueError('v42.jobs must be explicit (v42.jobs: latent is archived with v5, see archive/v5/)')
+    if int(cfg.model.n_roles) != tasks.N_JOBS:
         raise ValueError('DyCon v4.2 (v42.jobs: explicit) needs model.n_roles = %d (the v4 jobs)' % tasks.N_JOBS)
     if float(cfg.v4.get('lambda_job', 0.0)) > 0:
         raise ValueError('DyCon v4.2: v4.lambda_job must be 0 (v42 has its own job loss, v42.lambda_job)')
@@ -487,3 +444,5 @@ def check_config(cfg):
         raise ValueError('DyCon v4.2 needs assumptions.d_psi = %d (v4 psi + the priority)' % D_PSI_V42)
     if int(cfg.v42.int_delay) % 4:
         raise ValueError('v42.int_delay must be a multiple of 4 (window - 1)')
+    if str(cfg.v42.get('certainty', 'softmax')) not in ('softmax', 'flat'):
+        raise ValueError('v42.certainty must be softmax or flat')
