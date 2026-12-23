@@ -1,0 +1,8 @@
+DyCon v4 vs v5 vs Mag1 vs Umbra1 - S5, best_val, outliers removed; Welch vs +v4A_std (seed means)
+
+rank run                    seeds           reward      vs v4                95 % CI        p
+1    DyCon v5 FL               10     145.1 +/- 11.1       +6.8          [-4.1, +17.7]    0.205
+2    DyCon_Mag1                 5     141.8 +/-  8.9       +3.5          [-8.7, +15.7]    0.536
+3    DyCon v4 (+v4A_std)       10     138.3 +/- 12.0       +0.0         [-11.3, +11.3]    1.000
+4    DyCon v5 EB                5     137.9 +/-  8.4       -0.3         [-12.1, +11.4]    0.953
+5    DyCon_Umbra1               5      20.4 +/-  7.7     -117.8       [-129.0, -106.6]    0.000

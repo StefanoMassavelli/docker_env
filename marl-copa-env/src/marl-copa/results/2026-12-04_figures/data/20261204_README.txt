@@ -1,0 +1,41 @@
+Report figures written 2026-12-04T12:41:28 by dycon4.report_figures (logdir /root/marl-copa/results_v4).
+Boxes: final-evaluation episode rewards, all seeds pooled (1000 scenarios per seed); diamond = mean; x label of a box = n seeds and mean +- std over the seed means. Newest best_val evaluation per seed.
+
+20261204_methods_box_S5.png
+    4 methods on S5; seeds A-QMIX 10; A-QMIX-full 5; COPA 5; DyCon v4 (mode A) 5
+20261204_methods_box_S4.png
+    4 methods on S4; seeds A-QMIX 10; A-QMIX-full 5; COPA 5; DyCon v4 (mode A) 5
+20261204_methods_box_S3.png
+    4 methods on S3; seeds A-QMIX 10; A-QMIX-full 5; COPA 5; DyCon v4 (mode A) 5
+20261204_methods_box_S5_S4_S3.png
+    the three team sizes side by side (same y axis)
+20261204_methods_training_curves.png
+    A-QMIX 10 seeds, mean best 101.5 at 6.95M; A-QMIX-full 5 seeds, mean best 137.4 at 6.98M; COPA 5 seeds, mean best 155.2 at 7.06M; DyCon v4 (mode A) 5 seeds, mean best 120.2 at 7.38M
+20261204_methods_tasks_S5.png
+    tier list: COPA > A-QMIX-full > DyCon v4 (mode A) > A-QMIX (values also in the .csv)
+20261204_methods_box_S5_inv2.png
+    4 methods on S5_inv2; seeds A-QMIX 10; A-QMIX-full 5; COPA 5; DyCon v4 (mode A) 5
+20261204_methods_box_S5_inv3.png
+    4 methods on S5_inv3; seeds A-QMIX 10; A-QMIX-full 5; COPA 5; DyCon v4 (mode A) 5
+20261204_obsA_box_S5.png
+    mode-A radius; trend = mean of seed means: 0.1 L 142.5, 0.2 L 156.6, 0.5 L 144.2, full view 116.9
+20261204_obsB_angle_box_S5.png
+    30°: 3 seeds, 111.1; 60°: 3 seeds, 115.6; 90°: 3 seeds, 114.3; 120°: 5 seeds, 114.9
+20261204_obsB_range_box_S5.png
+    1.13 m: 5 seeds, 114.9; 2.0 m: 3 seeds, 133.8; 3.25 m: 3 seeds, 135.9
+20261204_modes_box_S5.png
+    S5 (5 agents, 1 invader); seeds Mode A
+standard
+0.1 L 5; Mode A
+best
+0.2 L 3; Mode B
+standard
+120° / 1.13 m 5; Mode B
+best
+120° / 3.25 m 3
+20261204_modes_box_S5_inv3.png
+    S5 with 3 simultaneous invaders; seeds Mode A
+standard
+0.1 L 5; Mode A
+best
+0.2 L 3

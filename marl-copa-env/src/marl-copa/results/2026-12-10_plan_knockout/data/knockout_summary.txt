@@ -1,0 +1,17 @@
+Plan knockouts at test time (S5, 1000 episodes, best_val; seeds 1001 1003 1005 1007 1009 1011)
+tau = 0: target features zeroed at the Q-head; z uniform: plan vector = 1/m in the Q-head and the GRU input.
+Change = knockout - normal evaluation of the same checkpoint (paired by seed); paired t-test over seeds.
+
+## v5_FL (results_v5/tr_A_v5_fl)   normal reward per seed: 1001: 145.3  1003: 162.9  1005: 121.7  1007: 133.1  1009: 157.9  1011: 109.7   mean 138.4
+knock  per-seed change                    mean       change (p)  % of base   caught  breaches    deliv.
+tau    -2 -9 -4 -1 -0 -5                 134.8     -3.6 (0.033)        -3%    -0.00     -0.00     -0.56
+z      -4 -3 -2 -2 -5 +0                 135.9     -2.5 (0.017)        -2%    -0.09     +0.08     -0.27
+both   -6 -12 -5 -3 -7 -5                132.0     -6.5 (0.004)        -5%    -0.12     +0.09     -0.86
+
+## v4_std (results_v4/+v4A_std)   normal reward per seed: 1001: 143.4  1003: 123.1  1005: 151.3  1007: 150.4  1009: 144.4  1011: 146.6   mean 143.2
+knock  per-seed change                    mean       change (p)  % of base   caught  breaches    deliv.
+tau    -0 -5 -4 -3 -13 -5                138.3     -4.9 (0.034)        -3%    -0.08     +0.07     -0.64
+z      -0 +0 -0 -0 +1 -1                 143.1     -0.1 (0.702)        -0%    -0.02     +0.01     +0.14
+both   +0 -5 -3 -4 -13 -5                138.0     -5.2 (0.040)        -4%    -0.09     +0.08     -0.48
+
+Check: v5_FL seed1003 without knockout through dycon5.evaluate = 162.90 (final_eval: 162.90)

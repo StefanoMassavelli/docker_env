@@ -1,0 +1,189 @@
+{
+  "checkpoint": "results_v5/tr_A_v5_fl/dycon/seed1009/best_val",
+  "method": "dycon",
+  "seed": 1009,
+  "obs_mode": "A",
+  "K": 3,
+  "eps": 0.5,
+  "r_c_frac": 0.4,
+  "p_loss_override": null,
+  "delay_override": null,
+  "T_r": 0.3,
+  "epsilon": 0.0,
+  "sets": {
+    "S5": {
+      "M1_reward": {
+        "mean": 152.76925392173632,
+        "std": 29.20323834309638,
+        "n": 1000
+      },
+      "M2_collected": {
+        "mean": 22.438,
+        "std": 3.5196812355666527,
+        "n": 1000
+      },
+      "M2_delivered": {
+        "mean": 20.421,
+        "std": 3.438860130915475,
+        "n": 1000
+      },
+      "M2_caught": {
+        "mean": 5.97,
+        "std": 1.2794920867281674,
+        "n": 1000
+      },
+      "M2_breaches": {
+        "mean": 0.734,
+        "std": 0.7907237191333013,
+        "n": 1000
+      },
+      "n_composition_events": {
+        "mean": 0.0,
+        "std": 0.0,
+        "n": 1000
+      },
+      "M3_conflicts": {
+        "mean": 2376.55,
+        "std": 660.6412683900393,
+        "n": 1000
+      },
+      "M3_conflict_rate": {
+        "mean": 0.21316733703100435,
+        "std": 0.061501568695677286,
+        "n": 1000
+      },
+      "M4_switch_rate": {
+        "mean": 0.2632777777777778,
+        "std": 0.04198407803729856,
+        "n": 1000
+      },
+      "M5_disagreement": {
+        "mean": 0.001082628405032739,
+        "std": 0.00032267701082013125,
+        "n": 1000
+      },
+      "M5_agreement_time": {
+        "mean": null,
+        "std": null,
+        "n": 0
+      },
+      "M5_unresolved": {
+        "mean": 0.0,
+        "std": 0.0,
+        "n": 1000
+      },
+      "M6_recovery_time": {
+        "mean": null,
+        "std": null,
+        "n": 0
+      },
+      "M6_unresolved": {
+        "mean": 0.0,
+        "std": 0.0,
+        "n": 1000
+      },
+      "M7_messages_per_step": {
+        "mean": 15.0,
+        "std": 0.0,
+        "n": 1000
+      },
+      "M7_bytes_per_step": {
+        "mean": 4524.722482758621,
+        "std": 24.89190418212575,
+        "n": 1000
+      },
+      "M7_age_bytes_per_step": {
+        "mean": 73.23612413793104,
+        "std": 1.2445952091062866,
+        "n": 1000
+      },
+      "D_target_acc": {
+        "mean": 0.4341025353628644,
+        "std": 0.09082310336153769,
+        "n": 1000
+      },
+      "D_target_acc_all": {
+        "mean": 0.6402662068965517,
+        "std": 0.03915035199529538,
+        "n": 1000
+      },
+      "D_colour_switch_rate": {
+        "mean": 0.26927982735692924,
+        "std": 0.047479920979183916,
+        "n": 1000
+      },
+      "D_colour_conflicts": {
+        "mean": 0.152,
+        "std": 0.4614065452504982,
+        "n": 1000
+      },
+      "D_colour_conflict_rate": {
+        "mean": 0.0010482758620689655,
+        "std": 0.003182114105175849,
+        "n": 1000
+      },
+      "D_isolated_frac": {
+        "mean": 0.012118620689655173,
+        "std": 0.01135702762942423,
+        "n": 1000
+      },
+      "D_rally_frac": {
+        "mean": 0.005987586206896552,
+        "std": 0.0072694652710492864,
+        "n": 1000
+      },
+      "D_role_spread": {
+        "mean": 0.7286701131320977,
+        "std": 0.1007625458213851,
+        "n": 1000
+      }
+    }
+  },
+  "roles": {
+    "S5": {
+      "role_names": [
+        "role 0",
+        "role 1",
+        "collect",
+        "defend",
+        "deliver"
+      ],
+      "role_purity": 0.2835538579626448,
+      "confusion": [
+        [
+          7534.0,
+          20693.0,
+          49441.0
+        ],
+        [
+          4505.0,
+          10974.0,
+          38626.0
+        ],
+        [
+          21715.0,
+          23416.0,
+          58119.0
+        ],
+        [
+          11246.0,
+          23948.0,
+          58465.0
+        ],
+        [
+          8314.0,
+          22287.0,
+          78461.0
+        ]
+      ]
+    }
+  },
+  "readout": {
+    "cos_min": 0.5,
+    "visibility": "rho_o",
+    "label_rule": "min_distance",
+    "role_names_decay": 0.98,
+    "min_purity": 0.5
+  },
+  "has_target_head": true
+}

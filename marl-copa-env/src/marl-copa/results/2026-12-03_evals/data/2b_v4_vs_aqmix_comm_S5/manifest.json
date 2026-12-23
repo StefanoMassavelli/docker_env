@@ -1,0 +1,40 @@
+{
+  "kind": "eval_board",
+  "created": "2026-12-04T01:10:34",
+  "evals": [
+    "tr_AQF_comm/dycon/seed1003/evals/S5_best_20261130-085027",
+    "tr_AQF_comm/dycon/seed1009/evals/S5_best_20261130-085027",
+    "tr_AQF_comm/dycon/seed1005/evals/S5_best_20261130-085027",
+    "tr_AQF_comm/dycon/seed1007/evals/S5_best_20261130-085027",
+    "tr_AQF_comm/dycon/seed1001/evals/S5_best_20261130-085027",
+    "tr_AQ_comm/dycon/seed1001/evals/S5_best_20261129-201056",
+    "tr_AQ_comm/dycon/seed1003/evals/S5_best_20261129-201056",
+    "tr_AQ_comm/dycon/seed1009/evals/S5_best_20261129-201056",
+    "tr_AQ_comm/dycon/seed1005/evals/S5_best_20261129-201056",
+    "tr_AQ_comm/dycon/seed1007/evals/S5_best_20261129-201056",
+    "tr_A_v4_eps0/dycon/seed1001/evals/S5_best_20261128-073010",
+    "tr_A_v4_eps0/dycon/seed1003/evals/S5_best_20261128-073010",
+    "tr_A_v4_eps0/dycon/seed1009/evals/S5_best_20261128-073010",
+    "tr_A_v4_eps0/dycon/seed1005/evals/S5_best_20261128-073010",
+    "tr_A_v4_eps0/dycon/seed1007/evals/S5_best_20261128-073010",
+    "tr_A_v4/dycon/seed1007/evals/S5_best_20261127-001125",
+    "tr_A_v4/dycon/seed1003/evals/S5_best_20261127-001125",
+    "tr_A_v4/dycon/seed1009/evals/S5_best_20261127-001125",
+    "tr_A_v4/dycon/seed1001/evals/S5_best_20261127-001125",
+    "tr_A_v4/dycon/seed1005/evals/S5_best_20261127-001125"
+  ],
+  "boxmode": "boxrun",
+  "files": [
+    "table.csv",
+    "table.png",
+    "boxplot_reward.png",
+    "boxplot_defenses_succeeded.png",
+    "boxplot_defenses_failed.png",
+    "boxplot_defense_success_rate.png",
+    "boxplot_resources_collected.png",
+    "boxplot_deliveries.png",
+    "training_curves.csv",
+    "training_curves.png"
+  ],
+  "folder": "/root/marl-copa/r_evals/evals_20261203/2b_v4_vs_aqmix_comm_S5"
+}

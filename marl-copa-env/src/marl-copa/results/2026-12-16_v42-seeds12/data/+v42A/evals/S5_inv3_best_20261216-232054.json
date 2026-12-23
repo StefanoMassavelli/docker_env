@@ -1,0 +1,66 @@
+{
+  "set": "S5_inv3",
+  "checkpoint": "best",
+  "obs_mode": "A",
+  "episodes": 1000,
+  "evaluated_local": "2026-12-16T23:27:08+09:00",
+  "seeds": [
+    {
+      "run": "+v42A/dycon/seed1017",
+      "seed": 1017,
+      "method": "dycon",
+      "checkpoint_step": 7000600,
+      "means": {
+        "reward": 167.52678262799333,
+        "defenses_succeeded": 14.817,
+        "defenses_failed": 3.803,
+        "defense_success_rate": 0.7931700617165249,
+        "resources_collected": 21.068,
+        "deliveries": 19.19
+      },
+      "stds": {
+        "reward": 32.28171197442241,
+        "defenses_succeeded": 2.3653976634185865,
+        "defenses_failed": 1.7289245733056662,
+        "defense_success_rate": 0.09877948525349696,
+        "resources_collected": 3.4262392086827673,
+        "deliveries": 3.397564339853396
+      }
+    }
+  ],
+  "over_seeds": {
+    "reward": {
+      "mean": 167.52678262799333,
+      "std": 0.0,
+      "n_seeds": 1
+    },
+    "defenses_succeeded": {
+      "mean": 14.817,
+      "std": 0.0,
+      "n_seeds": 1
+    },
+    "defenses_failed": {
+      "mean": 3.803,
+      "std": 0.0,
+      "n_seeds": 1
+    },
+    "defense_success_rate": {
+      "mean": 0.7931700617165249,
+      "std": 0.0,
+      "n_seeds": 1
+    },
+    "resources_collected": {
+      "mean": 21.068,
+      "std": 0.0,
+      "n_seeds": 1
+    },
+    "deliveries": {
+      "mean": 19.19,
+      "std": 0.0,
+      "n_seeds": 1
+    }
+  },
+  "eval_dirs": [
+    "/root/marl-copa/results_v42/+v42A/dycon/seed1017/evals/S5_inv3_best_20261216-232054"
+  ]
+}

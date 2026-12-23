@@ -1,0 +1,26 @@
+probe v42 pid 61096 base 5.37 GB 2026年 12月 14日 月曜日 14:13:33 JST
+t=30s used 8.64 GB step 
+t=60s used 9.23 GB step 
+t=90s used 9.84 GB step 
+t=120s used 10.59 GB step 
+t=150s used 10.97 GB step 
+t=180s used 11.45 GB step 
+t=210s used 11.78 GB step 
+t=240s used 12.07 GB step 
+t=270s used 12.57 GB step 
+t=300s used 13.01 GB step 
+t=330s used 13.55 GB step 
+t=360s used 13.73 GB step 12760
+t=390s used 13.87 GB step 24360
+t=420s used 14.00 GB step 47560
+t=450s used 14.12 GB step 59160
+t=480s used 14.27 GB step 82360
+t=510s used 15.59 GB step 93960
+t=540s used 15.73 GB step 105560
+t=570s used 15.84 GB step 117160
+t=600s used 15.94 GB step 100920
+t=630s used 16.09 GB step 151960
+t=660s used 16.22 GB step 175160
+t=690s used 16.35 GB step 186760
+t=720s used 16.46 GB step 198360
+PROBE v42 base 5.4 GB start 8.2 GB slope 1.61 GB per 100k steps full(400k) 14.6 GB per training

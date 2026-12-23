@@ -1,0 +1,29 @@
+{
+  "kind": "eval_board",
+  "created": "2026-12-04T01:10:36",
+  "evals": [
+    "tr_AQMIX_obs02/aqmix/seed1005/evals/S5_inv3_best_20261204-010827",
+    "tr_AQMIX_obs02/aqmix/seed1007/evals/S5_inv3_best_20261204-010827",
+    "tr_AQMIX_obs02/aqmix/seed1001/evals/S5_inv3_best_20261204-010827",
+    "tr_COPA_obs02/copa/seed1001/evals/S5_inv3_best_20261203-221252",
+    "tr_COPA_obs02/copa/seed1005/evals/S5_inv3_best_20261203-221252",
+    "tr_COPA_obs02/copa/seed1007/evals/S5_inv3_best_20261203-221252",
+    "tr_A_v4_obs02/dycon/seed1001/evals/S5_inv3_best_20261203-194335",
+    "tr_A_v4_obs02/dycon/seed1005/evals/S5_inv3_best_20261203-194335",
+    "tr_A_v4_obs02/dycon/seed1007/evals/S5_inv3_best_20261203-194335"
+  ],
+  "boxmode": "boxrun",
+  "files": [
+    "table.csv",
+    "table.png",
+    "boxplot_reward.png",
+    "boxplot_defenses_succeeded.png",
+    "boxplot_defenses_failed.png",
+    "boxplot_defense_success_rate.png",
+    "boxplot_resources_collected.png",
+    "boxplot_deliveries.png",
+    "training_curves.csv",
+    "training_curves.png"
+  ],
+  "folder": "/root/marl-copa/r_evals/evals_20261203/4_obs02_vs_baselines_S5_inv3"
+}

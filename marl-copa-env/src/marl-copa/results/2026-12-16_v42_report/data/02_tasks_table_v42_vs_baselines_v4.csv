@@ -1,0 +1,6 @@
+rank,method,tag,seeds,reward_mean,reward_std,defense_success_rate_mean,defense_success_rate_std,defenses_succeeded_mean,defenses_succeeded_std,defenses_failed_mean,defenses_failed_std,resources_collected_mean,resources_collected_std,deliveries_mean,deliveries_std,reward_diff_vs_v42,welch_p
+1,COPA,+COPA_std,10,169.367,10.708,86.175,4.100,5.555,0.417,0.837,0.226,20.224,1.268,18.208,1.242,21.50,0.0001
+2,A-QMIX-full,tr_AQF2,5,148.479,31.809,73.423,10.067,4.484,0.700,1.508,0.533,19.009,3.446,17.002,3.115,0.61,0.9680
+3,DyCon v4.2,+v42A,10,147.866,7.507,79.608,5.545,5.079,0.483,1.229,0.305,22.535,1.112,20.472,1.043,,
+4,DyCon v4,+v4A_std,10,138.265,12.022,75.167,9.016,4.722,0.784,1.461,0.491,21.025,2.028,19.121,1.861,-9.60,0.0489
+5,A-QMIX,+AQMIX_std,10,108.310,7.021,63.451,2.866,3.901,0.182,2.125,0.163,15.688,1.014,14.116,1.013,-39.56,0.0000

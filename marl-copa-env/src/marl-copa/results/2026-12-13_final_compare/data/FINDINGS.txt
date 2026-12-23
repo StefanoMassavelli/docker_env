@@ -1,0 +1,88 @@
+FINDINGS - every comparison, sorted by p-value (most certain first). Generated 2026-12-13 03:53 by dycon4.final_report.
+
+How to read: the effect is (first - second) in S5 episode reward unless stated; 95 % CI = confidence interval of that difference. The p-value is the probability of seeing a difference at least this large if the two arms were truly equal: small p = a certain claim. p < 0.05 is marked SIGNIFICANT; p >= 0.05 means the data cannot separate the arms with these seeds (not that they are equal). Trained arms: Welch's t-test on seed means, all seeds (no outlier removal). Test-time knock-outs: paired t-test on the same checkpoints. No correction for the number of comparisons (about 41 here): treat 0.01 < p < 0.05 as suggestive.
+
+ 1. HOMOGENEITY (open problem 3): v5 FL agents head to the same target more often than v4 (fraction of non-carrying pairs; units: fraction, not reward)
+    effect +0.44 (0.62 vs 0.18), 95 % CI [+0.40, +0.49], p = 0.0000 -> SIGNIFICANT; Welch, per-seed fractions, seeds 12 vs 12
+ 2. DyCon_Umbra1 (UMBRA-lite prices) vs v4
+    effect -110.52 (23.54 vs 134.07), 95 % CI [-123.31, -97.74], p = 0.0000 -> SIGNIFICANT; Welch, S5, seeds 6 vs 12
+ 3. DyCon_Umbra1 (agree on prices) vs v5 EB (agree on an assignment)
+    effect -111.54 (23.54 vs 135.08), 95 % CI [-124.75, -98.33], p = 0.0000 -> SIGNIFICANT; Welch, S5, seeds 6 vs 6
+ 4. HOMOGENEITY (open problem 3): v5 EB agents head to the same target more often than v4 (fraction of non-carrying pairs; units: fraction, not reward)
+    effect +0.35 (0.53 vs 0.18), 95 % CI [+0.29, +0.40], p = 0.0000 -> SIGNIFICANT; Welch, per-seed fractions, seeds 6 vs 12
+ 5. DyCon v4 vs COPA (centralised coach, perfect broadcast)
+    effect -30.83 (134.07 vs 164.89), 95 % CI [-43.23, -18.42], p = 0.0000 -> SIGNIFICANT; Welch, S5, seeds 12 vs 12
+ 6. Observation radius 0.2 L beats 0.1 L (v4 mode A)
+    effect +20.74 (154.81 vs 134.07), 95 % CI [+11.31, +30.17], p = 0.0004 -> SIGNIFICANT; Welch, S5, seeds 12 vs 12
+ 7. DyCon v4 beats A-QMIX (the method as a whole: map + radio + consensus + plan)
+    effect +21.09 (134.07 vs 112.98), 95 % CI [+9.36, +32.81], p = 0.0012 -> SIGNIFICANT; Welch, S5, seeds 12 vs 12
+ 8. Generalisation, team size 4 (S4): v4 vs A-QMIX (the 2026-12-04 figure runs)
+    effect +25.29 (116.66 vs 91.37), 95 % CI [+12.11, +38.47], p = 0.0019 -> SIGNIFICANT; Welch, S4, seeds 5 vs 10
+ 9. Mode A (omni view) beats mode B (forward cone) for DyCon v4
+    effect +17.12 (134.07 vs 116.95), 95 % CI [+7.70, +26.54], p = 0.0019 -> SIGNIFICANT; Welch, S5, seeds 12 vs 12
+10. PLAN as a training signal only (aux plan-aware critic + L_job, never acting) vs v4
+    effect -16.64 (117.43 vs 134.07), 95 % CI [-26.31, -6.97], p = 0.0025 -> SIGNIFICANT; Welch, S5, seeds 6 vs 12
+11. CONSENSUS at test time: averaging switched off on trained v4 (messages kept)
+    effect -2.54, 95 % CI [-3.60, -1.49], p = 0.0026 -> SIGNIFICANT; paired t-test over 5 seeds (same checkpoints), S5
+12. Generalisation, 2 simultaneous invaders: v4 vs A-QMIX (the 2026-12-04 figure runs)
+    effect +30.02 (149.52 vs 119.50), 95 % CI [+13.31, +46.73], p = 0.0028 -> SIGNIFICANT; Welch, S5_inv2, seeds 5 vs 10
+13. Generalisation, 3 simultaneous invaders: v4 vs A-QMIX (the 2026-12-04 figure runs)
+    effect +30.36 (155.32 vs 124.96), 95 % CI [+13.27, +47.46], p = 0.0028 -> SIGNIFICANT; Welch, S5_inv3, seeds 5 vs 10
+14. PLAN at test time (v5 FL): tau = 0 and z uniform on the trained policy
+    effect -6.47, 95 % CI [-9.71, -3.23], p = 0.0036 -> SIGNIFICANT; paired t-test over 6 seeds, S5
+15. Generalisation, team size 3 (S3): v4 vs A-QMIX (the 2026-12-04 figure runs)
+    effect +19.30 (86.52 vs 67.22), 95 % CI [+7.94, +30.66], p = 0.0045 -> SIGNIFICANT; Welch, S3, seeds 5 vs 10
+16. COMMUNICATION at test time: no messages at all on trained v4
+    effect -6.15, 95 % CI [-9.46, -2.84], p = 0.0067 -> SIGNIFICANT; paired t-test over 5 seeds (same checkpoints), S5
+17. PLAN at test time (v5 FL): job vector z uniform on the trained policy
+    effect -2.53, 95 % CI [-4.37, -0.69], p = 0.0166 -> SIGNIFICANT; paired t-test over 6 seeds, S5
+18. PLAN at test time (v5 FL): target features tau = 0 on the trained policy
+    effect -3.61, 95 % CI [-6.79, -0.44], p = 0.0329 -> SIGNIFICANT; paired t-test over 6 seeds, S5
+19. PLAN at test time (v4): target features tau = 0 on the trained policy
+    effect -4.94, 95 % CI [-9.31, -0.57], p = 0.0336 -> SIGNIFICANT; paired t-test over 6 seeds, S5
+20. PLAN at test time (v4): tau = 0 and z uniform on the trained policy
+    effect -5.17, 95 % CI [-9.98, -0.36], p = 0.0396 -> SIGNIFICANT; paired t-test over 6 seeds, S5
+21. Generalisation, 2 simultaneous invaders: v4 vs COPA (the 2026-12-04 figure runs)
+    effect -22.71 (149.52 vs 172.23), 95 % CI [-44.34, -1.08], p = 0.0418 -> SIGNIFICANT; Welch, S5_inv2, seeds 5 vs 5
+22. Generalisation, 3 simultaneous invaders: v4 vs COPA (the 2026-12-04 figure runs)
+    effect -24.23 (155.32 vs 179.55), 95 % CI [-47.86, -0.60], p = 0.0458 -> SIGNIFICANT; Welch, S5_inv3, seeds 5 vs 5
+23. Generalisation, team size 3 (S3): v4 vs COPA (the 2026-12-04 figure runs)
+    effect -14.70 (86.52 vs 101.23), 95 % CI [-29.86, +0.45], p = 0.0556 -> not significant; Welch, S3, seeds 5 vs 5
+24. Generalisation, team size 4 (S4): v4 vs COPA (the 2026-12-04 figure runs)
+    effect -16.83 (116.66 vs 133.49), 95 % CI [-34.44, +0.77], p = 0.0584 -> not significant; Welch, S4, seeds 5 vs 5
+25. DyCon v4 vs A-QMIX + memory + map + radio (same information, no plan / consensus)
+    effect +8.76 (134.07 vs 125.31), 95 % CI [-1.13, +18.64], p = 0.0785 -> not significant; Welch, S5, seeds 12 vs 12
+26. PLAN in training: v4 with the plan cut from the action (plan collapsed) vs v4
+    effect -19.41 (114.65 vs 134.07), 95 % CI [-42.12, +3.29], p = 0.0835 -> not significant; Welch, S5, seeds 6 vs 12
+27. DyCon_Mag1 (MAGNET potential field) vs v4
+    effect +11.28 (145.34 vs 134.07), 95 % CI [-2.66, +25.21], p = 0.1035 -> not significant; Welch, S5, seeds 6 vs 12
+28. CONSENSUS (first campaign): no consensus in training vs v4 (5 seeds)
+    effect -13.90 (128.64 vs 142.55), 95 % CI [-31.93, +4.13], p = 0.1130 -> not significant; Welch, S5, seeds 5 vs 5
+29. DyCon_Mag1 vs v5 EB (same claim matrix, field instead of Q-head)
+    effect +10.26 (145.34 vs 135.08), 95 % CI [-4.01, +24.53], p = 0.1398 -> not significant; Welch, S5, seeds 6 vs 6
+30. COMMUNICATION: v4 trained without any message (K = 0) vs v4 (5 seeds)
+    effect -9.55 (132.99 vs 142.55), 95 % CI [-26.91, +7.80], p = 0.2397 -> not significant; Welch, S5, seeds 5 vs 5
+31. noplanQ vs A-QMIX + memory + map + radio
+    effect -10.65 (114.65 vs 125.31), 95 % CI [-33.06, +11.76], p = 0.2830 -> not significant; Welch, S5, seeds 6 vs 12
+32. v5 fully latent jobs vs v4
+    effect +6.10 (140.17 vs 134.07), 95 % CI [-6.64, +18.84], p = 0.3316 -> not significant; Welch, S5, seeds 12 vs 12
+33. MAP SHARING at test time: received maps not merged on trained v4
+    effect -0.52, 95 % CI [-1.91, +0.87], p = 0.3554 -> not significant; paired t-test over 5 seeds (same checkpoints), S5
+34. GRU memory reset every 37 steps
+    effect -5.32 (128.74 vs 134.07), 95 % CI [-20.30, +9.66], p = 0.4517 -> not significant; Welch, S5, seeds 6 vs 12
+35. CONSENSUS: v4 trained without consensus averaging (eps 0, no L_acc) vs v4
+    effect -4.08 (129.99 vs 134.07), 95 % CI [-15.18, +7.03], p = 0.4531 -> not significant; Welch, S5, seeds 12 vs 12
+36. GRU memory reset every 73 steps
+    effect -3.98 (130.09 vs 134.07), 95 % CI [-17.97, +10.02], p = 0.5480 -> not significant; Welch, S5, seeds 6 vs 12
+37. Consensus only on new observations
+    effect -2.65 (131.42 vs 134.07), 95 % CI [-16.96, +11.67], p = 0.6939 -> not significant; Welch, S5, seeds 6 vs 12
+38. PLAN at test time (v4): job vector z uniform on the trained policy
+    effect -0.08, 95 % CI [-0.60, +0.44], p = 0.7021 -> not significant; paired t-test over 6 seeds, S5
+39. aux critic vs noplanQ (does the training signal alone restore the plan's gain?)
+    effect +2.77 (117.43 vs 114.65), 95 % CI [-19.66, +25.20], p = 0.7667 -> not significant; Welch, S5, seeds 6 vs 6
+40. v5 entity-based jobs (no task-specific job layer) vs v4
+    effect +1.02 (135.08 vs 134.07), 95 % CI [-11.77, +13.80], p = 0.8671 -> not significant; Welch, S5, seeds 6 vs 12
+41. Consensus every 4 steps instead of every step
+    effect -0.87 (133.19 vs 134.07), 95 % CI [-16.72, +14.98], p = 0.9054 -> not significant; Welch, S5, seeds 6 vs 12
+
+NOTE on consensus: the consensus claims rank from #11 down (best p = 0.003). With these seeds the data do NOT show consensus averaging as the most important ingredient; the largest, most certain effects are the method as a whole vs A-QMIX, the observation mode and the plan as a training signal.

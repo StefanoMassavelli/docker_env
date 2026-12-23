@@ -1,0 +1,7 @@
+Radius 0.2 L, S5, outliers removed, best first; Welch vs DyCon v4.2 r 0.2
+
+rank method             run              seeds           reward   defence    vs v4.2        p
+1    DyCon v4, r 0.2    +v4A_obs02          10     155.7 ±  2.6     92.3%       +0.8    0.609
+2    DyCon v4.2, r 0.2  tr_A_v42_obs02       5     154.9 ±  2.9     91.8%       +0.0        -
+3    A-QMIX, r 0.2      tr_AQMIX_obs02       3     149.4 ±  4.4     87.2%       -5.5    0.144
+4    COPA, r 0.2        tr_COPA_obs02        3     146.4 ± 11.5     89.4%       -8.5    0.329

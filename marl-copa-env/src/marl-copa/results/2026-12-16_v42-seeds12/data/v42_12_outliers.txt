@@ -1,0 +1,14 @@
+=== +v42A: 12 seeds, median 145.41, removed 1013, 1021
+  seed 1001  reward  141.87  |r - median|   3.55  kept
+  seed 1003  reward  154.45  |r - median|   9.04  kept
+  seed 1005  reward  149.85  |r - median|   4.44  kept
+  seed 1007  reward  146.58  |r - median|   1.16  kept
+  seed 1009  reward  158.58  |r - median|  13.16  kept
+  seed 1011  reward  153.07  |r - median|   7.65  kept
+  seed 1013  reward  129.76  |r - median|  15.65  REMOVED
+  seed 1015  reward  144.25  |r - median|   1.16  kept
+  seed 1017  reward  153.31  |r - median|   7.90  kept
+  seed 1019  reward  133.02  |r - median|  12.39  kept
+  seed 1021  reward  127.25  |r - median|  18.16  REMOVED
+  seed 1023  reward  143.69  |r - median|   1.73  kept
+written to /root/marl-copa/dycon4/config/excluded_seeds.yaml: {'+v42A': [1013, 1021]}

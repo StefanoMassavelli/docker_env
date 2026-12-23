@@ -1,0 +1,22 @@
+probe mag2 pid 34428 base 5.08 GB 2026年 12月 14日 月曜日 13:49:37 JST
+t=30s used 8.44 GB step 
+t=60s used 8.96 GB step 
+t=90s used 10.20 GB step 
+t=120s used 10.59 GB step 
+t=150s used 10.87 GB step 
+t=180s used 11.60 GB step 
+t=210s used 11.85 GB step 
+t=240s used 12.46 GB step 
+t=270s used 12.96 GB step 
+t=300s used 13.51 GB step 1160
+t=330s used 13.78 GB step 12760
+t=360s used 14.06 GB step 24360
+t=390s used 14.33 GB step 35960
+t=420s used 14.60 GB step 47560
+t=450s used 14.87 GB step 70760
+t=480s used 15.16 GB step 82360
+t=510s used 16.57 GB step 93960
+t=540s used 16.77 GB step 105560
+t=570s used 17.00 GB step 117160
+t=600s used 17.17 GB step 128760
+PROBE mag2 base 5.1 GB start 8.0 GB slope 3.27 GB per 100k steps full(400k) 21.0 GB per training
