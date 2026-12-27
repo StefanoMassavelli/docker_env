@@ -4005,6 +4005,8 @@ Items added by Parts 1-6 and by the plan document, not in the old lists:
 | 30 | **An agent's own skills never reach its own decision** in v4.2, v4.3 and v4.4 (user, 2026-12-23; found by the reviews in `_review/`) | **open**: cause known, a one-setting fix exists, not trained | §7.3.8 |
 | 31 | **The labels of the intent loss `L_int` miss 98 to 99 % of the pick-ups** (reviews of 2026-12-23, M4; code checked): a resource moves elsewhere in the step in which it is taken, so the label never finds it (`dycon42/install.py:67-74`) | **open**; the λ_int arms (Part 6.13) do not test what they were meant to test | Part 6.13 |
 | 32 | v4.4 loses 22 to 23 points; messages or encoder? (Part 4.10) | **open**; needs v4.2 with map sharing and only the new encoder, not scheduled | Part 4.10 |
+| 33 | Paper ladder: what do the robots send in the first communication step, before they have a map? (user, 2026-12-27; the A-QMIX radio arm sends the map, `dycon4/aqmix_comm.py`) | **open, user decision** | Part 6.8 |
+| 34 | Paper ladder: which hard-coded consensus stands before the learned one, v4.3's rule or v4's averaging? (user, 2026-12-27) | **open, user decision** | Part 4.4, 4.6 |
 
 ### 7.3 Open scientific questions
 
@@ -4094,6 +4096,26 @@ policy trained *with* consensus: no averaging −2.54 (paired p = 0.0026), no me
 **The cleanest available comparison** is v4.3 against v4.2 noCons (152.6). Both have the same learned predictions;
 one has a guaranteed agreement and the other has no exchange at all. A difference there would measure what *agreeing*
 adds over *predicting* (Part 1.7, outcome table).
+
+**Update 2026-12-27: agreement was reached, and it still did not pay.** v4.3 agrees almost never when messages are delayed
+(Part 7.4, item 2), so the delay could have hidden the value of agreement. It does not. In the S5 episodes **without delay**:
+
+| Run | Job-conflict rate | Reward | Paired difference to `noCons`, 95 % interval |
+|---|---|---|---|
+| `tr_A_v42_noCons` (no claim exchange) | 0.476 | 151.3 | |
+| `tr_A_v42` | 0.128 | 148.6 | −2.7 [−14.7, 9.4] |
+| `tr_A_v42_K5` (5 rounds) | 0.009 | 148.4 | −2.8 [−19.1, 13.4] |
+| `tr_A_v43` (fixed rule) | 0.006 | 136.8 | −14.5 [−31.4, 2.5] |
+
+- `K5` and v4.3 agree on more than 99 % of the comparisons and do not earn more than the arm without any exchange.
+- v4 against its own `noCons` gives the same picture at every delay: +4.1, +4.5, +3.5 (12 seeds, p ≥ 0.38).
+- **Limits.** The policies were trained on all delays mixed, and the intervals still allow a gain of about 9 to 13 points.
+- **Reading.** On this task a better way of agreeing is unlikely to be enough. Two explanations remain, neither tested: the agents agree
+  on jobs that ignore their own skills (Part 7.3.8), so an agreed plan is no better than each agent's own choice; and with 5 agents,
+  6 resources that reappear at once and one invader, a conflict costs little.
+
+Source: `scripts/oneoff/consensus_by_delay.py`, output in `ablations/v4.2/_tables/data/consensus_by_delay.txt` (328 / 337 / 335
+episodes per seed with delay 0 / 1 / 2).
 
 #### 7.3.3 Why does v4.2 share resource targets more than v4?
 
