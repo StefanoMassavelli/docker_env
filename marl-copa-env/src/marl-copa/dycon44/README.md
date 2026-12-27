@@ -1,7 +1,7 @@
 # dycon44/: DyCon v4.4, agents share observations, not maps
 
-*User 2026-12-19 (plan and decisions D1-D19: [`docs/DYCON44_PLAN.md`](../docs/DYCON44_PLAN.md)), code 2026-12-23. Not
-trained yet: it trains right after v4.3 in `scripts/chain_ablations_20261217.sh`.*
+*User 2026-12-19 (plan and decisions D1-D19: [`docs/DYCON44_PLAN.md`](../docs/DYCON44_PLAN.md)), code 2026-12-23,
+trained 2026-12-24.*
 
 ## In short
 
@@ -27,9 +27,18 @@ As in the base version, with one change: the encoder has a map-token input (`Map
 instead of the visible-landmark input. `rule`: the consensus has no parameters. `learned`: v4.2's response `Delta_self`.
 
 ### What it achieves
-No results yet. Questions: does sharing only observations do as well as sharing maps, and is the learned response needed?
-Compared seed by seed with v4.2 and v4.3. `python3 -B -m dycon44.map_quality --tags ...` measures the maps themselves
-against the simulator (coverage, correct, stale, position error).
+S5, 6 seeds, all kept: **clearly worse than v4.2**, on every seed (`ablations/v4.4/<arm>/data/v44_<arm>_paired.txt`).
+
+| Rank | Run | Reward | Paired vs v4.2 |
+|---|---|---|---|
+| 1 | v4.2 (`tr_A_v42`) | 150.7 ± 6.0 | |
+| 2 | v4.4 `rule` | 128.4 ± 2.8 | −22.3 (p = 0.0001) |
+| 3 | v4.4 `learned` | 127.7 ± 3.4 | −23.0 (p < 0.0001) |
+
+The two arms are equal (−0.7, p = 0.23), so the kind of consensus is not the cause. The maps are poorer than v4.2's (22 % of the
+objects known against 28 %), but better than v4.2's without map sharing (10 %), which still scores 138.1. Messages and encoder
+input were changed together, so the cause is not separated: report Part 4.10. `python3 -B -m dycon44.map_quality --tags ...`
+measures the maps.
 
 ## Limits
 - One hop: a teammate two hops away, or its past, never reaches my map.

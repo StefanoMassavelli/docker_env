@@ -5,6 +5,8 @@ Branch `v4.4`, from `reorg-v43` (263d651). Worktree `/home/msmarl3/docker_env_v4
 campaign on 4.3; train 6 seeds of v4.4 after training 4.3"): package `dycon44/`, both arms right after v4.3 in
 `scripts/chain_ablations_20261217.sh`.
 
+**Result (2026-12-24): clearly worse than v4.2** (128.4 and 127.7 against 150.7, 6 seeds), so by D19 no 12-seed run. Report Part 4.10.
+
 ### As built (2026-12-23), where it differs from the plan below
 - `observe_reported` is a new function in `dycon44/agent.py`; the encoder is the existing `MapTokenEncoder`
   (`dycon4/agent_noplan.py`) without its visible-landmark tokens.

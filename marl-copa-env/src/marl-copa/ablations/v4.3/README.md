@@ -1,6 +1,6 @@
 # ablations/v4.3/: DyCon v4.3, v4.2 with a fixed consensus rule instead of the learned response
 
-*Written 2026-12-18 on branch `reorg-v43`. Nothing is here yet: v4.3 has never been trained, and the reorganization
+*Results since 2026-12-23: `_reference/data/`. The rest of this note was written on 2026-12-18 on branch `reorg-v43`: the reorganization
 dry run moves nothing to `ablations/v4.3/` (`scripts/oneoff/reorganize_20261217_dryrun.txt`). The ablation chain writes
 `_reference/data/` directly (`scripts/chain_ablations_20261217.sh:56-60`, arm 1, `RR=ablations/v4.3/_reference/data`).
 `reorganize_20261217.py` neither moves nor trips on this README (it moves only items of the old roots, lines 41,
@@ -48,20 +48,21 @@ L_job = CE(l_self, pi*), pi* = softmax(V / β) of the Q-head without gradient (`
 the consensus rounds, the job mask, the target decoding (v4's rule).
 
 ### What it achieves
-Not trained yet: no result file exists. The chain will write `ablations/v4.3/_reference/data/tr_A_v43` (6 seeds,
-1001-1011) and `v43_paired.txt` (paired t-test vs `tr_A_v42`). What it will be compared with (S5, same 6 seeds, all
-kept, Welch vs v4), from `ablations/v4.2/noCons/data/v42_noCons_compare_S5.txt` (was `results_v42/v42_noCons_compare_S5.txt`):
+Trained 2026-12-23, S5, 6 seeds, all kept (`ablations/v4.3/_reference/data/v43_paired.txt`, `v43_compare_S5.txt`):
 
-| Rank | Run | Seeds | Reward | vs v4 (p) |
-|---|---|---|---|---|
-| 1 | v4.2 without the claim exchange (`tr_A_v42_noCons`) | 6 | 152.6 ± 9.8 | +9.4 (0.136) |
-| 2 | v4.2 (`tr_A_v42`) | 6 | 150.7 ± 6.0 | +7.5 (0.162) |
-| 3 | v4 (`+v4A_std`) | 6 | 143.2 ± 10.3 | |
-| - | v4.3 (`tr_A_v43`) | 0 | not trained | |
+| Rank | Run | Reward | Paired vs v4.2 |
+|---|---|---|---|
+| 1 | v4.2 without the claim exchange (`tr_A_v42_noCons`) | 152.6 ± 9.8 | +1.9 (p = 0.698) |
+| 2 | v4.2 (`tr_A_v42`) | 150.7 ± 6.0 | |
+| 3 | v4 (`+v4A_std`, same seeds) | 143.2 ± 10.3 | −7.5 (p = 0.230) |
+| 4 | **v4.3 (`tr_A_v43`)** | **139.6 ± 12.6** | −11.1 (sd 12.8, p = 0.086), lower on 5 of 6 seeds |
 
-Expected: about equal to v4.2, because cutting the in-step exchange cost nothing (noCons vs v4.2 paired +1.9, sd 11.3,
-p 0.698: `ablations/v4.2/noCons/data/v42_noCons_paired.txt`, was `results_v42/v42_noCons_paired.txt`). If so, v4.3 is
-preferred: fewer learned parts and a proof (plan §3.7).
+- Not significant: no proof that a learned response is needed.
+- The guarantee works only without message delay: connected agents disagree in 9.1 % of the steps without delay and in 98 to 99 % with
+  a delay of 1 or 2 steps (`v43_agreement_by_delay.txt`, same folder). Reading: report Parts 6.15 and 7.4.
+
+Expected before the run: about equal to v4.2, because cutting the in-step exchange cost nothing (noCons vs v4.2 paired +1.9, sd 11.3,
+p 0.698: `ablations/v4.2/noCons/data/v42_noCons_paired.txt`, was `results_v42/v42_noCons_paired.txt`). It came out lower.
 
 ## The folders
 | Folder | What it will hold | What is removed or changed vs v4.2 | Config | Status |

@@ -5,6 +5,10 @@ Newest first. Frozen in every entry:
 - the approved scenario sets (val, val35, S3, S4, S5, D3to5, D5to3, Dvar) and their seeds;
 - the 145-step test protocol.
 
+## 2026-12-27: results of the ablation chain
+- 10 arms finished (v4.3, v4.4 rule and learned, seven v4.2 arms); report Part 6.15, `results/ablations_20261217_summary.txt`.
+- New: `scripts/oneoff/v43_agreement_by_delay.py` (how often v4.3's agreement holds), open problems 31 and 32 in report Part 7.2.
+
 ## 2026-12-23: DyCon v4.4
 - New package `dycon44/` (user): agents send only their own observation, receivers write it into their own maps, and the
   map is encoded together with the observation; arms `rule` and `learned`. See `docs/DYCON44_PLAN.md`, `dycon44/README.md`.

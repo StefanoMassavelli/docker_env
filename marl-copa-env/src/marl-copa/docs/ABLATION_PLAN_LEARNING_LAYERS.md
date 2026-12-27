@@ -405,6 +405,10 @@ At **test time**, v4's Q-head did not use the plan vector but did use the own ta
 
 ## 4. The chain `scripts/chain_ablations_20261217.sh`
 
+**Finished 2026-12-27, all 10 arms** (S5, 6 seeds, paired against `tr_A_v42` 150.7; full table and reading: report Part 6.15): flatCert
+−2.6, noPred −3.1, noMem −4.6, noGRU −4.7, noMapMem −6.2, noCtxQ −8.2, v4.3 −11.1 (none significant); v4.4 rule −22.3, v4.4 learned
+−23.0, vdn −29.0 (all three significant after a Holm correction over the 10 arms).
+
 **Update 2026-12-23 (user):** two arms were inserted right after v4.3: `tr_A_v44_rule` and `tr_A_v44_learned` (DyCon v4.4,
 `docs/DYCON44_PLAN.md`), 6 seeds each. The seven v4.2 arms below keep their order and move back by two arms, about 21 to
 24 h at the rates of §6.4; the chain now has 10 arms.
@@ -434,16 +438,16 @@ the paired lines.
 | Layer | Section | Ablation | Status |
 |---|---|---|---|
 | Encoder | 3.1 | none possible without changing the input | not run (reason in 3.1) |
-| GRU core | 3.2 | `noGRU`; with the map `noMem` | chain arms 2 and 4 |
+| GRU core | 3.2 | `noGRU`; with the map `noMem` | done: −4.7 (p = 0.36); −4.6 (p = 0.44) |
 | Map merge (learned) | 3.3 | `lmerge` | done: −6.2 (p = 0.139), rule kept |
-| Map sharing / map memory (rules) | 3.3 | campaign `noMap` (sharing off); chain `noMapMem` (lifetimes 0) | `noMap` done: −12.6, paired p = 0.077 (§3.3 (b)); `noMapMem`: chain |
+| Map sharing / map memory (rules) | 3.3 | campaign `noMap` (sharing off); chain `noMapMem` (lifetimes 0) | `noMap` done: −12.6, paired p = 0.077 (§3.3 (b)); `noMapMem` done: −6.2 (p = 0.32) |
 | `pi_self` | 3.4 | no removal; `job0` + `int0` would leave it untrained | not run (reason in 3.4); §6 |
-| `pi_pred` | 3.5 | `noPred`; `pred0` (untrained) | `pred0` done: −5.2 (p = 0.267); `noPred`: chain |
-| Certainty | 3.6 | `flatCert` | chain arm 6 |
-| Δ_self | 3.7 | v4.3 (also changes the order); `noDelta` | chain arm 1; `noDelta` in §6 |
-| ctx attention | 3.8 | `noCtxQ` (Q and pi* only) | chain arm 7; full removal in §6 |
-| Q-head ctx input | 3.9 | `noCtxQ` | chain arm 7 |
-| A-QMIX mixer | 3.10 | `vdn` | chain arm 8 |
+| `pi_pred` | 3.5 | `noPred`; `pred0` (untrained) | `pred0` done: −5.2 (p = 0.267); `noPred` done: −3.1 (p = 0.60) |
+| Certainty | 3.6 | `flatCert` | done: −2.6 (p = 0.70) |
+| Δ_self | 3.7 | v4.3 (also changes the order); `noDelta` | v4.3 done: −11.1 (p = 0.086); `noDelta` in §6 |
+| ctx attention | 3.8 | `noCtxQ` (Q and pi* only) | done: −8.2 (p = 0.27); full removal in §6 |
+| Q-head ctx input | 3.9 | `noCtxQ` | done: −8.2 (p = 0.27) |
+| A-QMIX mixer | 3.10 | `vdn` | done: −29.0 (p = 0.0003), essential |
 | `L_job`, `L_pred`, `L_int` | 3.11-3.13 | λ ∈ {0, 0.2, 0.3} | done: nothing beats 0.1; λ_int 0 / 0.3 −15.0 / −14.7, p = 0.034 / 0.048, Holm 0.31 / 0.38 |
 | Claim exchange (not a layer) | — | `noCons` | done: +1.9 (p = 0.698) |
 | Consensus rounds (not a layer) | — | `K5` | done: −0.3 (p = 0.949) |

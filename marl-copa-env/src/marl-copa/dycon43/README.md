@@ -49,16 +49,18 @@
 - Not learned: the consensus rounds, the job mask and the target decoding (v4's rule).
 
 ### What it achieves
-Not trained yet, no result file. `scripts/chain_ablations_20261217.sh:56-60` trains `tr_A_v43` (seeds 1001-1011) into
-`ablations/v4.3/_reference/data/` with `v43_paired.txt` (paired vs v4.2). Reference (S5, same seeds, all kept, Welch vs
-v4): `ablations/v4.2/noCons/data/v42_noCons_compare_S5.txt` (was `results_v42/v42_noCons_compare_S5.txt`):
+Trained 2026-12-23, S5, 6 seeds, all kept (`ablations/v4.3/_reference/data/v43_paired.txt`, `v43_compare_S5.txt`):
 
-| Rank | Run | Seeds | S5 reward | vs v4 |
-|---|---|---|---|---|
-| 1 | v4.2, no claims exchanged (`tr_A_v42_noCons`) | 6 | 152.6 ± 9.8 | +9.4 (p = 0.136) |
-| 2 | v4.2 (`tr_A_v42`) | 6 | 150.7 ± 6.0 | +7.5 (p = 0.162) |
-| 3 | v4 (`+v4A_std`) | 6 | 143.2 ± 10.3 | |
-| - | v4.3 (`tr_A_v43`) | 0 | not trained | |
+| Rank | Run | Reward | Paired vs v4.2 |
+|---|---|---|---|
+| 1 | v4.2 without the claim exchange (`tr_A_v42_noCons`) | 152.6 ± 9.8 | +1.9 (p = 0.698) |
+| 2 | v4.2 (`tr_A_v42`) | 150.7 ± 6.0 | |
+| 3 | v4 (`+v4A_std`, same seeds) | 143.2 ± 10.3 | −7.5 (p = 0.230) |
+| 4 | **v4.3 (`tr_A_v43`)** | **139.6 ± 12.6** | −11.1 (sd 12.8, p = 0.086), lower on 5 of 6 seeds |
+
+- Not significant: no proof that a learned response is needed.
+- The guarantee works only without message delay: connected agents disagree in 9.1 % of the steps without delay and in 98 to 99 % with
+  a delay of 1 or 2 steps (`v43_agreement_by_delay.txt`, same folder). Reading: report Parts 6.15 and 7.4.
 
 - noCons vs v4.2 paired +1.9 (p = 0.698, n = 6): the learned claim exchange gave no measurable gain on these seeds
   (`ablations/v4.2/noCons/data/v42_noCons_paired.txt`, was `results_v42/v42_noCons_paired.txt`).

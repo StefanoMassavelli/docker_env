@@ -54,15 +54,22 @@ Loss = L_td + 0.1 L_job + 0.1 L_pred + 0.1 L_int (+ 0.1 L_map) (`dycon42/install
 | 5 | `job2` (λ_job 0.2) | 149.3 ± 9.7 | −1.4 (10.0, 0.747) | `ablations/v4.2/job2/data/v42_job2_paired.txt` |
 | 6 | `int2` (λ_int 0.2) | 148.6 ± 11.1 | −2.2 (12.9, 0.696) | `ablations/v4.2/int2/data/v42_int2_paired.txt` |
 | 7 | `job3` (λ_job 0.3) | 148.3 ± 12.3 | −2.4 (15.9, 0.723) | `ablations/v4.2/job3/data/v42_job3_paired.txt` |
-| 8 | `pred2` (λ_pred 0.2) | 145.6 ± 13.6 | −5.1 (15.9, 0.467) | `ablations/v4.2/pred2/data/v42_pred2_paired.txt` |
-| 9 | `pred0` (λ_pred 0) | 145.5 ± 8.1 | −5.2 (10.3, 0.267) | `ablations/v4.2/pred0/data/v42_pred0_paired.txt` |
-| 10 | `lmerge` (learned map merge) | 144.5 ± 4.6 | −6.2 (8.7, 0.139) | `ablations/v4.2/lmerge/data/v42_lmerge_paired.txt` |
-| 11 | v4 (`+v4A_std`, same seeds) | 143.2 ± 10.3 | −7.5 (13.4, 0.230) | `ablations/v4.2/_reference/data/v42_vs_v4_paired.txt` |
-| 12 | `job0` (λ_job 0) | 141.1 ± 14.4 | −9.7 (13.7, 0.144) | `ablations/v4.2/job0/data/v42_job0_paired.txt` |
-| 13 | `pred3` (λ_pred 0.3) | 140.9 ± 10.8 | −9.9 (14.3, 0.151) | `ablations/v4.2/pred3/data/v42_pred3_paired.txt` |
-| 14 | `noMap` (no map sharing) | 138.1 ± 10.4 | −12.6 (14.0, 0.077) | `ablations/v4.2/noMap/data/v42_noMap_paired.txt` |
-| 15 | `int3` (λ_int 0.3) | 136.0 ± 14.0 | −14.7 (13.8, 0.048) | `ablations/v4.2/int3/data/v42_int3_paired.txt` |
-| 16 | `int0` (λ_int 0) | 135.7 ± 15.6 | −15.0 (12.7, 0.034) | `ablations/v4.2/int0/data/v42_int0_paired.txt` |
+| 8 | `flatCert` (every claim p = 1) | 148.2 ± 11.1 | −2.6 (15.2, 0.696) | `ablations/v4.2/flatCert/data/v42_flatCert_paired.txt` |
+| 9 | `noPred` (no teammate predictions) | 147.7 ± 10.7 | −3.1 (13.5, 0.600) | `ablations/v4.2/noPred/data/v42_noPred_paired.txt` |
+| 10 | `noMem` (no GRU, no map memory) | 146.2 ± 14.4 | −4.6 (13.3, 0.439) | `ablations/v4.2/noMem/data/v42_noMem_paired.txt` |
+| 11 | `noGRU` (no GRU memory) | 146.1 ± 10.3 | −4.7 (11.3, 0.360) | `ablations/v4.2/noGRU/data/v42_noGRU_paired.txt` |
+| 12 | `pred2` (λ_pred 0.2) | 145.6 ± 13.6 | −5.1 (15.9, 0.467) | `ablations/v4.2/pred2/data/v42_pred2_paired.txt` |
+| 13 | `pred0` (λ_pred 0) | 145.5 ± 8.1 | −5.2 (10.3, 0.267) | `ablations/v4.2/pred0/data/v42_pred0_paired.txt` |
+| 14 | `lmerge` (learned map merge) | 144.5 ± 4.6 | −6.2 (8.7, 0.139) | `ablations/v4.2/lmerge/data/v42_lmerge_paired.txt` |
+| 15 | `noMapMem` (no map memory) | 144.5 ± 14.1 | −6.2 (13.9, 0.322) | `ablations/v4.2/noMapMem/data/v42_noMapMem_paired.txt` |
+| 16 | v4 (`+v4A_std`, same seeds) | 143.2 ± 10.3 | −7.5 (13.4, 0.230) | `ablations/v4.2/_reference/data/v42_vs_v4_paired.txt` |
+| 17 | `noCtxQ` (no teammates' claims in Q) | 142.5 ± 14.6 | −8.2 (16.4, 0.272) | `ablations/v4.2/noCtxQ/data/v42_noCtxQ_paired.txt` |
+| 18 | `job0` (λ_job 0) | 141.1 ± 14.4 | −9.7 (13.7, 0.144) | `ablations/v4.2/job0/data/v42_job0_paired.txt` |
+| 19 | `pred3` (λ_pred 0.3) | 140.9 ± 10.8 | −9.9 (14.3, 0.151) | `ablations/v4.2/pred3/data/v42_pred3_paired.txt` |
+| 20 | `noMap` (no map sharing) | 138.1 ± 10.4 | −12.6 (14.0, 0.077) | `ablations/v4.2/noMap/data/v42_noMap_paired.txt` |
+| 21 | `int3` (λ_int 0.3) | 136.0 ± 14.0 | −14.7 (13.8, 0.048) | `ablations/v4.2/int3/data/v42_int3_paired.txt` |
+| 22 | `int0` (λ_int 0) | 135.7 ± 15.6 | −15.0 (12.7, 0.034) | `ablations/v4.2/int0/data/v42_int0_paired.txt` |
+| 23 | `vdn` (sum instead of the mixer) | 121.8 ± 11.6 | **−29.0** (7.7, 0.0003) | `ablations/v4.2/vdn/data/v42_vdn_paired.txt` |
 
 - Rewards ± std: `v42_{obs02,noCons,lmerge}_compare_S5.txt` in the same folders, section "Same seeds".
 - 12 seeds: `+v42A` 144.6 vs `+v4A_std` 134.1, +10.6 (sd 13.9, p 0.023): `results/2026-12-16_v42-seeds12/data/
@@ -70,7 +77,8 @@ Loss = L_td + 0.1 L_job + 0.1 L_pred + 0.1 L_int (+ 0.1 L_map) (`dycon42/install
 - Reading: the p-values are uncorrected. After a Holm correction for the 13 campaign arms none is significant (`int0` 0.44,
   `int3` 0.58, `noMap` 0.85; report Part 6.13). With n = 6 only differences of about 9-14 points can reach p < 0.05
   (plan §1.1), so "NOT_WORSE" is not "equal". At 0.2 L, v4.2 equals v4: +0.5 (sd 6.0, p 0.853, same `obs02` file).
-- Still to come: the 7 chain arms (table below). Campaign 2026-12-17 finished on 2026-12-23.
+- Chain of 2026-12-27 (`flatCert`, `noPred`, `noMem`, `noGRU`, `noMapMem`, `noCtxQ`, `vdn`): only `vdn` is significant (Holm 0.002 over the
+  10 arms of the chain). Without the state-conditioned mixer v4.2 does not work. Reading: report Part 6.15.
 
 ## The folders
 Rule: `results_v42/tr_A_v42_<arm>` → `ablations/v4.2/<arm>/data/tr_A_v42_<arm>` (`reorganize_20261217.py:135-143`); its
@@ -96,13 +104,13 @@ loose files `v42_<arm>_{compare_S5,outliers,paired}.txt`, `chain_v42_<arm>.log` 
 | `job0`, `job2`, `job3` | weight of L_job: 0 / 0.2 / 0.3 (default 0.1) | `arms/v42_job{0,2,3}.yaml` | 3.11 | done (campaign 2026-12-17) |
 | `pred0`, `pred2`, `pred3` | weight of L_pred (0 = `pi_pred` untrained but active) | `arms/v42_pred{0,2,3}.yaml` | 3.12 | done (campaign 2026-12-17) |
 | `int0`, `int2`, `int3` | weight of L_int | `arms/v42_int{0,2,3}.yaml` | 3.13 | done (campaign 2026-12-17) |
-| `noGRU` | GRU memory: h zeroed every step (`v4.gru_reset_every: 1`) | `v42_noGRU.yaml` | 3.2 | chain arm 4 |
-| `noMapMem` | map **memory**: lifetimes 0 (not `noMap`, which cuts sharing) | `v42_noMapMem.yaml` | 3.3 (c) | chain arm 5 |
-| `noMem` | `noGRU` + `noMapMem` | `v42_noMem.yaml` | 3.14 | chain arm 6 |
-| `noPred` | teammate predictions (`predict_teammates: false`, `lambda_pred: 0`) | `v42_noPred.yaml` | 3.5 | chain arm 7 |
-| `flatCert` | the certainty: every claim p = 1, freshest wins | `v42_flatCert.yaml` | 3.6 | chain arm 8 |
-| `noCtxQ` | `ctx` in the Q-head and in pi* (`q_reads_ctx: false`) | `v42_noCtxQ.yaml` | 3.8, 3.9 | chain arm 9 |
-| `vdn` | the A-QMIX mixer → sum of Q_i | `v42_vdn.yaml` (`model.mixer: vdn`) | 3.10 | chain arm 10 |
+| `noGRU` | GRU memory: h zeroed every step (`v4.gru_reset_every: 1`) | `v42_noGRU.yaml` | 3.2 | done (chain 2026-12-27) |
+| `noMapMem` | map **memory**: lifetimes 0 (not `noMap`, which cuts sharing) | `v42_noMapMem.yaml` | 3.3 (c) | done (chain 2026-12-27) |
+| `noMem` | `noGRU` + `noMapMem` | `v42_noMem.yaml` | 3.14 | done (chain 2026-12-27) |
+| `noPred` | teammate predictions (`predict_teammates: false`, `lambda_pred: 0`) | `v42_noPred.yaml` | 3.5 | done (chain 2026-12-27) |
+| `flatCert` | the certainty: every claim p = 1, freshest wins | `v42_flatCert.yaml` | 3.6 | done (chain 2026-12-27) |
+| `noCtxQ` | `ctx` in the Q-head and in pi* (`q_reads_ctx: false`) | `v42_noCtxQ.yaml` | 3.8, 3.9 | done (chain 2026-12-27) |
+| `vdn` | the A-QMIX mixer → sum of Q_i | `v42_vdn.yaml` (`model.mixer: vdn`) | 3.10 | done (chain 2026-12-27) |
 
 Configs are in `dycon42/config/`. Chain arm 1 is v4.3 (`Delta_self` → fixed max rule), in `ablations/v4.3/`. The chain
 writes `results/ablations_20261217_summary.txt` (tier list of every arm, Welch vs `tr_A_v42`, plus the paired lines)
