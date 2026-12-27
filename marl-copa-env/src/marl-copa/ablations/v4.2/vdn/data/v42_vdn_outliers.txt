@@ -1,0 +1,8 @@
+=== tr_A_v42_vdn: 6 seeds, median 126.13, removed 1001
+  seed 1001  reward   98.94  |r - median|  27.19  REMOVED
+  seed 1003  reward  126.73  |r - median|   0.61  kept
+  seed 1005  reward  130.07  |r - median|   3.94  kept
+  seed 1007  reward  121.00  |r - median|   5.13  kept
+  seed 1009  reward  128.31  |r - median|   2.18  kept
+  seed 1011  reward  125.52  |r - median|   0.61  kept
+written to /root/marl-copa/dycon4/config/excluded_seeds.yaml: {'tr_A_v42_vdn': [1001]}

@@ -1,0 +1,8 @@
+=== tr_A_v42_flatCert: 6 seeds, median 148.81, removed 1005
+  seed 1001  reward  156.14  |r - median|   7.32  kept
+  seed 1003  reward  157.36  |r - median|   8.54  kept
+  seed 1005  reward  136.12  |r - median|  12.69  REMOVED
+  seed 1007  reward  160.76  |r - median|  11.94  kept
+  seed 1009  reward  137.05  |r - median|  11.76  kept
+  seed 1011  reward  141.49  |r - median|   7.32  kept
+written to /root/marl-copa/dycon4/config/excluded_seeds.yaml: {'tr_A_v42_flatCert': [1005]}

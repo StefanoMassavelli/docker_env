@@ -1,0 +1,7 @@
+delay 0: 108 episodes, steps with disagreement 0.091, diameter > 3 0.0123
+delay 1: 48 episodes, steps with disagreement 0.986, diameter > 3 0.0098
+delay 2: 60 episodes, steps with disagreement 0.980, diameter > 3 0.0146
+delay 0, packet loss about 0.0: 6 episodes, steps with disagreement 0.002, diameter > 3 0.0000
+delay 0, packet loss about 0.1: 54 episodes, steps with disagreement 0.054, diameter > 3 0.0120
+delay 0, packet loss about 0.2: 30 episodes, steps with disagreement 0.139, diameter > 3 0.0152
+delay 0, packet loss about 0.3: 18 episodes, steps with disagreement 0.150, diameter > 3 0.0126

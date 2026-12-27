@@ -1,0 +1,13 @@
+Paired comparison on S5, all seeds kept: tr_A_v42_noGRU vs tr_A_v42
+
+seed   tr_A_v42_n   tr_A_v42       diff
+1001        141.9      141.9       +0.1
+1003        154.7      154.5       +0.2
+1005        146.6      149.8       -3.2
+1007        154.4      146.6       +7.8
+1009        151.2      158.6       -7.3
+1011        127.7      153.1      -25.4
+
+mean tr_A_v42_noGRU 146.1, tr_A_v42 150.7; paired difference -4.7 (sd 11.3, t = -1.01, p = 0.360, n = 6)
+rule: WORSE only if the difference is negative and p < 0.05
+DECISION NOT_WORSE
