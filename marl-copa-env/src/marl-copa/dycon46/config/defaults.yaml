@@ -2,4 +2,4 @@
 v46:
   enabled: false           # true = learned negotiation in place of v4.5's exact solver (dycon46/agent.py)
   td_choice: true          # true = the TD loss also changes the scores and messages (straight-through choice)
-  lambda_neg: 0.1          # L_neg: minus the expected team pay-off of the soft choices (a target claimed twice goes to the higher score)
+  lambda_neg: 1.0          # L_neg: minus the expected team pay-off of the soft choices (a target claimed twice goes to the higher score)

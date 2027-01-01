@@ -29,6 +29,8 @@ v4.5's three losses, plus two paths into the messages:
 - `L_neg`: the expected team pay-off of the choices, when a target claimed by two robots goes to the higher score. It teaches a
   robot to leave a task to a teammate that gains more, and to look for another one. **Added to the approved design**: the TD loss alone makes Q more accurate, but
   does not prefer better choices.
+  Weight 1.0 (`v46.lambda_neg`), with the TD path on: chosen on 2027-01-02 from 200k-step probes with one seed. Without the TD path the
+  reward and the disagreement were the same, but more scores fell below 0.
 
 The last layer starts at 0, so an untrained v4.6 begins with v4.5's values as scores.
 
