@@ -6,7 +6,9 @@ The targets that the trained v4 / v4.2 robots read are replaced, at every step, 
 
 * ``self``: no replacement (the run as trained);
 * ``maps``: the planner knows the union of what all robots have seen (the best a perfect radio could give);
-* ``all``: the planner sees every resource and invader.
+* ``all``: the planner sees every resource and invader;
+* ``random``, ``none`` (2027-01-02): controls. Random known targets, drawn again every step, or no target at all (carrying
+  robots go home, the others scout). If the reward stays the same, the robots do not use their plan.
 
 Scripted robots (``*_go``) walk straight to the planned target, without any learned part. They show what the plan itself is
 worth: ``all_go`` and ``maps_go`` use the two planners above; ``greedy_go`` has the same information and values as
@@ -62,6 +64,10 @@ class CentralPlanner:
         one = M[torch.arange(B), alive.argmax(-1)]                            # every live robot holds the same map
         f = tasks45.features(one, inp['own'], inp['hold'], obs['c'], prm)
         gain, ok = tasks45.hand_values(f, inp['own'], inp['hold'], obs['c'], prm)
+        if self.kind == 'random':
+            gain = torch.rand_like(gain) + 1
+        elif self.kind == 'none':
+            ok = torch.zeros_like(ok)
         if 'greedy' in self.kind:
             top, task = torch.where(ok > 0, gain, torch.full_like(gain, -1.0)).max(-1)
             task = torch.where((top > 0) & (alive > 0), task, torch.full_like(task, -1))
@@ -90,7 +96,7 @@ def main():
     ap.add_argument('--run', required=True)
     ap.add_argument('--seed', type=int, required=True)
     ap.add_argument('--set', dest='set_', nargs='+', required=True)
-    ap.add_argument('--planner', nargs='+', choices=['self', 'maps', 'all', 'greedy_go', 'maps_go', 'all_greedy_go', 'all_go'], required=True)
+    ap.add_argument('--planner', nargs='+', choices=['self', 'maps', 'all', 'random', 'none', 'greedy_go', 'maps_go', 'all_greedy_go', 'all_go'], required=True)
     ap.add_argument('--episodes', type=int, default=300)
     ap.add_argument('--n_envs', type=int, default=25)
     ap.add_argument('--device', default='cuda')
