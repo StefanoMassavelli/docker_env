@@ -9,7 +9,8 @@ DyCon v4.5 with one part exchanged: the exact solver is replaced by a negotiatio
 and losses are v4.5's (`dycon45/README.md`). Every step:
 1. a robot starts with its own gains per task as scores, and a hidden message of 16 numbers;
 2. after radio rounds 1 and 2 it reads the messages it heard with attention, one question per task, and changes **its own**
-   scores and message. Nobody changes the scores of another robot;
+   scores and message. Nobody changes the scores of another robot, and a score moves by at most 5 (five usual gaps
+   between two jobs); without this limit the scores grew without end in the first 200k-step test;
 3. round 3 carries the final scores;
 4. last check, without parameters: a robot takes its best task, unless a teammate it knows claims that task with a higher score;
    then its next best one.

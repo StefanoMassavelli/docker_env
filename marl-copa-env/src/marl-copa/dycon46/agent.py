@@ -3,7 +3,7 @@
 Map, encoder, tasks, own values and losses are v4.5's. What differs, per step of robot i:
 
 1. Start: scores ``s_i[k]`` = own learned gains, and a hidden message ``m_i`` (16 numbers) from the memory.
-2. Three radio rounds; every message carries the robot's current scores and ``m_i``. After rounds 1 and 2 each robot reads
+2. Three radio rounds (a score moves by at most :data:`MOVE`); every message carries the robot's current scores and ``m_i``. After rounds 1 and 2 each robot reads
    the messages of that round with attention (one query per task) and changes its own scores and ``m_i``. Round 3 carries
    the final scores. No robot ever changes the scores of another robot.
 3. Last check (:func:`claim_check`, no parameters): a robot takes its best task, unless a known teammate claims that task
@@ -27,6 +27,7 @@ from dycon45.solver import SCALE
 
 VER = D_ROW                 # row index of the version: how often the scores changed in this step
 D_MSG = 16                  # hidden numbers per message
+MOVE = 5.0                  # the negotiation moves a score by at most this much (unbounded, L_neg makes the scores grow for ever)
 
 
 def claim_check(score, ok):
@@ -54,7 +55,7 @@ def claim_check(score, ok):
 
 
 class Negotiator(nn.Module):
-    """Attention over the messages of one round: new own scores and hidden message (shared by the rounds and the tasks)."""
+    """Attention over the messages of one round: change of the own scores and new hidden message (shared by the rounds and the tasks)."""
 
     def __init__(self, h, d=32):
         super().__init__()
@@ -83,7 +84,7 @@ class Negotiator(nn.Module):
         none = (q * self.null).sum(-1, keepdim=True) / self.d ** 0.5
         w = torch.softmax(torch.cat([none, att], -1), -1)[..., 1:]
         got = torch.einsum('bikl,blkd->bikd', w, self.val(x))
-        return s + self.score(torch.cat([q, got], -1)).squeeze(-1), torch.tanh(self.hidden(torch.cat([m, got.mean(2)], -1)))
+        return self.score(torch.cat([q, got], -1)).squeeze(-1), torch.tanh(self.hidden(torch.cat([m, got.mean(2)], -1)))
 
 
 class V46Agent(V45Agent):
@@ -122,7 +123,7 @@ class V46Agent(V45Agent):
 
     def start_rounds(self, T, h_prev, gain, valid, explored, alive):
         idx = torch.arange(T.shape[1], device=T.device)
-        talk = dict(s=gain.detach(), m=torch.tanh(self.talk.first(h_prev)), h=h_prev, valid=valid, explored=explored,
+        talk = dict(s=gain.detach(), start=gain.detach(), raw=torch.zeros_like(gain), m=torch.tanh(self.talk.first(h_prev)), h=h_prev, valid=valid, explored=explored,
                     claim=T[:, idx, idx][..., GAINS], alive=alive.unsqueeze(-1))
         return self.put(T, talk, 0), talk
 
@@ -132,9 +133,10 @@ class V46Agent(V45Agent):
         idx = torch.arange(T.shape[1], device=T.device)
         heard = inbox['L'][:, idx, idx]                                                # the senders' own rows
         s = torch.where(talk['valid'] > 0, talk['s'], torch.full_like(talk['s'], NO))
-        s, talk['m'] = self.talk(talk['h'], s, talk['m'], heard[..., GAINS], heard[..., VER + 1:],
+        change, talk['m'] = self.talk(talk['h'], s, talk['m'], heard[..., GAINS], heard[..., VER + 1:],
                                  direct if self.exchange else torch.zeros_like(direct))
-        talk['s'] = torch.where(talk['valid'] > 0, s, talk['s'])
+        talk['raw'] = talk['raw'] + change * talk['valid']
+        talk['s'] = talk['start'] + MOVE * torch.tanh(talk['raw'] / MOVE)
         return self.put(T, talk, k + 1)
 
     def solve(self, gain, ok):

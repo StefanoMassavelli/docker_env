@@ -15,7 +15,7 @@ install()
 
 from dycon45.agent import GAINS, META, NO                        # noqa: E402
 from dycon45.tests import test_v45 as T45                        # noqa: E402
-from dycon46.agent import VER, V46Agent, claim_check             # noqa: E402
+from dycon46.agent import MOVE, VER, V46Agent, claim_check             # noqa: E402
 
 CONF = Path(__file__).resolve().parents[1] / 'config'
 FULL = T45.graph([(i, j) for i in range(5) for j in range(i)])
@@ -67,6 +67,8 @@ class TestV46(unittest.TestCase):
                 for b in range(3):
                     used = [k for k in aux['task'][b].tolist() if k >= 0]
                     self.assertEqual(len(used), len(set(used)))
+                live = (own[0][..., GAINS] > NO / 2) & (own[0][..., :1] > 0)
+                self.assertLessEqual(float(((own[0] - own[2])[..., GAINS].abs() * live).max()), MOVE + 1e-4)
             self.assertGreater(moved, 0.0)
 
     def test_delay_uses_the_scores_the_others_hold(self):
