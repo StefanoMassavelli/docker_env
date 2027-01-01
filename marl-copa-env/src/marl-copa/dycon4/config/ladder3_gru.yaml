@@ -1,0 +1,34 @@
+# Paper ladder, step 3 (2027-01-01): step 2 + a memory (GRU) carried through the episode.
+# No map.
+# Same paradigm as A-QMIX: one Q-network per agent, COPA's A-QMIX mixer, TD only (no plan, no consensus, no jobs).
+# Agent: dycon4/aqmix_comm.py. Ladder: results of each step differ from the step before by one thing only.
+v4:
+  enabled: true            # dycon4 patches on (v4 results root, the agent factory)
+  baseline: aq             # build AQAgent (A-QMIX network) instead of the v4 agent
+  aq_map: false            # the own v4 map as extra observation tokens
+  aq_gru: true             # memory carried through the episode
+  aq_share_map: false      # the radio carries position, held colour and skills only
+  aq_comm: true            # v4's radio: one token per heard teammate
+  full_mask: false         # observation tokens under the global mask M* (A-QMIX-full)
+  job_explore: false       # v4 job exploration: not used (no jobs)
+  lambda_job: 0.0          # v4 job loss: not used (no jobs)
+model:
+  n_roles: 2               # dummy plan outputs for the learner's logging (no plan exists)
+  q_read_psi: false
+  invader_psi: false
+assumptions:
+  d_psi: 6                 # sent: [position; held colour] (+ the skills c)
+consensus:
+  K: 3                     # radio rounds per step (v4 radio)
+loss:
+  use_acc: false           # TD only (A-QMIX)
+  use_mi: false
+  use_coh: false
+  use_balance: false
+  use_target: false
+  lambda_div: 0.0
+  lambda_cap: 0.0
+training:
+  legacy: true             # no DyCon plan statistics / gradient ratios / plan guard
+reconnect:
+  mode: 'off'              # no steering of isolated agents (A-QMIX has none)

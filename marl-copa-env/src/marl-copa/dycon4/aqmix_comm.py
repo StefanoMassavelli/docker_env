@@ -3,7 +3,7 @@
 Same paradigm as A-QMIX: one parameter-shared Q-network per agent, COPA's monotonic mixer, TD only. No plan, no
 consensus, no jobs, no target decoding. What is added, each switchable (``v4`` section of the config):
 
-* **carried memory** (always): ``h_i = GRUCell(128 -> 128)(e_i, h_i^prev)`` kept for the whole episode (stock
+* **carried memory** (default): ``h_i = GRUCell(128 -> 128)(e_i, h_i^prev)`` kept for the whole episode (stock
   A-QMIX only remembers one step and restarts every training window from 0). The DyCon learner stores the state
   at the window start, so training replays the real memory.
 * ``v4.aq_map``: agent i's own **map** (:mod:`dycon4.tasks`: remembered resources, predicted invader, "taken"
@@ -12,6 +12,10 @@ consensus, no jobs, no target decoding. What is added, each switchable (``v4`` s
   ``psi = [position; held colour; map]`` (46 numbers, no plan rows); after each round the receiver merges the maps
   it received (freshest wins) and gets one **teammate token** ``[position, held colour, c - 0.5]`` per sender it
   heard this step.
+* ``v4.aq_share_map: false`` (ladder steps 2 to 4, 2027-01-01): the radio carries only ``(id, c, position, held colour)``;
+  no map is sent or merged.
+* ``v4.aq_gru: false`` (ladder step 2): no carried memory; as in stock A-QMIX the GRU reads the encoder output of the
+  previous step instead of its own state.
 * ``v4.full_mask``: the observation tokens use the global mask ``M*`` (A-QMIX-full) instead of ``M_i``.
 
 Per agent i the attention runs over its own token set (own token first = the only query):
@@ -36,7 +40,8 @@ M_DUMMY = 2                                     # dummy "roles" for the learner'
 LM_TYPE = torch.tensor([[1, 0, 0, 0, 0]] + [[0, 1, 0, 0, 0], [0, 0, 1, 0, 0], [0, 0, 0, 1, 0]] * 2 + [[0, 0, 0, 0, 1]],
                        dtype=torch.float32)     # [8, 5]: home, r, g, b, r, g, b, invader (as COPA's entity types)
 MAP_TOKEN = 2 + 5 + 2                           # x, y, type, present, age
-MATE_TOKEN = 2 + tasks.N_HOLD + 4               # position, held colour, c
+MATE_PSI = 2 + tasks.N_HOLD                     # position, held colour: all that is sent without map sharing
+MATE_TOKEN = MATE_PSI + 4                       # + c
 
 
 class AQAgent(nn.Module):
@@ -52,7 +57,7 @@ class AQAgent(nn.Module):
         check_config(cfg)
         v4 = cfg.v4
         h = cfg.model.hidden
-        self.mode = 'A'
+        self.mode = cfg.obs.mode
         self.na = dims['n_actions']
         self.d_c = dims['attribute_dim']
         self.hidden = h
@@ -61,11 +66,17 @@ class AQAgent(nn.Module):
         self.use_comm = bool(v4.get('aq_comm', False))
         self.full = bool(v4.get('full_mask', False))
         self.needs_full_mask = self.full
+        self.share_map = self.use_comm and bool(v4.get('aq_share_map', True))
+        self.carry = bool(v4.get('aq_gru', True))
         self.K = int(cfg.consensus.K) if self.use_comm else 0
-        self.d_psi = self.d_msg_psi = tasks.D_PSI
+        self.d_psi = self.d_msg_psi = int(cfg.assumptions.d_psi)
         self.prm = tasks.MapParams.from_cfg(cfg)
-        self.agent_encode = nn.Linear(dims['observation_dim'] + self.d_c + self.na, h)
-        self.other_encode = nn.Linear(dims['entity_dim'], h)
+        d_own, d_other = dims['observation_dim'], dims['entity_dim']
+        if self.mode == 'B':                       # onboard sensor: own features and one token per tracked entity
+            from dycon.env.sensing import TOKEN_DIM, self_dim
+            d_own, d_other = self_dim(True), TOKEN_DIM
+        self.agent_encode = nn.Linear(d_own + self.d_c + self.na, h)
+        self.other_encode = nn.Linear(d_other, h)
         if self.use_map:
             self.map_encode = nn.Linear(MAP_TOKEN, h)
         if self.use_comm:
@@ -97,6 +108,35 @@ class AQAgent(nn.Module):
                          M[..., tasks.F_AGE:] / self.prm.age_scale], -1)
         return tok * M[..., tasks.F_INFO:tasks.F_INFO + 1], M[..., tasks.F_INFO]
 
+    def encode_tokens(self, obs, c, a_oh, M, mate_feat, heard):
+        """``e_i [B, N, h]``: own token = query over [agents; landmarks; map; teammates] (each part if switched on)."""
+        alive = obs['alive']
+        B, N = alive.shape
+        a1 = alive.unsqueeze(-1)
+        eye = torch.eye(N, device=alive.device).unsqueeze(0)
+        if self.mode == 'B':                                                           # egocentric tokens, one set per agent
+            ha = self.agent_encode(torch.cat([obs['ob_self'] * a1, c, a_oh], -1))
+            parts, vis = [self.other_encode(obs['ob_tok'])], [obs['ob_mask']]
+        else:
+            mask = obs['ms'] if self.full else obs['m']                                # [B, N, N + 8]
+            ha = self.agent_encode(torch.cat([obs['o'] * a1, c, a_oh], -1))             # [B, N, h]
+            he = self.other_encode(obs['e'])                                           # [B, 8, h]
+            parts = [ha.unsqueeze(1).expand(B, N, N, -1), he.unsqueeze(1).expand(B, N, -1, -1)]
+            vis = [mask[..., :N] * (1 - eye), mask[..., N:]]                           # own token only as the query
+        if self.use_map:
+            mt, mv = self.map_tokens(M)
+            parts.append(self.map_encode(mt))
+            vis.append(mv)
+        if self.use_comm:
+            if mate_feat is None:
+                mate_feat = torch.zeros(B, N, MATE_TOKEN, device=alive.device)
+            parts.append(self.mate_encode(mate_feat).unsqueeze(1).expand(B, N, N, -1))
+            vis.append(heard)
+        x = torch.cat([ha.unsqueeze(2)] + parts, 2)                                    # [B, N, n, h]
+        vm = torch.cat([alive.unsqueeze(-1)] + vis, -1) * a1                           # [B, N, n]
+        n = x.shape[2]
+        return self.personal(self.mha(x.reshape(B * N, n, -1), vm.reshape(B * N, 1, n))).view(B, N, -1) * a1
+
     # ------------------------------------------------------------------- step
     def forward_step(self, obs, state, hist, T_r):
         """One decision step of every agent (DyCon-agent interface; ``T_r`` unused).
@@ -105,7 +145,7 @@ class AQAgent(nn.Module):
             ``(q [B,N,5], new_state, msgs, aux)``; ``msgs`` = this step's K messages (``aq_comm``), ``aux`` the dummy
             plan outputs the learner logs plus ``e``, ``h`` and ``heard`` (teammate tokens visible, [B, N, N]).
         """
-        allowed = LOCAL_KEYS['A'] | ({'ms'} if self.full else set())
+        allowed = LOCAL_KEYS[self.mode] | ({'ms'} if self.full else set())
         extra = set(obs) - allowed
         if extra:
             raise ValueError('Non-local inputs passed to the A-QMIX+comm agent: ' + ', '.join(sorted(extra)))
@@ -115,16 +155,16 @@ class AQAgent(nn.Module):
         a1 = alive.unsqueeze(-1)
         c = (obs['c'] - 0.5) * a1
         a_oh = F.one_hot(state['a'], self.na).float()
-        mask = obs['ms'] if self.full else obs['m']                                  # [B, N, N + 8]
         # --- map (own sightings, then the radio rounds)
         M = state['map']
         msgs, heard = [], torch.zeros(B, N, N, device=dev)
         mate_feat = None
         if self.use_map or self.use_comm:
-            inp = tasks.local_inputs(obs, 'A', alive, all_invaders=True)
+            inp = tasks.local_inputs(obs, self.mode, alive, all_invaders=True)
             M = tasks.fit_map(M, inp['seen'].shape[-1])
             M = tasks.observe(M, inp, self.prm, alive)
-            psi = tasks.psi_from_map(inp['own'], inp['hold'], M, self.prm)
+            psi = tasks.psi_from_map(inp['own'], inp['hold'], M, self.prm) if self.share_map else \
+                torch.cat([inp['own'], inp['hold']], -1)
             zeros_known = torch.zeros(B, N, N, device=dev)
             for k in range(self.K):
                 msg = dict(L=torch.zeros(B, N, N, self.m, device=dev), known=zeros_known, age=zeros_known,
@@ -135,29 +175,12 @@ class AQAgent(nn.Module):
                 if k == 0:
                     mate_feat = torch.cat([inbox['psi'][..., :2 + tasks.N_HOLD], inbox['c']], -1)   # [B, l, 10]
                 heard = torch.maximum(heard, direct)
-                M = tasks.merge(M, inbox['psi'], direct, obs['delay'], self.prm, alive)
-                psi = tasks.psi_from_map(inp['own'], inp['hold'], M, self.prm)
+                if self.share_map:
+                    M = tasks.merge(M, inbox['psi'], direct, obs['delay'], self.prm, alive)
+                    psi = tasks.psi_from_map(inp['own'], inp['hold'], M, self.prm)
                 msgs.append(msg)
-        # --- token set of every agent i: [own; agents; landmarks; map; teammates], own token = query
-        ha = self.agent_encode(torch.cat([obs['o'] * a1, c, a_oh], -1))                 # [B, N, h]
-        he = self.other_encode(obs['e'])                                               # [B, 8, h]
-        parts = [ha.unsqueeze(1).expand(B, N, N, -1), he.unsqueeze(1).expand(B, N, -1, -1)]
+        e = self.encode_tokens(obs, c, a_oh, M, mate_feat, heard)
         eye = torch.eye(N, device=dev).unsqueeze(0)
-        vis = [mask[..., :N] * (1 - eye), mask[..., N:]]                               # own token only as the query
-        if self.use_map:
-            mt, mv = self.map_tokens(M)
-            parts.append(self.map_encode(mt))
-            vis.append(mv)
-        if self.use_comm:
-            if mate_feat is None:
-                mate_feat = torch.zeros(B, N, MATE_TOKEN, device=dev)
-            parts.append(self.mate_encode(mate_feat).unsqueeze(1).expand(B, N, N, -1))
-            vis.append(heard)
-        own = ha.unsqueeze(2)                                                          # [B, N, 1, h]
-        x = torch.cat([own] + parts, 2)                                                # [B, N, n, h]
-        vm = torch.cat([alive.unsqueeze(-1)] + vis, -1) * a1                           # [B, N, n]
-        n = x.shape[2]
-        e = self.personal(self.mha(x.reshape(B * N, n, -1), vm.reshape(B * N, 1, n))).view(B, N, -1) * a1
         # --- memory and action (a joiner starts from h = 0)
         join = alive * (1 - state['alive'])
         h_prev = state['h'] * (1 - join).unsqueeze(-1) * a1
@@ -167,7 +190,7 @@ class AQAgent(nn.Module):
         known = (eye * alive.unsqueeze(-1)).expand(B, N, N)
         P = known.unsqueeze(-1) * (1.0 / self.m)
         z = a1.expand(B, N, self.m) * (1.0 / self.m)
-        new_state = dict(h=h, z=z, a=state['a'], alive=alive, map=M)
+        new_state = dict(h=h if self.carry else e, z=z, a=state['a'], alive=alive, map=M)
         aux = dict(P=P, z=z, own_logits=torch.zeros(B, N, self.m, device=dev), known=known, e=e, h=h,
                    target_logits=torch.zeros(B, N, TargetHead.N_CLASSES, device=dev),
                    L=torch.zeros(B, N, N, self.m, device=dev), heard=heard)
@@ -178,12 +201,14 @@ class AQAgent(nn.Module):
 
 def check_config(cfg):
     """Refuse configurations this baseline does not implement."""
-    if cfg.obs.mode != 'A':
-        raise ValueError('the A-QMIX+comm baseline is implemented for observation mode A only')
+    if cfg.obs.mode == 'B' and (not cfg.obs.get('ego', False) or cfg.v4.get('full_mask')):
+        raise ValueError('the A-QMIX+comm baseline in observation mode B needs --ego (maps in a common frame) and a local mask')
     if int(cfg.model.n_roles) != M_DUMMY:
         raise ValueError('the A-QMIX+comm baseline needs model.n_roles = %d (dummy plan outputs)' % M_DUMMY)
-    if int(cfg.assumptions.d_psi) != tasks.D_PSI:
-        raise ValueError('the A-QMIX+comm baseline needs assumptions.d_psi = %d (the v4 psi)' % tasks.D_PSI)
+    share = bool(cfg.v4.get('aq_share_map', True))
+    want = tasks.D_PSI if share or not cfg.v4.get('aq_comm') else MATE_PSI
+    if int(cfg.assumptions.d_psi) != want:
+        raise ValueError('the A-QMIX+comm baseline needs assumptions.d_psi = %d here' % want)
     if cfg.reconnect.mode != 'off':
         raise ValueError('the A-QMIX+comm baseline needs reconnect.mode = off (no steering of isolated agents)')
     if not cfg.training.get('legacy'):

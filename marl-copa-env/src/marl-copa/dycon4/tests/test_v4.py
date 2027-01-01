@@ -529,6 +529,24 @@ class TestAQBaselines(unittest.TestCase):
         self.assertTrue(torch.equal(s_mem['map'], own))                         # mem: own sightings only
         self.assertFalse(torch.equal(s_comm['map'], own))                       # comm: merged maps
 
+    def test_ladder_steps(self):
+        """Paper ladder 2-4 (2027-01-01): 6 numbers + skills on the radio; no map shared; memory only from step 3, map from step 4."""
+        for arm, carry, mp in (('ladder2_radio', False, False), ('ladder3_gru', True, False), ('ladder4_map', True, True)):
+            with self.subTest(arm=arm):
+                cfg, ag = self.build(arm)
+                o = self.obs(cfg, False)
+                st = ag.init_state(o['alive'])
+                q, s1, msgs, aux = ag.forward_step(o, st, [], 1.0)
+                self.assertEqual([tuple(m['psi'].shape[1:]) for m in msgs], [(N, 6)] * 3)
+                self.assertGreater(float(aux['heard'].sum()), 0.0)
+                own = tasks.observe(st['map'], tasks.local_inputs(o, 'A', o['alive'], True), ag.prm, o['alive'])
+                self.assertTrue(torch.equal(s1['map'], own))                                  # never merged
+                self.assertEqual(torch.equal(s1['h'], aux['e']), not carry)                   # stock one-step memory or GRU
+                other = dict(st, map=own.flip(1))
+                self.assertEqual(torch.equal(ag.forward_step(o, other, [], 1.0)[0], q), not mp)
+                deaf = dict(o, links=torch.zeros_like(o['links']))
+                self.assertFalse(torch.equal(ag.forward_step(deaf, st, [], 1.0)[0], q))      # the radio is used
+
     def test_full_mask_and_locality(self):
         cfg_l, loc = self.build('aq_mem')
         cfg_f, full = self.build('aqf_mem')

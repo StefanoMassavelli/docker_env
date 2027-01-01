@@ -21,6 +21,8 @@ v4:
                            # learner (dycon4/aqmix_comm.py; TD only, no plan / consensus); the switches below select what it gets
   aq_map: false            # aq: the own v4 map (remembered landmarks, predicted invader) as 8 extra observation tokens
   aq_comm: false           # aq: v4's radio (K rounds): maps merged freshest-wins + one token per heard teammate
+  aq_share_map: true       # aq (2027-01-01): false = the radio carries only position, held colour and skills (ladder steps 2-4)
+  aq_gru: true             # aq (2027-01-01): false = no carried memory, stock A-QMIX's one-step memory (ladder step 2)
   full_mask: false         # aq: observation tokens under the global mask M* (A-QMIX-full, an observability oracle)
   gru_reset_every: 0       # memory ablation (2026-11-30): zero the GRU state h every k environment steps (memory window 1..k);
                            # 0 = never (h is carried for the whole episode, the v4 default). A step counter tstep is carried in the state.

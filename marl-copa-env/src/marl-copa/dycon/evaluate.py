@@ -33,6 +33,7 @@ of the plan copies (consensus knockout; ``--K 0`` removes the messages too);
 ``--reconnect off|rule`` switches the execution-time reconnection rule.
 """
 import argparse
+import collections
 import copy
 import csv
 import json
@@ -84,6 +85,19 @@ def sensed_mask(obs, rec, b, cfg, dycon):
     return np.asarray(obs['m'][b])
 
 
+def same_target(target, alive, tol=1e-4):
+    """Share of the active robots that aim at the same place as another one (home and "no target" = (0, 0) not counted).
+
+    ``target [N, 2]`` = the decoded targets of a method with a plan (``aux['target']``); counted for every such method alike.
+    """
+    p = np.asarray(target)[np.asarray(alive) > 0]
+    if not len(p):
+        return 0.0
+    near = np.hypot(*(p[:, None] - p[None]).transpose(2, 0, 1)) < tol
+    shared = (near.sum(-1) > 1) & (np.hypot(p[:, 0], p[:, 1]) > tol)
+    return float(shared.mean())
+
+
 def evaluate_scenarios(method, venv, scenarios, cfg, tag=None, events_path=None, traces_path=None,
                        confusion=None, keep=None, on_chunk=None, extra=None):
     """Run every scenario once (greedy) and return one metrics row per episode.
@@ -121,6 +135,7 @@ def evaluate_scenarios(method, venv, scenarios, cfg, tag=None, events_path=None,
         steps = [[] for _ in range(B)]
         flips = np.zeros((B, 2))                # mode B: heading flips / applicable agent-steps per episode
         has_flips = False
+        stats = [collections.defaultdict(list) for _ in range(B)]      # per-step plan counters (methods with a plan)
         seen = [[] for _ in range(B)]           # invader sensed by some agent (failed-defence split)
         chased = [[] for _ in range(B)]         # some agent behaviourally defending
         for t in range(cfg.env.max_steps):
@@ -139,6 +154,11 @@ def evaluate_scenarios(method, venv, scenarios, cfg, tag=None, events_path=None,
                     aux = rec['aux']
                     plan = (aux['P'][b], aux['known'][b], obs['G'][b], aux['z'][b])
                     comm = dycon_comm([{k: v[b] for k, v in msg.items()} for msg in rec['msgs']], cfg, d_c)
+                    if 'target' in aux:
+                        stats[b]['same_target'].append(same_target(aux['target'][b], obs['alive'][b]))
+                    for k in aux:
+                        if k.startswith('stat_'):           # counters of the agent itself (v4.5: stat_cons_disagree)
+                            stats[b][k[5:]].append(float(aux[k][b]))
                     head = aux['target_logits'] if getattr(method, 'has_target_head', False) else None
                 else:
                     plan = None
@@ -173,6 +193,7 @@ def evaluate_scenarios(method, venv, scenarios, cfg, tag=None, events_path=None,
                 row['heading_flip_rate'] = float(flips[b, 0] / flips[b, 1]) if flips[b, 1] else math.nan
             if extra is not None:
                 row.update(extra(logs[b]))
+            row.update({k: float(np.nanmean(v)) if np.isfinite(v).any() else math.nan for k, v in stats[b].items()})
             row.update(defence_split(seen[b], chased[b], logs[b]))
             rows.append(row)
             if keep is not None:
