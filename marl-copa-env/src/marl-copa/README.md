@@ -2,6 +2,32 @@
 
 <a id="english"></a>
 
+# DyCon: a robot team that shares its work without a central coach
+
+**Project map (updated 2027-01-01).** The original COPA guide starts [below](#copa-training-inference-and-evaluation).
+
+| Folder | What is in it |
+|---|---|
+| `copa/` | COPA and A-QMIX, the authors' code, not modified |
+| `dycon/` | shared base: environment, radio, trainer, evaluation, dashboards |
+| `dycon4/` | DyCon v4, and the A-QMIX baselines with memory, map and radio |
+| `dycon42/`, `dycon43/`, `dycon44/` | DyCon v4.2, v4.3, v4.4 (each README: what it does, inputs, learned parts, results) |
+| `ablations/<method>/<test>/` | 6-seed tests, one folder per test |
+| `results/<date>_<name>/` | 12-seed runs, campaigns, tables and figures ([guide](results/README.md)) |
+| `_review/` | strict reviews of the methods |
+| `archive/` | finished scripts, DyCon v5, old runs; `MOVES.tsv` lists old path -> new path |
+| `docs/` | [technical report](docs/TECHNICAL_REPORT.md), [commands](docs/COMMANDS.md), [changelog](docs/CHANGELOG.md) |
+| `scripts/`, `tests/`, `configs/` | commands to run, tests, settings |
+
+| Version | How the robots agree | Reward on S5 |
+|---|---|---|
+| COPA (reference) | central coach | 164.9 (12 seeds) |
+| v4.2 | keep the surest claim, learned answer | 144.6 (12 seeds) |
+| v4.3 | fixed rule: newest claim, then surest | 139.6 (6 seeds; v4.2 on the same seeds: 150.7) |
+| v4 | average the plans | 134.1 (12 seeds) |
+| v4.4 | as v4.2 or v4.3, robots send only what they see | 127.7 / 128.4 (6 seeds) |
+| A-QMIX (reference) | none | 113.0 (12 seeds) |
+
 # COPA Training, Inference, and Evaluation
 
 > **DyCon (dynamic consensus, this project's method):** see [dycon/README.md](dycon/README.md#how-to-run) and the verified command list in [docs/COMMANDS.md](docs/COMMANDS.md): training (mode A, mode B, mode B + `--ego`), dashboards, final evaluation and aggregation.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One 6-seed test arm, unattended (user, 2026-12-11: "6 seeds chain" for the auxQ arm, DyCon_Mag1 and DyCon_Umbra1).
-# Used by scripts/chain_20261217.sh and scripts/chain_ablations_20261217.sh.
+# Used by archive/scripts/chain_20261217.sh and scripts/chain_ablations_20261217.sh.
 #
 #   bash scripts/chain_arm.sh PKG TAG CONFIG RESULTS_ROOT NAME "COMPARE_TAGS" ["EXTRA_REF ..."]
 #

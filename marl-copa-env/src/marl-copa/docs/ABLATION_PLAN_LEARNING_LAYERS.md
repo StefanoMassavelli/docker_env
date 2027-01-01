@@ -413,13 +413,13 @@ At **test time**, v4's Q-head did not use the plan vector but did use the own ta
 `docs/DYCON44_PLAN.md`), 6 seeds each. The seven v4.2 arms below keep their order and move back by two arms, about 21 to
 24 h at the rates of §6.4; the chain now has 10 arms.
 
-Started by `scripts/after_campaign_20261217.sh` once campaign 2026-12-17 is committed and pushed, `reorg-v43` is
+Started by `archive/scripts/after_campaign_20261217.sh` once campaign 2026-12-17 is committed and pushed, `reorg-v43` is
 merged, the results are reorganized and the unit tests pass. Every arm goes through `scripts/chain_arm.sh`: 6 seeds
 (1001 1003 1005 1007 1009 1011), 3 in parallel under the shared training lock, radius 0.1 L (mode A), S5 final
 evaluation of `best_val`, the 1 seed farthest from the median removed for the trimmed tables, then a paired test
 against `tr_A_v42` on the same 6 seeds (all seeds kept, `dycon42.paired`). The reference is found with
 `dycon.paths.find_run` (`ablations/v4.2/_reference/data/tr_A_v42`, was `results_v42/tr_A_v42`). At the end,
-`results/ablations_20261217_summary.txt` holds the tier list of every arm (Welch vs `tr_A_v42`, same 6 seeds) and
+`results/2026-12-23_ablation-chain/data/ablations_20261217_summary.txt` holds the tier list of every arm (Welch vs `tr_A_v42`, same 6 seeds) and
 the paired lines.
 
 | Order | Arm (tag) | Config | Layer removed / replaced | Section | Results folder |

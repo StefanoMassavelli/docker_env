@@ -1,7 +1,7 @@
 # results/: dated runs, tables and figures (layout of 2026-12-17)
 
 *Written 2026-12-18 on branch `reorg-v43`. The layout is applied once, after the 2026-12-17 campaign, by
-`scripts/oneoff/reorganize_20261217.py --apply` (started by `scripts/after_campaign_20261217.sh`); the planned moves are in
+`scripts/oneoff/reorganize_20261217.py --apply` (started by `archive/scripts/after_campaign_20261217.sh`); the planned moves are in
 `scripts/oneoff/reorganize_20261217_dryrun.txt`. This file stays in place during the move
 (`scripts/oneoff/reorganize_20261217.py:265`); the old `r_evals/README.md` is then kept as
 `archive/markers/r_evals/README.md` (same script, line 333).*
@@ -14,6 +14,7 @@ Every result of the project is in one of three places (`dycon/paths.py:23`, user
 | `results/<YYYY-MM-DD>_<label>/` | a campaign or an analysis of that day: 12-seed runs (`+` tags), their tables, evaluations, reports |
 | `ablations/<method>/<ablation>/` | one ablation arm. `<method>`: `v4`, `v4.2`, `v4.3`, `A-QMIX`, `COPA`; `_reference` = the 6-seed base run of the method, `_tables` = tables shared by several arms |
 | `archive/{v5,mag,pre-v4}/` | archived methods and records: DyCon v5 and v4.2 latent, Mag1-3, the runs before v4 (only their numbers are committed) |
+| `archive/scripts/` | finished campaign scripts, moved there 2027-01-01; not to be started again |
 
 Also in `archive/`: `MOVES.tsv` (`old<TAB>new|DELETED<TAB>bytes`, one line per moved or deleted item), `markers/<old
 root>/` (old marker files) and `.reorg_20261217_done` (written last, when the move completed).

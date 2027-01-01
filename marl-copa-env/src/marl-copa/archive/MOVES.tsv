@@ -1218,3 +1218,13 @@ r_evals/v5fl_plan_vs_behaviour_20261214/pairs_v5_FL.json	archive/v5/data/v5fl_pl
 r_evals/v5fl_plan_vs_behaviour_20261214/pairs_v4.log	archive/v5/data/v5fl_plan_vs_behaviour_20261214/pairs_v4.log	1126
 r_evals/v5fl_plan_vs_behaviour_20261214/README.md	archive/v5/data/v5fl_plan_vs_behaviour_20261214/README.md	2596
 r_evals/v5fl_plan_vs_behaviour_20261214/pairs_mag1.json	archive/v5/data/v5fl_plan_vs_behaviour_20261214/pairs_mag1.json	1257
+scripts/after_campaign_20261217.sh	archive/scripts/after_campaign_20261217.sh	8345
+scripts/chain_20261217.sh	archive/scripts/chain_20261217.sh	7954
+scripts/host_commit_20261217.sh	archive/scripts/host_commit_20261217.sh	2183
+scripts/resume_20261217.sh	archive/scripts/resume_20261217.sh	1333
+scripts/resume_nomap_20261218.sh	archive/scripts/resume_nomap_20261218.sh	526
+scripts/progress_20261217.py	archive/scripts/progress_20261217.py	2098
+results/ablations_20261217_summary.txt	results/2026-12-23_ablation-chain/data/ablations_20261217_summary.txt	4830
+results/after_campaign_20261217.log	results/2026-12-23_ablation-chain/data/after_campaign_20261217.log	189356
+results/chain_ablations_20261217.log	results/2026-12-23_ablation-chain/data/chain_ablations_20261217.log	6047
+docs/campaign_20261217_summary.txt	results/2026-12-17_campaign/data/campaign_20261217_summary.txt	6259

@@ -31,8 +31,9 @@ class TestProgress(unittest.TestCase):
             run.mkdir(parents=True)
             (run / 'progress.json').write_text(json.dumps({'step': mod.STEPS * 3}))   # 3 seeds' worth: capped at 1
             self.assertEqual(mod.line(root), 'Ablations 12 % · now v4.4 rule, 17 %')
-            (root / 'results').mkdir()
-            (root / 'results' / 'chain_ablations_20261217.log').write_text('=== all done chain_ablations_20261217\n')
+            log = root / 'results/2026-12-23_ablation-chain/data'
+            log.mkdir(parents=True)
+            (log / 'chain_ablations_20261217.log').write_text('=== all done chain_ablations_20261217\n')
             self.assertEqual(mod.line(root), 'Ablations 12 % · finished')
 
 

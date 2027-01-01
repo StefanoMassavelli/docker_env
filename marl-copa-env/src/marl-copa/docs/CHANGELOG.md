@@ -5,6 +5,12 @@ Newest first. Frozen in every entry:
 - the approved scenario sets (val, val35, S3, S4, S5, D3to5, D5to3, Dvar) and their seeds;
 - the 145-step test protocol.
 
+## 2027-01-01: files tidied before the v4.5 / v4.6 campaign
+- Finished campaign scripts moved from `scripts/` to `archive/scripts/`; the ablation chain's logs and summary to
+  `results/2026-12-23_ablation-chain/data/`; the campaign summary from `docs/` to `results/2026-12-17_campaign/data/`.
+  Every move is in `archive/MOVES.tsv`; nothing was deleted.
+- `README.md` starts with a project map: folders, DyCon versions, rewards.
+
 ## 2026-12-27: results of the ablation chain
 - 10 arms finished (v4.3, v4.4 rule and learned, seven v4.2 arms); report Part 6.15, `results/ablations_20261217_summary.txt`.
 - New: `scripts/oneoff/v43_agreement_by_delay.py` (how often v4.3's agreement holds), open problems 31 and 32 in report Part 7.2.

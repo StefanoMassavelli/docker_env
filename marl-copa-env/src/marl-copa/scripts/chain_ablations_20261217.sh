@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Ablation chain 2026-12-17 (user 2026-12-17: try v4.3, and the v4.2 learning-layer ablations), unattended, in the
-# container; started by scripts/after_campaign_20261217.sh once the campaign is committed and the results reorganized.
+# container; started by archive/scripts/after_campaign_20261217.sh once the campaign is committed and the results reorganized.
 #
 #   1. v4.3 (set consensus rule, dycon43/config/v43.yaml): tr_A_v43 -> ablations/v4.3/_reference/data
 #   2-3. v4.4 (user 2026-12-23: right after v4.3; observation-only messages, dycon44/config/v44_<arm>.yaml), arms rule and
@@ -11,14 +11,14 @@
 # 1 outlier of 6 removed; then a paired test vs tr_A_v42 (found with dycon.paths.find_run) on the same seeds.
 # Every training waits for the shared lock (results/.train.lock) inside chain_arm.sh; the host RAM guard
 # (scripts/host_ram_guard.sh, 55 GiB) must be running (checked from its log).
-# Resumable (each arm skips what is done); CHAIN_DRY=1 prints the commands. Log: results/chain_ablations_20261217.log
+# Resumable (each arm skips what is done); CHAIN_DRY=1 prints the commands. Log: results/2026-12-23_ablation-chain/data/chain_ablations_20261217.log
 # Events for the watcher: "=== ARM START", "=== TRAINING START", "SEED END", "ALL SEEDS TRAINED", "EVALUATIONS DONE",
-# "FAILED", "PAIRED", "=== all done chain_ablations_20261217". Summary: results/ablations_20261217_summary.txt.
+# "FAILED", "PAIRED", "=== all done chain_ablations_20261217". Summary: results/2026-12-23_ablation-chain/data/ablations_20261217_summary.txt.
 set -u
 cd "$(dirname -- "${BASH_SOURCE[0]}")/.." || exit 1   # the tree holding this script (/root/marl-copa in the container)
 export PYTHONPATH=$PWD
 DRY=${CHAIN_DRY:-0}
-LOG=results/chain_ablations_20261217.log
+LOG=results/2026-12-23_ablation-chain/data/chain_ablations_20261217.log
 GUARD_LOG=results/2026-12-14_ram/data/guard.log
 SEEDS="1001 1003 1005 1007 1009 1011"
 ARMS44="rule learned"
@@ -81,7 +81,7 @@ done
 TAGS="tr_A_v42 tr_A_v43"
 for a in $ARMS44; do TAGS="$TAGS tr_A_v44_$a"; done
 for a in $ARMS; do TAGS="$TAGS tr_A_v42_$a"; done
-if [[ $DRY == 1 ]]; then echo "DRY: summary ($TAGS +v4A_std) > results/ablations_20261217_summary.txt + .ablations_20261217_done"
+if [[ $DRY == 1 ]]; then echo "DRY: summary ($TAGS +v4A_std) > results/2026-12-23_ablation-chain/data/ablations_20261217_summary.txt + .ablations_20261217_done"
 else
   # shellcheck disable=SC2086
   { echo "### Ablations 2026-12-17: every arm, all seeds, same 6 seeds ($SEEDS), Welch vs tr_A_v42"
@@ -97,7 +97,7 @@ else
       f=ablations/v4.2/$a/data/v42_${a}_paired.txt
       [[ -f $f ]] && echo "v42_$a: $(grep -h 'paired difference' $f)"
     done
-  } > results/ablations_20261217_summary.txt 2>&1
+  } > results/2026-12-23_ablation-chain/data/ablations_20261217_summary.txt 2>&1
   date > results/.ablations_20261217_done
 fi
 echo "=== all done chain_ablations_20261217 $(date)"

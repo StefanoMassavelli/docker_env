@@ -1048,7 +1048,7 @@ deterministic decoding (J1–J3), the plan as an input to the action (J11), a le
 (K6), $\gamma_{age}$ (K8), the scout radius (J4), the seen-empty margin (J8), $\lambda_{job}$ and $\beta$ in v4 (L2),
 $\lambda_a$ / $\lambda_m$ / $\lambda_c$ in v4 (L3), $\beta$ and $r_{reach}$ in v4.2 (L6, L8). Arms already configured
 but without a result: v4.2 `K5`, `noMap`, `noMem`, `noGRU`, `noPred`, `flatCert`, `noCtxQ`, `vdn`, the nine coefficient
-arms, and v4.3 itself (`scripts/chain_20261217.sh`, `scripts/chain_ablations_20261217.sh`). Update 20:12 JST:
+arms, and v4.3 itself (`archive/scripts/chain_20261217.sh`, `scripts/chain_ablations_20261217.sh`). Update 20:12 JST:
 in this list `noMap` reads `noMapMem` (map lifetimes 0, chain arm 3); the campaign's `noMap` (no map sharing) now has
 a result (C5, Part 6.10). USER CHOICES that could
 also be ablated if wanted: the radio range (C1), the reconnection rule (C8), job exploration (J10), the own
@@ -1967,7 +1967,7 @@ effect are in `docs/ABLATION_PLAN_LEARNING_LAYERS.md` §3-§4; results in Part 6
   step's sightings and what this step's messages bring (`dycon42/config/v42_noMapMem.yaml`). Not the same question as
   `noMap`: `noMap` removes the sharing and keeps the memory, `noMapMem` keeps the sharing and removes the memory.
 - `K5` (5 rounds: fuse / respond ×3 / announce; done, −0.3, Part 6.10), the 9 coefficient arms (`dycon42/config/arms/`,
-  $\lambda_{job}$, $\lambda_{pred}$, $\lambda_{int}$ ∈ {0, 0.2, 0.3}; done, Part 6.13; `scripts/chain_20261217.sh:103-112`), and the planned chain arms
+  $\lambda_{job}$, $\lambda_{pred}$, $\lambda_{int}$ ∈ {0, 0.2, 0.3}; done, Part 6.13; `archive/scripts/chain_20261217.sh:103-112`), and the planned chain arms
   `noGRU`, `noMem`, `noPred`, `flatCert` ($p = 1$ for every claim), `noCtxQ`, `vdn` (`scripts/chain_ablations_20261217.sh`,
   not started).
 
@@ -3677,7 +3677,7 @@ seed and on the homogeneity gate, not on a p-value.
 
 Each arm sets one weight to 0, 0.2 or 0.3 and keeps the other two at 0.1
 (`dycon42/config/arms/v42_{job,pred,int}{0,2,3}.yaml`), 6 seeds, paired against `tr_A_v42`. They run in block 4 of the
-live tree's `scripts/chain_20261217.sh`, in the order job0, job2, job3, pred0, pred2, pred3, int0, int2, int3, after
+live tree's `archive/scripts/chain_20261217.sh`, in the order job0, job2, job3, pred0, pred2, pred3, int0, int2, int3, after
 `noMap` and `K5`.
 
 **Status: all nine done** (campaign finished 2026-12-23, 04:09 JST).
@@ -3704,7 +3704,7 @@ paired p after a Holm correction over the nine arms.
 | 9 | `tr_A_v42_int3` | λ_int = 0.3 | 136.0 ± 14.0 | −14.7 (sd 13.8, p = 0.048) | −14.7 (p = 0.051) | 0.38 |
 | 10 | `tr_A_v42_int0` | λ_int = 0 | 135.7 ± 15.6 | −15.0 (sd 12.7, p = 0.034) | −15.0 (p = 0.067) | 0.31 |
 
-Sources: `ablations/v4.2/<arm>/data/v42_<arm>_paired.txt` and `docs/campaign_20261217_summary.txt`. Per seed, `int0` minus v4.2: −13.0, +4.0, −29.9, −17.4, −6.7, −27.1;
+Sources: `ablations/v4.2/<arm>/data/v42_<arm>_paired.txt` and `results/2026-12-17_campaign/data/campaign_20261217_summary.txt`. Per seed, `int0` minus v4.2: −13.0, +4.0, −29.9, −17.4, −6.7, −27.1;
 `int3` minus v4.2: −21.6, −25.6, −10.4, +8.6, −10.1, −29.1 (each lower on 5 of 6 seeds).
 
 **What it tells us.**
@@ -3769,7 +3769,7 @@ for the same agent (`M3_conflict_rate`).
 | 11 | `tr_A_v44_learned` | map messages → observations, new encoder input | 127.7 ± 3.4 | **−23.0** (4.3) | [−27.6, −18.5] | < 0.0001 / 0.0005 | 0.153 |
 | 12 | `tr_A_v42_vdn` | A-QMIX mixer → plain sum | 121.8 ± 11.6 | **−29.0** (7.7) | [−37.0, −20.9] | 0.0003 / 0.0020 | 0.239 |
 
-Sources: `results/ablations_20261217_summary.txt`, `ablations/v4.2/<arm>/data/v42_<arm>_paired.txt`,
+Sources: `results/2026-12-23_ablation-chain/data/ablations_20261217_summary.txt`, `ablations/v4.2/<arm>/data/v42_<arm>_paired.txt`,
 `ablations/v4.3/_reference/data/v43_paired.txt`, `ablations/v4.4/<arm>/data/v44_<arm>_paired.txt`; conflicts from each run's
 `episodes.csv`.
 
@@ -3802,7 +3802,7 @@ certainty, the context attention, the auxiliary losses, the mixer), or from the 
 `scripts/chain_ablations_20261217.sh` takes away **one** part per arm and keeps everything else equal (6 seeds
 1001-1011, 7.5 M steps, mode A at 0.1 L, S5 `best_val`, paired test against `tr_A_v42` on the same seeds, 1 outlier
 removed for the trimmed table). It starts after campaign 2026-12-17 ends, through
-`scripts/after_campaign_20261217.sh`. The full design, the expected effects, the code locations, the ETA and the list
+`archive/scripts/after_campaign_20261217.sh`. The full design, the expected effects, the code locations, the ETA and the list
 of further arms are in **`docs/ABLATION_PLAN_LEARNING_LAYERS.md`**; this table summarises it.
 
 | Order | Arm (tag) | Layer removed or replaced | Config | Question | What the v4 evidence predicts |
@@ -3853,16 +3853,16 @@ Caveats from the plan document that apply before the chain is read:
   the copy finishing first could have written the campaign's done marker early, which would stop
   `after_campaign_20261217.sh` before the chain. The campaign log records at 09:59:45 JST that the duplicate and its
   `K5` wait were stopped (§6.10, note on the campaign log), and on 2026-12-18 at 14:53 JST `ps` showed a single
-  `bash scripts/chain_20261217.sh` process (PID 3735575).
+  `bash archive/scripts/chain_20261217.sh` process (PID 3735575).
 - **Power.** Each arm has 6 seeds; with the paired sd seen so far, only losses of about 9-14 points can reach
   p < 0.05 (§6.1). An arm that loses 5-9 points on most seeds should be repeated on 12 seeds before a decision (plan
   §1.1). Plan §4 also recommends measuring same-target pairs (`dycon42/homogeneity.py`) for `noPred`, `flatCert`,
   `noCtxQ` and v4.3, because these arms may change how the work is divided without a reward change visible at n = 6.
 
-**When.** The chain is started by `scripts/after_campaign_20261217.sh` once the campaign is committed and pushed,
+**When.** The chain is started by `archive/scripts/after_campaign_20261217.sh` once the campaign is committed and pushed,
 `reorg-v43` is merged, the results are reorganised and the unit tests pass. Estimated (not measured) in plan §6: start
 about 2026-12-23 00:00 to 19:30 JST, 10.4-11.9 h per arm, 83.5-95.4 h for the 8 arms, end about 2026-12-26 10:30 to
-2026-12-27 18:00 JST. Results: `results/ablations_20261217_summary.txt` (tier list of every arm, Welch vs `tr_A_v42` on
+2026-12-27 18:00 JST. Results: `results/2026-12-23_ablation-chain/data/ablations_20261217_summary.txt` (tier list of every arm, Welch vs `tr_A_v42` on
 the same 6 seeds, and the paired lines), and per arm `ablations/v4.2/<arm>/data` (`ablations/v4.3/_reference/data` for
 v4.3).
 
@@ -4361,7 +4361,7 @@ The steps are ordered by their dependencies. Steps 7.7.1-7.7.3 are already scrip
 
 **Done 2026-12-23, 04:09 JST.** Results: Parts 6.10 and 6.13. The list below is the plan as it stood on 2026-12-18.
 
-- **Order** (live `scripts/chain_20261217.sh`): `noMap` (training) → `K5` → `job0`, `job2`, `job3`, `pred0`, `pred2`,
+- **Order** (live `archive/scripts/chain_20261217.sh`): `noMap` (training) → `K5` → `job0`, `job2`, `job3`, `pred0`, `pred2`,
   `pred3`, `int0`, `int2`, `int3` → summary, commit and push.
   Update, 20:12 JST: `noMap` is done (18:59, Part 6.10, filled in); `K5` trains since 19:00 (9.4 % of its steps at
   20:12; `ablations/v4.2/K5/data/chain_v42_K5.log`, was `results_v42/chain_v42_K5.log`).
@@ -4384,12 +4384,12 @@ tags resolve to their new folder; the 12-seed tables and the paired v4.2 vs v4 t
 layout, except the rows of the deleted Mag1 runs; 40 of 40 replayed episodes of a v4.2 policy are identical between the old and the
 new code on the same device (CPU). The text below is the plan as it stood on 2026-12-18.
 
-`scripts/after_campaign_20261217.sh` does this unattended. It waits for the campaign's done marker and its
+`archive/scripts/after_campaign_20261217.sh` does this unattended. It waits for the campaign's done marker and its
 commit and push, merges `reorg-v43` into `results-v4`, applies the results reorganisation, runs the unit tests (CPU,
 in the container) and starts the ablation chain. Any failure stops it **before** any training (`:2-16`).
 
 Two preconditions were **not met** when this part was written (checked 2026-12-18, about 15:10 JST):
-1. The script refuses to start while the live `scripts/host_commit_20261217.sh` differs from this branch's copy
+1. The script refuses to start while the live `archive/scripts/host_commit_20261217.sh` differs from this branch's copy
    (`after_campaign_20261217.sh:56-58`). The two files differ at line 27, the push command: the branch uses a
    deploy-key push, the live copy a plain `git push origin HEAD` (`cmp` / `diff` of the two files). The script's own
    comment says the live push line must be patched in place first (`:6-7`). The live `host_commit_20261217.sh` is
@@ -6375,7 +6375,7 @@ hyperparameters".
 
 **State on 2026-12-18.** The code layout described here is the one of branch `reorg-v43` (this worktree,
 `src/marl-copa/`). The results layout is **planned, not applied**: it is applied once, after campaign 2026-12-17, by
-`scripts/oneoff/reorganize_20261217.py --apply`, which `scripts/after_campaign_20261217.sh` starts (its step 3). Until
+`scripts/oneoff/reorganize_20261217.py --apply`, which `archive/scripts/after_campaign_20261217.sh` starts (its step 3). Until
 then the live tree still has the old folders (`results/`, `results_v4/`, `results_v42/`, `results_v5/`,
 `results_mag1-3/`, `r_evals/`). Every new path below comes from the dry run
 `scripts/oneoff/reorganize_20261217_dryrun.txt` (made 2026-12-18 01:26; its header line 1), and the old path is given
@@ -6763,8 +6763,8 @@ Sizes are "on disk / git would add" (dry run, "## Destination folders"). Sorted 
 
 Two more files are written to `results/` directly, not in a date folder: `results/.train.lock` (the shared training
 lock, `chain_arm.sh:25`) and the logs and summary of the ablation chain, which spans several folders
-(`results/chain_ablations_20261217.log`, `results/ablations_20261217_summary.txt`; `chain_ablations_20261217.sh:12-14`).
-`results/after_campaign_20261217.log` holds the waiter's log after the move (`after_campaign_20261217.sh:15-16`).
+(`results/2026-12-23_ablation-chain/data/chain_ablations_20261217.log`, `results/2026-12-23_ablation-chain/data/ablations_20261217_summary.txt`; `chain_ablations_20261217.sh:12-14`).
+`results/2026-12-23_ablation-chain/data/after_campaign_20261217.log` holds the waiter's log after the move (`after_campaign_20261217.sh:15-16`).
 
 **New dated folders.** A run started without `$DYCON_RESULTS_ROOT` goes to `results/<today>_<label>/data/<TAG>/`
 (`dycon/paths.py:51-58`); the final-evaluation dashboard's Save writes `results/<today>_<name>/media/` and refuses an

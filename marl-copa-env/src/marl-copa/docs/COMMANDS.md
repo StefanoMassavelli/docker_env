@@ -394,7 +394,7 @@ python3 -B -m unittest discover -s dycon42/tests -t .
 ```
 
 *The chains of this section (2026-12-14 sequence, v4.2 obs 0.2, v4.2 12 seeds, queue of 2026-12-15) were removed on
-2026-12-18; the running campaign is `scripts/chain_20261217.sh`.* The table as it was (historical; scripts removed 2026-12-18):
+2026-12-18; the campaign of 2026-12-17 was `archive/scripts/chain_20261217.sh`, finished 2026-12-23.* The table as it was (historical; scripts removed 2026-12-18):
 
 | Chain (start from the host: `docker exec -d -w /root/marl-copa copa_lab_rtx50 bash ...`) | What it does |
 |---|---|
@@ -410,7 +410,7 @@ python3 -B -m unittest discover -s dycon42/tests -t .
 - The ablation plan for v4.2 (the v4 tests repeated) is `docs/TECHNICAL_REPORT.md` Research log §23.7 (status now in Part 6.14).
 
 ## Layout and commands after the 2026-12-17 reorganisation
-*Added 2026-12-18. The new layout is applied once, after the 2026-12-17 campaign, by `scripts/after_campaign_20261217.sh`
+*Added 2026-12-18. The new layout is applied once, after the 2026-12-17 campaign, by `archive/scripts/after_campaign_20261217.sh`
 (below); until then the live tree still has `results/`, `results_v4/`, `results_v42/`, `results_v5/`, `results_mag*/`
 and `r_evals/`. Paths in older sections of this page are the pre-reorganisation ones; their new places are listed in
 `scripts/oneoff/reorganize_20261217_dryrun.txt` (and, after the move, in `archive/MOVES.tsv`).*
@@ -452,20 +452,20 @@ CHAIN_DRY=1 bash scripts/chain_ablations_20261217.sh          # print every comm
 docker exec -d copa_lab_rtx50 bash -c "cd /root/marl-copa && exec bash scripts/chain_ablations_20261217.sh"   # host: start it
 python3 scripts/progress_ablations_20261217.py                # one line: "Ablations 18 % · now v4.2 noMapMem, 62 %"
 ```
-- Log `results/chain_ablations_20261217.log`; summary `results/ablations_20261217_summary.txt`; end marker
+- Log `results/2026-12-23_ablation-chain/data/chain_ablations_20261217.log`; summary `results/2026-12-23_ablation-chain/data/ablations_20261217_summary.txt`; end marker
   `results/.ablations_20261217_done`. Per arm: `ablations/v4.3/_reference/data/` or `ablations/v4.2/<arm>/data/`
   (`chain_<name>.log`, `<name>_compare_S5.txt`, `<name>_paired.txt`).
 - It needs the host RAM guard (`scripts/host_ram_guard.sh`, its log `results/2026-12-14_ram/data/guard.log`) and takes
   the shared training lock `results/.train.lock` in `scripts/chain_arm.sh`.
 
-**The waiter** (host; `scripts/after_campaign_20261217.sh`): waits for the campaign (`scripts/chain_20261217.sh`) and its
+**The waiter** (host; finished 2026-12-23, kept in `archive/scripts/`, not to be started again: `archive/scripts/after_campaign_20261217.sh`): it waited for the campaign (`archive/scripts/chain_20261217.sh`) and its
 commit + push, merges branch `reorg-v43` into `results-v4`, stops the RAM guard, reorganises the results, restarts the
 guard, runs the unit tests and starts the ablation chain. Any failure writes `FAILED: ...` and starts no training.
 ```bash
-nohup setsid bash /home/msmarl3/docker_env_reorg/marl-copa-env/src/marl-copa/scripts/after_campaign_20261217.sh > /dev/null 2>&1 &
-AFTER_DRY=1 bash /home/msmarl3/docker_env_reorg/marl-copa-env/src/marl-copa/scripts/after_campaign_20261217.sh   # print the steps, change nothing
+nohup setsid bash /home/msmarl3/docker_env_reorg/marl-copa-env/src/marl-copa/scripts/after_campaign_20261217.sh > /dev/null 2>&1 &   # (historical)
+AFTER_DRY=1 bash /home/msmarl3/docker_env_reorg/marl-copa-env/src/marl-copa/scripts/after_campaign_20261217.sh   # (historical) print the steps, change nothing
 ```
-Log: `/tmp/after_campaign_20261217.log`, then `results/after_campaign_20261217.log`.
+Log: `/tmp/after_campaign_20261217.log`, then `results/2026-12-23_ablation-chain/data/after_campaign_20261217.log`.
 
 **The reorganisation script** (`scripts/oneoff/reorganize_20261217.py`; run once, as root in the container):
 ```bash

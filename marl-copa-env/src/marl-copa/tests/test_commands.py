@@ -40,7 +40,7 @@ class TestCommands(unittest.TestCase):
         # documents are extended, never shortened)
         doc = '\n'.join(line for line in doc.splitlines() if '(historical' not in line)
         # with the package prefix (dycon4/scripts/...): package chains are checked too (user 2026-12-18)
-        scripts = set(re.findall(r'(?:dycon\w*/)?scripts/[\w.]+\.sh', HOW_TO_RUN + doc))
+        scripts = set(re.findall(r'(?:(?:dycon\w*|archive)/)?scripts/[\w.]+\.sh', HOW_TO_RUN + doc))
         self.assertGreaterEqual(len(scripts), 5)
         for s in scripts:
             self.assertTrue((ROOT / s).exists(), s)

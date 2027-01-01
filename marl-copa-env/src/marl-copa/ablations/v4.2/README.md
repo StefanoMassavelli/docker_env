@@ -113,7 +113,7 @@ loose files `v42_<arm>_{compare_S5,outliers,paired}.txt`, `chain_v42_<arm>.log` 
 | `vdn` | the A-QMIX mixer → sum of Q_i | `v42_vdn.yaml` (`model.mixer: vdn`) | 3.10 | done (chain 2026-12-27) |
 
 Configs are in `dycon42/config/`. Chain arm 1 is v4.3 (`Delta_self` → fixed max rule), in `ablations/v4.3/`. The chain
-writes `results/ablations_20261217_summary.txt` (tier list of every arm, Welch vs `tr_A_v42`, plus the paired lines)
+writes `results/2026-12-23_ablation-chain/data/ablations_20261217_summary.txt` (tier list of every arm, Welch vs `tr_A_v42`, plus the paired lines)
 and each arm's `v42_<arm>_paired.txt` (`scripts/chain_ablations_20261217.sh:62-87`). Switch code locations:
 `dycon42/README.md`, "Ablation switches". Not here: the 12-seed run `+v42A` (`results/2026-12-16_v42-seeds12/data/`),
 v4.2 latent (`archive/v5/data/tr_A_v42_latent`), the aborted K6 run and the `probe_lmerge` probe (deleted by the script).

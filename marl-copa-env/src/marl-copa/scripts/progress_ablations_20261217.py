@@ -27,7 +27,7 @@ def seed_steps(run):
 
 
 def line(root=ROOT):
-    log = root / 'results' / 'chain_ablations_20261217.log'
+    log = root / 'results/2026-12-23_ablation-chain/data/chain_ablations_20261217.log'
     text = log.read_text(errors='replace') if log.exists() else ''
     done_all, total, now = 0, 0, None
     for name, path, seeds in BLOCKS:
