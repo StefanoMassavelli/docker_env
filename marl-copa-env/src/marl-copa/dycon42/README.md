@@ -59,7 +59,8 @@ S5, best_val, 12 seeds, radius 0.1 L, all seeds kept, Welch vs v4
 | 6 | `+AQMIX_memComm` | 125.3 ± 6.7 | -8.8 (p = 0.079) |
 | 7 | `+AQMIX_std` | 113.0 ± 13.0 | -21.1 (p = 0.001) |
 
-v4.2 beats v4 on the same seeds but stays below COPA (-20.3, p = 0.001, same file). 6-seed arms (1001-1011), paired, best first:
+The lead over v4 is suggestive (Welch p = 0.054, Mann-Whitney p = 0.089; developed on the same test set). The lead over A-QMIX
+with memory and radio is clear: +19.3 on the same 12 seeds (paired p = 0.0001). v4.2 stays below COPA (-20.3, p = 0.001, same file). 6-seed arms (1001-1011), paired, best first:
 1. `tr_A_v42_noCons` 152.6 vs `tr_A_v42` 150.7 (+1.9, p = 0.698): dropping the claim exchange loses nothing measurable
    (`ablations/v4.2/noCons/data/v42_noCons_paired.txt` (was `results_v42/v42_noCons_paired.txt`)).
 2. `tr_A_v42` 150.7 vs `+v4A_std` 143.2 (+7.5, p = 0.230; `ablations/v4.2/_reference/data/v42_vs_v4_paired.txt` (was `results_v42/v42_vs_v4_paired.txt`)).

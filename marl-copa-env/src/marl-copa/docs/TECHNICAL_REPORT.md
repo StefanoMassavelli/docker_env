@@ -12,7 +12,7 @@
   - [1.4 Why the agreement is learned, and which part of it](#14-why-the-agreement-is-learned-and-which-part-of-it)
   - [1.5 The evidence, for and against](#15-the-evidence-for-and-against)
   - [1.6 What this implies](#16-what-this-implies)
-  - [1.7 Why v4.3 is the clean test of "is learning the consensus itself necessary"](#17-why-v43-is-the-clean-test-of-is-learning-the-consensus-itself-necessary)
+  - [1.7 v4.3: what a fixed rule can say about a learned consensus](#17-v43-what-a-fixed-rule-can-say-about-a-learned-consensus)
 - [Part 2. Design-choice taxonomy](#part-2-design-choice-taxonomy)
   - [2.1 How to read this part](#21-how-to-read-this-part)
   - [2.2 Environment and task](#22-environment-and-task)
@@ -117,6 +117,7 @@
   - [Research log §23. DyCon v4.2: v4's jobs with belief-row consensus (2026-12-14/15)](#23-dycon-v42-v4s-jobs-with-belief-row-consensus-2026-12-1415)
   - [Research log, Appendix A. Default hyperparameters](#appendix-a-default-hyperparameters)
   - [Research log, Appendix B. File map](#appendix-b-file-map)
+- [Appendix A2. Sentences replaced in Parts 1 to 7](#appendix-a2-sentences-replaced-in-parts-1-to-7)
 - [Appendix B. File map (layout of 2026-12-18)](#appendix-b-file-map-layout-of-2026-12-18)
   - [B.1 The tree at a glance](#b1-the-tree-at-a-glance)
   - [B.2 Why the code is layered, and how a version is plugged in](#b2-why-the-code-is-layered-and-how-a-version-is-plugged-in)
@@ -153,6 +154,7 @@ earlier statement can still be checked. Nothing was shortened: the user's rule i
 | 6 | Ablations | every arm that switches one piece off, by method, with its question and its answer | which piece earns its place |
 | 7 | Open problems and next steps | every open question with its status and evidence, and the plan | what is not known yet, and what runs next |
 | Appendix A | Research log | the previous `docs/TECHNICAL_REPORT.md`, every line verbatim (sections 0-23 and its own appendices) | the history, and the original wording of every claim |
+| Appendix A2 | Replaced sentences | text corrected in Parts 1-7, word for word, with date and reason | what the report said before |
 | Appendix B | File map | where each topic lives in the code and in the results | finding files |
 
 Parts 1-7 describe the **current** state. Appendix A describes the state **at the date of each section**. Where the two
@@ -244,8 +246,12 @@ Short answer, for the impatient reader:
   Welch p = 0.033; `ablations/v4.2/noMap/data/v42_noMap_paired.txt`, by rule; was `results_v42/v42_noMap_paired.txt`). Suggestive, not established (Part 6.10).
 - **What the plan does matter for is learning.** Without a plan as an input, v4 collapses to the level of the
   A-QMIX memory baselines (§1.5.3).
-- **v4.3** (a fixed rule with a proof of agreement) is the clean test of whether the agreement must be learned at all
-  (§1.7). Result (2026-12-27): 139.6 against 150.7, −11.1 (p = 0.086); no answer at 6 seeds (Part 6.15).
+- **v4.3** (a fixed rule with a proof of agreement) was built to ask whether the agreement must be learned at all (§1.7). It
+  changes three things at once (response, fusion key, `L_job` target), so it is not a clean test. Result (2026-12-27): 139.6
+  against 150.7, −11.1 (p = 0.086); no answer at 6 seeds (Part 6.15).
+- **Own skills are not used.** v4 and v4.2 pick colours no better than chance (skill per pick-up 0.504 and 0.497 on 12 seeds;
+  chance 0.497, always the best colour 0.698), while A-QMIX reaches 0.563, A-QMIX with memory and radio 0.590 and COPA 0.645.
+  So the robots agree on jobs that ignore who is good at what (Part 7.3.8). v4.5 is built to correct this.
 
 ### 1.1 The problem: decentralised task allocation under partial observation and a bad radio
 
@@ -314,8 +320,9 @@ next hidden state, so stock A-QMIX has a one-step memory (Research log §4.4, §
   134.0, 129.0, 120.3 for seeds 1001 to 1009).
 - `tr_AQF_mem`, `tr_AQF_comm`: the same with the global mask $M^\ast$ (every entity visible): oracles.
 
-`tr_AQ_comm` has **the same information as DyCon v4**: the same map rule, the same merged maps, the same teammate
-positions, held colours and characteristics. What it lacks is a plan, a consensus and the target decoding. So
+`tr_AQ_comm` has **almost the same information as DyCon v4**: the same map rule, the same merged maps, the same teammate
+positions, held colours and characteristics. One difference favours it: its agents also receive their **own skills**, which
+v4's encoder does not. What it lacks is a plan, a consensus and the target decoding. So
 v4 − `tr_AQ_comm` measures what the plan layer adds beyond the information (`docs/ALGORITHMS.md` §9, "How to read
 the comparison"). Its message is smaller: $4\cdot K\cdot\sum_i(1+4+46) = 3060$ bytes per step for 5 robots, against
 $4\cdot 3\cdot 5\cdot 76 = 4560$ for v4 (`docs/ALGORITHMS.md` §7.2, §9).
@@ -473,9 +480,12 @@ section "vs DyCon v4"; Welch vs `tr_A_v4`):
 Research log §19 and §22.)
 
 What these tables support:
-- **v4 beats communication alone on the same seeds.** On the 5-seed campaign v4 is +18.7 above `tr_AQ_comm`
+- **v4 is ahead of communication alone; on all 12 seeds the gain is borderline.** On the 5-seed campaign v4 is +18.7 above `tr_AQ_comm`
   (p = 0.019). On the 6 seeds 1001 to 1011 v4 is +19.2 above `+AQMIX_memComm` (p = 0.005); with the outlier rule it is
   +10.8 (p = 0.022); on all 12 seeds it is +8.8 (p = 0.079) (`noplanq_compare_S5.txt`, all three sections).
+- **v4.2 beats communication alone clearly:** +19.3 above `+AQMIX_memComm` on the same 12 seeds (95 % interval 12.4 to 26.3,
+  paired p = 0.0001, higher on 11 of 12). This is the strongest result for the explicit plan. It says nothing about the
+  exchange of claims, because v4.2 without the exchange is as good (§1.5.4).
 - **Where the difference lies: collection, not defence.** On all 12 seeds v4 collects 20.5 resources and delivers
   18.6 per episode, against 17.0 and 15.4 for `+AQMIX_memComm`; catches (4.6 against 4.3) and breaches (1.5 against
   1.8) are closer (`noplanq_compare_S5.txt`, "All seeds"). This is where an allocation layer should act: on which
@@ -605,7 +615,7 @@ Paired noCons − v4.2: +1.9 (sd 11.3, p = 0.698, n = 6); the per-seed differenc
 (The config comment says "each agent keeps its own proposal"; in the code the teammates' columns are filled by the
 robot's own predictions, because `v42.predict_teammates` defaults to true, `dycon42/config/defaults.yaml:25`,
 `dycon42/agent.py:231-233`.) So v4.2 noCons is "predict your teammates, do not ask them". The arm that removes the
-predictions instead, `noPred` (`dycon42/config/v42_noPred.yaml`), is configured but has no result file. Its result says that, given merged maps and the
+predictions instead, `noPred` (`dycon42/config/v42_noPred.yaml`), gives −3.1, n.s. (Part 6.15). The result of noCons says that, given merged maps and the
 teammates' positions and skills, **a learned model of the teammates is as good as the exchanged claims** on these 6
 seeds. The same holds, less clearly, for v4's ε = 0 arm, which decodes from "its own guesses of its teammates' jobs"
 (`dycon4/config/v4_eps0.yaml:3-4`).
@@ -655,11 +665,12 @@ row 11).
 |---|---|---|
 | Information (wider view) is the main lever | radius 0.2 L: +20.7, p = 0.0004 (12 seeds) | solid |
 | v4 beats A-QMIX | +21.1, p = 0.001 (12 seeds) | solid |
-| v4 beats the same information without a plan (`AQ_comm` / `memComm`) | +18.7 (p = 0.019, 5 seeds); +19.2 (p = 0.005, same 6 seeds); +8.8 (p = 0.079, 12 seeds) | likely; weaker on 12 seeds |
+| v4 beats almost the same information without a plan (`AQ_comm` / `memComm`) | +18.7 (p = 0.019, 5 seeds); +19.2 (p = 0.005, same 6 seeds); +8.8 (p = 0.079, 12 seeds) | borderline on 12 seeds |
+| v4.2 beats almost the same information without a plan (`memComm`) | +19.3, paired p = 0.0001 (12 seeds, higher on 11) | solid |
 | The agreement itself adds reward in v4 | −4.1 without it (p = 0.45, 12 seeds); −2.54 at test time (p = 0.0026) | not established in training; small at test time |
 | The agreement itself adds reward in v4.2 | noCons +1.9 (p = 0.70, 6 seeds) | no measurable effect |
 | The shared map adds reward in v4.2 (added 20:12 JST) | noMap −12.6 (paired p = 0.077, Welch p = 0.033, 6 seeds; lower on 5 of 6) | suggestive |
-| v4.2 beats v4 | paired +10.6, p = 0.023 (12 seeds); +0.5, p = 0.85 at 0.2 L | yes at 0.1 L, from fewer bad seeds; not at 0.2 L |
+| v4.2 beats v4 | paired +10.6, p = 0.023; Welch p = 0.054; Mann-Whitney p = 0.089 (12 seeds); +0.5, p = 0.85 at 0.2 L | suggestive at 0.1 L; not at 0.2 L |
 | The plan matters as an input while learning | noplanQ −28.6 (p = 0.021, same 6 seeds); auxQ ≈ noplanQ | supported |
 | The plan matters at deployment | knockouts −5.2 (v4), −6.5 (v5 FL): about 96 % and 95 % kept | only a little |
 | A plan layer makes the team robust to radio loss | K = 0: −6.2 (v4) against −19.0 (`AQ_comm`) | likely; not tested, not separated from the map |
@@ -670,11 +681,12 @@ row 11).
 1. **The consensus is not where the reward is.** The robots' perception and memory (the map, the carried GRU) and
    the structured target (named jobs plus fixed decoding) account for most of what v4 and v4.2 gain over A-QMIX. The
    agreement step adds a few points at most, and in v4.2 nothing measurable.
-2. **Prediction substitutes for agreement when the observations are shared.** Once the maps are merged and every robot
-   knows its teammates' positions, carried items and skills, a learned predictor of their jobs reaches the same plan
-   most of the time. Exchanging claims then mostly repeats what each robot could already infer. The claim exchange
-   should matter more where the predictions are poor: in the robot's blind spots, after a join or a leave, or with
-   heterogeneous robots whose skills are not shared.
+2. **Hypothesis: prediction substitutes for agreement when the observations are shared.** Once the maps are merged and every
+   robot knows its teammates' positions, carried items and skills, a learned predictor of their jobs may give a plan that is
+   good enough. It is not tested: the arm without claims *and* without predictions was never trained. The plans are also not
+   the same: without the exchange the job-conflict rate is 0.478 against 0.262 (same 6 seeds). The claim exchange should
+   matter more where the predictions are poor: in the robot's blind spots, after a join or a leave, or with heterogeneous
+   robots whose skills are not shared.
 3. **The plan's role is a learning scaffold and a deployment safety net.** It makes training work (noplanQ) and it
    keeps the policy working when the radio fails (§1.5.5). Neither role has been shown to require the agents to
    *agree*: a held, locally decoded plan may be enough.
@@ -689,7 +701,12 @@ row 11).
    (+30.0 and +30.4, both p = 0.0028, `FINDINGS.txt` items 12 and 13), but no consensus ablation has been run there,
    and the final evaluations of v4.2 on every set are still to do (Research log §23.7, row 13).
 
-### 1.7 Why v4.3 is the clean test of "is learning the consensus itself necessary"
+**Related work: agreement by rule.** Consensus-based auctions (CBAA and CBBA; Choi, Brunet and How, IEEE Transactions on
+Robotics, 2009) already let robots agree on "who does which task" without a centre: every robot bids its score for a task, and
+max-consensus keeps the highest bid. v4.3's rule and the shared values of v4.5 belong to this family. What is new to test here is
+the **learned** part: where the scores come from, and whether the negotiation itself can be learned (v4.6).
+
+### 1.7 v4.3: what a fixed rule can say about a learned consensus
 
 **What the existing ablations cannot tell.** v4's ε = 0 and v4.2's noCons both remove the agreement entirely. They
 answer "is exchanging plans worth anything", and the answer so far is "not measurably". They cannot answer whether a
@@ -731,7 +748,7 @@ measure how often the radio of §1.1 breaks the guarantee.
 | v4.3 ≈ v4.2 | the agreement need not be learned; what must be learned are the proposals and the predictions. The proven rule can replace the learned one at no cost, with a guarantee and simpler code |
 | v4.3 < v4.2 | the learned response $\Delta_{self}$ does something a fixed rule does not (for example, yielding a job to a more suitable teammate) |
 | v4.3 > v4.2 | the learned response or the old fusion was harmful (for example, an old claim relayed back beating a fresh proposal, the case that led to freshness first, `dycon43/consensus.py:17-22`). Correction: that relayed-own-claim case was a flaw of v4.3's *first* key and does not arise in v4.2, whose fusion drops a claim when a fresher claim of the same claimant is a candidate (`dycon42/belief.py:49-53`). v4.2's real analogue is a step-old *teammate* claim beating a weaker fresh claim by $p\,\gamma^{age}$ |
-| v4.3 against v4.2 noCons (152.6) | a guaranteed agreement against no exchange at all, with the same learned predictions: the cleanest available measure of what *agreeing* adds over *predicting* |
+| v4.3 against v4.2 noCons (152.6) | an exchange with guaranteed agreement against no exchange at all, with the same learned predictions. It is an indication only: the two runs also differ in the `L_job` target |
 
 **Limits of the test, stated in advance.**
 - v4.3 − v4.2 is not a one-variable ablation. Besides removing $\Delta_{self}$, it changes the fusion key (freshness
@@ -986,7 +1003,7 @@ built into the code and always hold; two depend on the environment.
 - only a component of 5 agents (training teams of 5, S5, D3to5, D5to3) or 6 agents (Dvar) can have $D > 3$, and only
   when the agents stand in a chain-like formation with $r_c$ = 0.8 sim between neighbours (C1);
 - how often this happens is not known yet: the counter `diam_gt_K` (`dycon43/consensus.py:77-98`) is logged in
-  training (`dycon43/install.py:126-138`), and v4.3 has not been trained (`docs/ALGORITHMS.md:914`).
+  training (`dycon43/install.py:126-138`). v4.3 was trained on 2026-12-27 (Part 6.15); the counter is not in this report yet.
 
 **Fixed undirected graph and no delay (K19).** The training channel (C2) violates both in some steps:
 - *Loss* drops each directed message of each round independently with probability $p \sim U(0, 0.3)$ (Research log
@@ -1569,7 +1586,9 @@ not bitwise deterministic on the GPU, so a re-run of a seed is not an exact copy
 - **Welch's t-test** (unequal variances) on the per-seed means, against a reference run: `scipy.stats.ttest_ind(...,
   equal_var=False)` (`dycon4/compare.py:62-71`). Used for every tier list (`dycon4.compare`, `dycon4.eval_groups`).
 - **Paired t-test** on the seeds both runs have, all seeds kept: `scipy.stats.ttest_rel` (`dycon42/paired.py:27-35`).
-  It removes the seed effect shared by two runs (same seed, same episodes) and is the main test for the v4.2 and v4.3
+  It would remove a seed effect shared by two runs (same seed, same episodes). Measured on 2026-12-27, there is almost none: the
+  median correlation between two runs over the seeds is 0.02. So the paired test is no stronger than Welch's here, and both
+  are given. It was the main test for the v4.2 and v4.3
   arms. Decision rule used to rename v4.2: `WORSE` only if the mean difference is negative and p < 0.05, otherwise
   `NOT_WORSE` (`paired.py:60`).
 - All p-values are two-sided; no correction for multiple comparisons is applied (none in the code).
@@ -1693,7 +1712,7 @@ trained by $\mathcal L_{TD}$ only (`docs/ALGORITHMS.md` §3).
   DyCon learner with $\mathcal L = \mathcal L_{TD}$ only. They add, as extra attention tokens and with no plan or
   consensus: a carried GRU (`tr_AQ_gru`), the agent's own v4 map as 8 tokens (`tr_AQ_mem`), and v4's radio: the merged
   maps plus one token per heard teammate with its position, held colour and characteristics (`tr_AQ_comm`; 12 seeds as
-  `+AQMIX_memComm`). **Why:** `+AQMIX_memComm` has the same memory and the same information as DyCon v4; only the plan,
+  `+AQMIX_memComm`). **Why:** `+AQMIX_memComm` has the same memory and almost the same information as DyCon v4 (it also gets its own skills); only the plan,
   the consensus and the target decoding are missing. It is the control that tells whether the coordination layer adds
   anything beyond the information it carries (Part 5, Part 6).
 
@@ -1849,8 +1868,9 @@ auxiliary plan-aware critic). Together noplanQ (114.7) and auxQ (117.4) showed t
 job exploration) and replaces the averaged plan with a **claim table**. For every agent $j$ it knows, agent $i$ holds
 one claim: (job $a$, certainty $p$, claimant $s$, version, age). Claims are fused by the maximum, not averaged, so
 after the rounds an agent holds *one* claimant's job for each teammate, not a blend. The critic also reads a context
-vector over the teammates' claims. **Why** (Research log §23.1): max fusion gives exact agreement per agent within
-the hops covered, where averaging gives only approximate agreement; and the critic should see what the teammates
+vector over the teammates' claims. **Why** (Research log §23.1): max fusion was expected to give exact agreement per agent within
+the hops covered, where averaging gives only approximate agreement. This is not confirmed: v4.2's job-conflict rate is **higher**
+than v4's (0.258 against 0.119 on 12 seeds; without delay 0.122 against 0.074). Also, the critic should see what the teammates
 intend, so that "intercept while a teammate surely intercepts" gets the low value the team reward gives it. The design
 is `docs/DYCON42_FEASIBILITY.md`; the code is `dycon42/explicit.py: V42Agent` over `dycon42/agent.py: V42LatentAgent`.
 
@@ -1920,7 +1940,9 @@ v4's plan losses ($\mathcal L_{acc}$, $\mathcal L_{MI}$, $\mathcal L_{coh}$, bal
   (`:407-410`). **Why the common target:** predicting $j$'s committed job instead would be a self-fulfilling loop,
   because a confident prediction can itself decide $j$'s job through the fusion.
 - $\mathcal L_{int}$: the likelihood that the own job's decoded entry is the entry actually reached 12 steps later
-  (`:413-424`). It grounds the claim in what the agent then does.
+  (`:413-424`). It was meant to ground the claim in what the agent then does. **It does not do so:** the labels miss 98 to
+  99 % of the pick-ups, because a resource moves away in the step in which it is taken, and about 96 % of all robot-steps
+  have no label. What remains is mostly "reached home" (problem 31, Part 7.2).
 - **Gradient paths.** Claims are discrete and messages are detached between agents (`dycon42/agent.py:21`), so the TD
   gradient never reaches $\pi_{self}$, $\pi_{pred}$ or $\Delta_{self}$: the job enters the Q-head as a one-hot and the
   target as a decoded input. These three modules learn only from $\mathcal L_{job}$, $\mathcal L_{pred}$ and
@@ -1955,7 +1977,7 @@ effect are in `docs/ABLATION_PLAN_LEARNING_LAYERS.md` §3-§4; results in Part 6
   144.5 against 150.7, paired −6.2 (sd 8.7, p = 0.139); the rule merge is kept
   (`ablations/v4.2/lmerge/data/v42_lmerge_paired.txt` by the reorganisation script's rule for loose `v42_<arm>_*`
   files, `docs/ABLATION_PLAN_LEARNING_LAYERS.md` header; was `results_v42/v42_lmerge_paired.txt`).
-- `noMap` (user arm added to campaign 2026-12-17 on 2026-12-18, **training now**): `v4.share_map: false`, so each agent
+- `noMap` (user arm added to campaign 2026-12-17 on 2026-12-18, done): `v4.share_map: false`, so each agent
   keeps only its own sightings; messages, ψ and the claim exchange are unchanged, the opposite of `noCons`. Its config
   `dycon42/config/v42_noMap.yaml` exists only in the live tree (the switch is read at `dycon42/v5_agent.py:42` and acted on
   at `dycon42/agent.py:279`); run folder `results_v42/tr_A_v42_noMap` in the live tree, to go to
@@ -1967,9 +1989,9 @@ effect are in `docs/ABLATION_PLAN_LEARNING_LAYERS.md` §3-§4; results in Part 6
   step's sightings and what this step's messages bring (`dycon42/config/v42_noMapMem.yaml`). Not the same question as
   `noMap`: `noMap` removes the sharing and keeps the memory, `noMapMem` keeps the sharing and removes the memory.
 - `K5` (5 rounds: fuse / respond ×3 / announce; done, −0.3, Part 6.10), the 9 coefficient arms (`dycon42/config/arms/`,
-  $\lambda_{job}$, $\lambda_{pred}$, $\lambda_{int}$ ∈ {0, 0.2, 0.3}; done, Part 6.13; `archive/scripts/chain_20261217.sh:103-112`), and the planned chain arms
-  `noGRU`, `noMem`, `noPred`, `flatCert` ($p = 1$ for every claim), `noCtxQ`, `vdn` (`scripts/chain_ablations_20261217.sh`,
-  not started).
+  $\lambda_{job}$, $\lambda_{pred}$, $\lambda_{int}$ ∈ {0, 0.2, 0.3}; done, Part 6.13; `archive/scripts/chain_20261217.sh:103-112`), and the chain arms
+  `noGRU`, `noMem`, `noPred`, `flatCert` ($p = 1$ for every claim), `noCtxQ`, `vdn` (`scripts/chain_ablations_20261217.sh`;
+  done 2026-12-27, Part 6.15).
 
 **v4.2 latent (archived).** The same consensus on five *latent* jobs with a learned public decoder (job → map entry)
 was the first version (then called "v6"). It failed the user's homogeneity gate after 3 seeds (same-target pairs 0.47
@@ -2390,8 +2412,8 @@ Conventions:
   v4.3's fusion order was changed on 2026-12-18 to **freshness first**, key `(-age, p, claimant priority, claimant
   index, job)` (`dycon43/consensus.py:5-15`, `order_keys` at `:40-43`); no number in this part depends on it.
 - Arm names of 2026-12-18: `tr_A_v42_noMap` is the campaign arm **without map sharing** (`v4.share_map: false`; config
-  `dycon42/config/v42_noMap.yaml` in the live tree), training now. The arm without map **memory** (map lifetimes 0)
-  is called `noMapMem` on this branch (`dycon42/config/v42_noMapMem.yaml`) and has not been trained. Neither has a
+  `dycon42/config/v42_noMap.yaml` in the live tree), done. The arm without map **memory** (map lifetimes 0)
+  is called `noMapMem` on this branch (`dycon42/config/v42_noMapMem.yaml`) (done, −6.2, n.s., Part 6.15). Neither has a
   result yet (§5.11, caveat 10). The planned arms on v4.2's learned layers are in `docs/ABLATION_PLAN_LEARNING_LAYERS.md`.
 - **Update, 2026-12-18, 20:12 JST.** `tr_A_v42_noMap` finished at 18:59 JST and now has a result: 138.1 ± 10.4 against
   v4.2's 150.7 on the same 6 seeds, paired −12.6 (sd 14.0, p = 0.077), Welch −12.6 (p = 0.033) (`ablations/v4.2/noMap/data/v42_noMap_paired.txt` (by rule; was `results_v42/v42_noMap_paired.txt`)
@@ -2420,7 +2442,8 @@ Conventions:
 - **Paired t-test** over the seeds both runs have (`dycon42/paired.py:27-35`: `scipy.stats.ttest_rel`). It removes
   the seed-to-seed variation that is shared by the two runs, so it is more sensitive. Its assumption is that a seed
   number affects both methods the same way (same initialisation stream, same training-scenario stream); this
-  assumption is not checked. Where both tests exist, both are given.
+  assumption was checked on 2026-12-27 and does not hold: the median correlation between two runs over the seeds is 0.02, so
+  pairing gains almost nothing. Where both tests exist, both are given.
 - **Threshold.** p < 0.05 is marked significant. The final report (`results/2026-12-13_final_compare/data/FINDINGS.txt`,
   was `r_evals/final_compare_20261213/FINDINGS.txt`) makes about 41 comparisons **without a multiple-comparison
   correction** and says to "treat 0.01 < p < 0.05 as suggestive". This part follows that rule: p < 0.01 is
@@ -2430,8 +2453,9 @@ Conventions:
 **Outlier rule** (`dycon4/outliers.py:1-32`; user rule of 2026-12-02, fixed before the 12-seed runs were trained).
 - For every run, the k seeds farthest from the run's median S5 reward are removed: k = 2 of 12, k = 1 of 6.
   Removed seeds can be high or low. The removed seeds are recorded in `dycon4/config/excluded_seeds.yaml`.
-- Every table states whether it is "all seeds" or "trimmed". **The all-seeds table is the main result**
-  (Research log §15); the trimmed table is a sensitivity check.
+- Every table states whether it is "all seeds" or "trimmed". In the results up to 2026-12-27 the all-seeds table is the main
+  one (Research log §15) and the trimmed table is a sensitivity check. **From the v4.5 / v4.6 campaign on, the main tables use
+  10 of 12 seeds** (user, 2027-01-01). The all-seeds tables are saved next to them, and a verdict that changes is reported.
 - The rule is symmetric for one run, but not for a comparison: it can remove the worst seeds of one run and the
   best seeds of the other. The clearest case is `+v4A_noCons` against `+v4A_std` (§5.2, reading 5).
 
@@ -2579,9 +2603,13 @@ for v5 EB.
    −20.3, p = 0.001 for v4.2 against COPA, `v42_12_compare_S5.txt`, "All seeds, Welch vs +COPA_std"). Why: COPA's
    coach sees the whole state, so it is an information advantage, not a better learner. The task numbers say where
    it shows. COPA lets fewer invaders reach home (0.9 against 1.3 for v4.2 and 1.5 for v4) but **collects fewer
-   resources than v4.2** (19.9 against 22.1). Its remaining advantage is therefore in how much each pick-up pays:
-   on the 3-seed runs, COPA's mean skill per pick-up was 0.651 against 0.554 for DyCon, because a global view can
-   send each robot to the colour it is good at (Research log §10.5). A decentralised team picks what is near.
+   resources than v4.2** (19.9 against 22.1). Its remaining advantage is mostly in how much each pick-up pays: on 12 seeds,
+   COPA's mean skill per pick-up is 0.645 against 0.504 for v4 and 0.497 for v4.2 (chance is 0.497). In reward points, COPA
+   minus v4.2 is +18.7 from pick-ups, −2.2 from deliveries and +3.8 from defence. Part of this is not information about the
+   world: A-QMIX without a radio reaches 0.563, because its agents see their own skills and DyCon's do not (Part 7.3.8).
+   **Training was still improving at 7.5 M steps** for every method: from 6.0-6.5 M to 7.0-7.5 M steps the validation reward rises by
+   6.3 (v4), 5.5 (v4.2), 4.7 (`+AQMIX_memComm`) and 4.6 (COPA). The budget is equal for all, so the ranking is fair at 7.5 M; it
+   is not a statement about converged training.
 2. **Seeing more is the largest single lever, and it also makes training reliable.** v4 at radius 0.2 L is +20.7
    (p < 0.001) above v4 at 0.1 L, and its seed std is 3.2 against 14.7. More in §5.4.
 3. **v4 beats A-QMIX solidly** (+21.1, p = 0.001), and it beats it in every task column: more caught, fewer
@@ -2633,9 +2661,13 @@ Paired, all seeds kept (`results/2026-12-16_v42-seeds12/data/v42_12_vs_v4_paired
 **Reading.**
 - v4.2 is ahead on 8 of 12 seeds. The 4 seeds where it is behind are all close (−1.5 to −3.8).
 - **The gain is concentrated where v4 trained badly.** The three largest differences (+31.3, +30.5, +32.2) are the
-  seeds where v4 scored 123.1, 122.8 and 111.5. Where v4 trained well (143–151), v4.2 is within a few points. So
-  v4.2's main effect is to **remove v4's bad runs**, which is why its seed std is lower (10.2 against 14.7). Its best
-  seed (158.6) is also above v4's best (151.3), so the ceiling moved too, but less.
+  seeds where v4 scored 123.1, 122.8 and 111.5. Where v4 trained well (143–151), v4.2 is within a few points. Seeds of two
+  runs are almost uncorrelated, so this pattern is expected from chance too and does not show that v4.2 repairs bad runs. What
+  the data show: a higher mean, a lower seed std (10.2 against 14.7) and a median gain of +5.3, half of the mean gain. Its best
+  seed (158.6) is also above v4's best (151.3).
+- **How much weight it can carry.** v4.2 was developed on S5, the set of this table, and 6 seeds were added after a first look
+  (+7.5, p = 0.23, then +13.6 on the new ones). Welch gives p = 0.054, Mann-Whitney 0.089, and a correction for the 8 versions
+  tried would give about 0.18. The result is **suggestive**.
 - **Where the reward comes from** (trimmed, 10 seeds each, `results/2026-12-16_v42_report/data/02_tasks_table_v42_vs_baselines_v4.md`):
   defence success 79.6 % against 75.2 %, invaders caught 5.1 against 4.7, reached home 1.2 against 1.5, resources
   collected 22.5 against 21.0, delivered 20.5 against 19.1. v4.2 is better on **every** task, and collects the most
@@ -2752,7 +2784,8 @@ Trimmed: 118.0 ± 1.6 against 138.3 ± 12.0, −20.3 (p < 0.001); same 6 seeds: 
 
 ### 5.6 Generalisation: team size and several invaders
 
-The models are always **trained with 5-agent teams** and one invader. S3 and S4 test them with 3 and 4 agents;
+The models are always **trained with teams of 3 to 5 agents** (`n_t_train: [3, 5]`) and one invader. S3 and S4 test them with 3 and 4 agents, so
+they test new robots (skills, speeds), not new team sizes;
 S5_inv2 and S5_inv3 with 5 agents and 2 or 3 simultaneous invaders. Every run keeps the **same 10 seeds** on every set
 (the seeds trimmed on S5 are removed everywhere). Source: `results/2026-12-16_v42_report/data/17_task_success_plus_runs_all_sets.md`
 (was `r_evals/v42_report_20261216/17_task_success_plus_runs_all_sets.md`). Welch against v4.2 on the same set.
@@ -2787,7 +2820,7 @@ S5_inv2 and S5_inv3 with 5 agents and 2 or 3 simultaneous invaders. Every run ke
   consistent in sign**. The five sets use the same checkpoints, so they
   are five views of one comparison, not five independent confirmations.
 - **Smaller teams.** Every method loses reward with fewer agents, as expected: fewer agents collect less and
-  defend less. No method collapses although none was trained with 3 or 4 agents. v4.2's defence success falls from
+  defend less. No method collapses, as expected: 3 and 4 agents are also seen in training. v4.2's defence success falls from
   79.6 % (S5) to 63.3 % (S3), COPA's from 86.2 % to 70.1 %.
 - **More invaders raise the reward**, because each catch pays +4 and the invaders walk through the agents'
   working ring. COPA gains most (169.4 → 187.6), v4.2 next (147.9 → 162.1). v4's map holds **one invader slot**:
@@ -2944,14 +2977,15 @@ Notes:
 | 5 | Communication helps a trained v4 at test time | no messages −6.15, paired p = 0.0067; no averaging −2.54, p = 0.0026 (5 seeds) | **solid, but small** (a few points on a reward of about 140) |
 | 6 | v4.2 beats v4 at radius 0.1 L | paired +10.6, p = 0.023 (12); Welch p = 0.054 (all) / 0.049 (trimmed); paired p = 0.230 (first 6 seeds); +7.0 to +11.3 on the five test sets, p 0.036–0.057 (S3 p = 0.057 is not significant; the other four 0.036–0.049) | **suggestive**: consistent in sign, never p < 0.01 |
 | 7 | v4.2 equals v4 at radius 0.2 L | paired +0.5, p = 0.853 (6) | no difference detectable |
-| 8 | v4's plan and consensus beat the same information without them (`+AQMIX_memComm`) | +8.8, Welch p = 0.079 (all); p = 0.022 (trimmed); p = 0.005 (first 6) | **borderline** |
+| 8 | v4's plan and consensus beat almost the same information without them (`+AQMIX_memComm`) | +8.8, Welch p = 0.079 (all); p = 0.022 (trimmed); p = 0.005 (first 6) | **borderline** |
+| 8b | v4.2 beats almost the same information without a plan (`+AQMIX_memComm`) | +19.3 [12.4, 26.3], paired p = 0.0001 (12); higher on 11 of 12 | **solid** |
 | 9 | Training v4 with consensus beats training it without | −4.1, Welch p = 0.453 (all); p = 0.017 only after trimming, which removed v4's two worst and noCons's two best seeds | **not established** |
 | 10 | v4.2's claim exchange is needed | noCons +1.9, paired p = 0.698 (6) | **not supported** (Part 6) |
 | 11 | v4.2's targets are more homogeneous than v4's on resources | 0.29 against 0.17; per-seed ranges do not overlap; no test in a file | **likely, untested** |
 | 12 | v5's targets are more homogeneous than v4's | +0.44 (FL), +0.35 (EB), p < 0.0001 | **solid**, but mostly the home default (§5.8) |
 | 13 | Mag1 beats v4 | +19.0, Welch p = 0.002 (12 v 12); +2.1, p = 0.748 on the first 6 seeds | **in doubt**: the gain comes from the later seeds (§5.11) |
-| 14 | Full observation with memory is the ceiling of this task | `tr_AQF_mem` 177.8 against v4 142.5, +35.3, Welch p = 0.001 (4 v 5) | **solid for the gap**, small n (§5.2, 5-seed table) |
-| 15 | v4.2's hand-coded map merge beats a learned merge | lmerge −6.2, paired p = 0.139 (6) | **not significant**; the no-map-sharing arm is still training (status 15:03; it has finished, row 16) |
+| 14 | Full observation with memory is the ceiling of this task | `tr_AQF_mem` 177.8 against v4 142.5, +35.3, Welch p = 0.001 (4 v 5), without the collapsed seed 1003 (29.6), which was removed after the result; with all 5 seeds 148.2, +5.6, p = 0.86 | **suggestive**: it shows what is reachable, not a reliable mean (§5.2, 5-seed table) |
+| 15 | v4.2's hand-coded map merge beats a learned merge | lmerge −6.2, paired p = 0.139 (6) | **not significant** (the arm without map sharing is row 16) |
 | 16 | v4.2 needs the shared map (added 20:12 JST) | noMap −12.6, paired p = 0.077, Welch p = 0.033 (6); lower on 5 of 6 seeds (`ablations/v4.2/noMap/data/v42_noMap_paired.txt` (by rule; was `results_v42/v42_noMap_paired.txt`)) | **suggestive**: Welch significant, paired not (Part 6.10) |
 
 **The short version.** Information decides most of the ranking: COPA's global coach is first, a larger view
@@ -2990,9 +3024,8 @@ clearest consensus effects are small test-time knockouts on a policy trained wit
 9. **3-seed tables** (radius 0.2 baselines, mode-B sensor sweep, larger radii, v4.2 latent, Mag3) indicate a
    direction at most.
 10. **Missing evaluations.** No dynamic-team sets (D3→5, D5→3, Dvar) for any current model; no robustness, mode-B,
-    or multi-invader-map results for v4.2; **no results at all for v4.3**. The 2026-12-17 campaign (v4.2 noMap, K5 and
-    the coefficient arms) is still running (`r_evals/campaign_20261217/week_2026-12-18.md`); its results belong to
-    Part 6 when they arrive.
+    or multi-invader-map results for v4.2. v4.3 has S5 results only (Part 6.15). The 2026-12-17 campaign (v4.2 noMap, K5 and
+    the coefficient arms) ended on 2026-12-23; its results are in Parts 6.10 and 6.13.
     State on 2026-12-18 (weekly report of 10:00, same file, no dry-run entry; and `results_v42/chain_v42_noMap.log`,
     new path `ablations/v4.2/noMap/data/` by rule):
     - done: Mag3 stage 1 (STOP), v4.2 `noCons`, v4.2 `lmerge` (§5.3; Part 6.10);
@@ -3074,7 +3107,8 @@ that are easy for every method), the 3-seed losses below are overstated; three s
 - **Welch's t-test** on seed means (unequal variances) for trained arms. This is what every `*_compare_S5.txt` file
   prints, whether the seeds are shared or not.
 - **Paired t-test** over the same seeds for the v4.2 arms (`dycon42/paired.py`, files `*_paired.txt`) and for test-time
-  knockouts (the same checkpoint evaluated twice). Pairing removes the seed effect, which dominates: the per-seed
+  knockouts (the same checkpoint evaluated twice). For knockouts, pairing removes the seed effect. Between two trained arms it
+  does not: the seed results are almost uncorrelated (median 0.02). The per-seed
   standard error is about 1 reward point with 1000 episodes, while the seed-to-seed std in this part's tables runs from
   1.3 (`tr_A_v4_obs02`, 3 seeds) to 31.8 (`tr_AQF2`, 5 seeds) (Research log §11: "the number of seeds is what limits
   every comparison").
@@ -3711,9 +3745,10 @@ Sources: `ablations/v4.2/<arm>/data/v42_<arm>_paired.txt` and `results/2026-12-1
 - **No arm beats the default, and none is significantly worse once the nine tests are counted.** Taken alone, `int0`
   (p = 0.034) and `int3` (p = 0.048) pass p < 0.05, and the chain's rule prints WORSE for both. But nine tests at 0.05
   give about 0.45 such results by chance, and after the Holm correction the two p-values are 0.31 and 0.38.
-- **The intent loss is the lead to follow.** Its two outer values are the two largest losses (about −15) and its middle value
-  (0.2) costs nothing (−2.2). That is the shape of an optimum near 0.1 to 0.2, but it rests on 6 seeds per arm, and a
-  jump from −2.2 at 0.2 to −14.7 at 0.3 is steep. It needs more seeds before it counts as a result.
+- **The intent loss arms cannot be interpreted.** `int0` and `int3` are the two largest losses (about −15) and 0.2 costs nothing
+  (−2.2), but the labels of this loss miss 98 to 99 % of the pick-ups and about 96 % of the robot-steps have none (problem 31). So
+  the arms changed the weight of a loss that hardly says what the robot reached. Against the 12 seeds of v4.2 the differences
+  shrink to −8.9 and −8.6 (n.s.); `noMap` to −6.6 and v4.3 to −5.0 (n.s.). v4.5 gets correct labels.
 - **The critic's job loss is not essential on its own.** `job0` keeps 141.1 (−9.7, n.s.): the claims do not collapse as v4's
   plan did (§6.4), as expected while `L_int` still trains the proposal. `job0` and `int0` together were not tried.
 - **The predictor's loss does not show a benefit.** Untrained predictions (`pred0`) cost −5.2, more weight costs more
@@ -3737,8 +3772,8 @@ Sources: `ablations/v4.2/<arm>/data/v42_<arm>_paired.txt` and `results/2026-12-1
 | 8 | Frozen schedules | −19.5, n.s. (§6.6) | not started |
 | 9 | Plan as an input | `noplanQ` −28.6, `auxQ` −25.8 (§6.4) | `noCtxQ` in the chain (§6.15); "L_pred off" is the campaign's `pred0` (§6.13) |
 | 10 | Mode B and sensor sweep | §6.7 | not started |
-| 11-12 | Test-time robustness and knockouts | §6.2, §6.4 | not started (evaluation only, needs no training) |
-| 13 | Generalisation sets (S3, S4, D3to5, D5to3, Dvar, S5_inv2, S5_inv3) | Part 5.6 | not started |
+| 11-12 | Test-time robustness and knockouts | §6.2, §6.4 | part of the paper campaign of 2027-01 (bad radio) |
+| 13 | Generalisation sets (S3, S4, D3to5, D5to3, Dvar, S5_inv2, S5_inv3) | Part 5.6 | S3, S4, S5_inv2, S5_inv3 done (Part 5.6); D3to5, D5to3, Dvar in the paper campaign of 2027-01 |
 | 14 | Same-radius baselines | `tr_COPA_obs02`, `tr_AQMIX_obs02` (3 seeds, T6.5b) | the baseline runs exist; `v42_obs02_compare_S5.txt` does not include them, so v4.2 at 0.2 L has not been compared with them yet |
 | 15 | Strategy matrix / homogeneity | v4 same-target pairs 0.18 (§6.12) | done: 0.32, on a resource 0.29 against v4's 0.17 (Research log §23.4) |
 | — | Learned map merge (v4.2 only) | — | done: −6.2, n.s. (§6.10) |
@@ -3775,7 +3810,8 @@ Sources: `results/2026-12-23_ablation-chain/data/ablations_20261217_summary.txt`
 
 **What it tells us.**
 1. **The mixer is essential.** With a plain sum of the agents' values instead of the state-conditioned A-QMIX mixer, v4.2 loses 29
-   points and falls below A-QMIX with memory and radio (125.3 on 12 seeds). It is used in training only, so it costs nothing at execution.
+   points and is level with A-QMIX with memory and radio (121.8 against 124.0 on the same 6 seeds). The plain sum also lacks the mixer's
+   state offset, so the arm removes two things. The mixer is used in training only, so it costs nothing at execution.
 2. **None of the parts that make v4.2 a consensus method has a measurable effect alone:** certainty −2.6, predictions −3.1, claims in
    the Q-head −8.2, and from the campaign the claim exchange +1.9 and more rounds −0.3 (Part 6.10). `noCons` and `noPred` leave
    each other's information in place; both together are not tested.
@@ -3907,9 +3943,10 @@ learned response by a rule with a proof, and the chain of §6.15 asks of each re
 its place.
 
 Two limits of this summary. First, "the agreement step matters little" is a statement about **reward at these team
-sizes, radii and seed counts**: no 6-seed arm detects a loss below about 9-14 points (§6.1), and none of the
-agreement ablations has been measured for agreement-specific benefits such as fewer conflicting targets, which
-`dycon42/homogeneity.py` measures and the reward alone may hide. Second, the largest single effects (radius, global view) are properties of the task's information
+sizes, radii and seed counts**: no 6-seed arm detects a loss below about 9-14 points (§6.1). Second, agreement has effects
+that the reward hides: the exchange lowers the job-conflict rate (v4.2 0.262 against 0.478 without it, 6 seeds; v4 0.119 against
+0.425, 12 seeds) without raising the reward. Conflicts on *targets* are not in `episodes.csv`; `dycon42/homogeneity.py`
+measures them. Third, the largest single effects (radius, global view) are properties of the task's information
 structure, not of any method; they bound how much any coordination scheme can add, and §6.11 shows the gap between v4
 and v4.2 closing as the view grows.
 
@@ -3940,7 +3977,7 @@ Three questions decide where the project goes next. Everything else is either an
 
 1. **Where does v4.2's gain over v4 come from?** v4.2 is about 10 points above v4 at radius 0.1 L (paired +10.6,
    p = 0.023 on 12 seeds). But v4.2 without any claim exchange is not worse (`noCons` +1.9, p = 0.698). So the gain is
-   not the exchange of claims. The candidates are the map sharing (arm `noMap`, training now), the learned proposals
+   not the exchange of claims. The candidates are the map sharing (arm `noMap`, done, see the updates), the learned proposals
    and predictions, the critic's context, the auxiliary losses and the mixer. The ablation chain tests these one by
    one (§7.3.1, §7.7.3).
    Update, 20:12 JST: `noMap` has finished. Without map sharing v4.2 scores 138.1 against 150.7, paired −12.6
@@ -3978,14 +4015,14 @@ The rows follow the order of the Research log. "Now in" points to the part that 
 | 8 | Problem 1: does the plan help training through *seeing the targets* or through `L_job`? (Research log §17, §18, §21) | **answered (2026-12-12): seeing the targets** | `tr_A_v4_auxQ` 117.4 ± 3.7 ≈ `tr_A_v4_noplanQ` 114.7 (p = 0.77); −16.6 against v4 (p = 0.003). `ablations/v4/auxQ/data/auxq_compare_S5.txt` (was `results_v4/auxq_compare_S5.txt`) | Part 6.4 |
 | 9 | Problem 3: v5's targets are homogeneous (Research log §16.4, §21) | **kept open on purpose (user, 2026-12-11)**; mostly a measurement effect | v5 FL 0.62 and EB 0.53 same-target pairs against v4's 0.18 (p < 0.0001). But on resources FL is 0.15 against v4's 0.17; the difference is FL's "home" default (§7.3.4) | §7.3.4, Part 5.8 |
 | 10 | K sweep of the consensus (Research log §21) | **open** | v4: only K = 0 (−9.6, n.s.). v4.2: `K5` −0.3, n.s. (2026-12-23); K ∈ {0, 1, 2} not scheduled | §7.3.6 |
-| 11 | The v4 ablations repeated on v4.2, 15 tests (Research log §21, §23.7) | **partly answered** | done: 12 seeds, radius 0.2 L, noCons, lmerge, homogeneity. Training: noMap. Queued: K5, 9 coefficient arms. Not started: tests 3, 6, 8, 10-13 (table in §7.7.6). Update 20:12 JST: noMap done (−12.6, paired p = 0.077, Welch p = 0.033; §6.10); K5 training; 9 coefficient arms queued. Update 2026-12-23: K5 and the 9 coefficient arms done (Parts 6.10, 6.13) | Part 6.14 |
+| 11 | The v4 ablations repeated on v4.2, 15 tests (Research log §21, §23.7) | **closed** (user, 2027-01-01): the tests left over are dropped | done: 12 seeds, radius 0.2 L, noCons, lmerge, homogeneity. Training: noMap. Queued: K5, 9 coefficient arms. Not started: tests 3, 6, 8, 10-13 (table in §7.7.6). Update 20:12 JST: noMap done (−12.6, paired p = 0.077, Welch p = 0.033; §6.10); K5 training; 9 coefficient arms queued. Update 2026-12-23: K5 and the 9 coefficient arms done (Parts 6.10, 6.13) | Part 6.14 |
 | 12 | v4.2: why free agents share resource targets more than in v4 (Research log §21, §23.4) | **open** | 0.29 against 0.17 on a resource; no test, cause not checked | §7.3.3 |
 | 13 | Where v4.2's gain comes from: the critic's context, or more decisive job switching? (Research log §23.4) | **open, narrowed** | the claim exchange is ruled out as the main source (noCons +1.9) | §7.3.1 |
 | 14 | v4.2's best checkpoints come late (7.0-7.5 M of 7.5 M), so longer training may help (Research log §23.6) | **open, not scheduled** | the best-policy steps in Research log §23.2 (3-seed table) | §7.7.7 |
 | 15 | Magnet2: the learned field collapses flat (Research log §21) | **frozen** | cause found (the intent loss, §7.6); superseded by Mag3, which was stopped. Mag2 and Mag3 stay frozen (weekly report 2026-12-18) | §7.6 |
 | 16 | DyCon_Umbra1 (Research log §20, §21) | **failed, deleted** | S5 23.5 ± 10.3; record in `docs/UMBRA_IMPLEMENTATION.md` §17 | §7.6 |
-| 17 | Multi-invader map; mode B with several invaders (Research log §21) | **postponed** (user, 2026-12-07) | one invader slot (`dycon4/tasks.py:77-84`); mode B refuses `n_invaders > 1` (`dycon/env/dynamic_env.py:203-205`) | §7.5 |
-| 18 | Agents are penetrable in training (Research log §21; user, 2026-12-12) | **open, not started** | soft MPE contact: `contact_force` 1e2, `contact_margin` 1e-3 (`copa/multiagent-particle-envs/multiagent/core.py:140-141`, `get_collision_force` at `:237`) | §7.5 |
+| 17 | Multi-invader map; mode B with several invaders (Research log §21) | **in work** (user, 2027-01-01): three invader slots for v4.5, v4.6 and A-QMIX with a map; mode B gets the code, no training | one invader slot (`dycon4/tasks.py:77-84`); mode B refuses `n_invaders > 1` (`dycon/env/dynamic_env.py:203-205`) | §7.5 |
+| 18 | Agents are penetrable in training (Research log §21; user, 2026-12-12) | **in work** (user, 2027-01-01): a switch, off by default, used in tests only | soft MPE contact: `contact_force` 1e2, `contact_margin` 1e-3 (`copa/multiagent-particle-envs/multiagent/core.py:140-141`, `get_collision_force` at `:237`) | §7.5 |
 | 19 | Test 15 of Research log §23.7: strategy matrix and homogeneity for v4.2, plus the same-resource-target diagnosis | **matrix and homogeneity done; diagnosis open** | `ablations/v4.2/_tables/data/v42_homogeneity.txt` (was `results_v42/v42_homogeneity.txt`) | §7.3.3 |
 
 Items added by Parts 1-6 and by the plan document, not in the old lists:
@@ -4002,11 +4039,11 @@ Items added by Parts 1-6 and by the plan document, not in the old lists:
 | 27 | Dynamic team sets (D3to5, D5to3, Dvar) never evaluated; training never contains joins or leaves (Part 3.6, 5.6) | **open** | §7.5 |
 | 28 | Tunables never ablated: α, ε_loc, τ_exp, γ_age, the scout radius, β, r_reach and others (Part 2.12) | **open, low priority** | §7.5 |
 | 29 | Agreement-specific measures (target conflicts, `cons_disagree`) are not recorded for the ablation arms (Part 6.16; plan §4) | **partly answered**: the job-conflict rate is in every `episodes.csv` (T6.15); target conflicts are not measured | §7.7.3 |
-| 30 | **An agent's own skills never reach its own decision** in v4.2, v4.3 and v4.4 (user, 2026-12-23; found by the reviews in `_review/`) | **open**: cause known, a one-setting fix exists, not trained | §7.3.8 |
-| 31 | **The labels of the intent loss `L_int` miss 98 to 99 % of the pick-ups** (reviews of 2026-12-23, M4; code checked): a resource moves elsewhere in the step in which it is taken, so the label never finds it (`dycon42/install.py:67-74`) | **open**; the λ_int arms (Part 6.13) do not test what they were meant to test | Part 6.13 |
+| 30 | **An agent's own skills never reach its own decision** in v4.2, v4.3 and v4.4 (user, 2026-12-23; found by the reviews in `_review/`) | **open**: cause known, a one-setting fix exists, not trained; corrected in v4.5, v4.2 stays as it is (user, 2027-01-01) | §7.3.8 |
+| 31 | **The labels of the intent loss `L_int` miss 98 to 99 % of the pick-ups** (reviews of 2026-12-23, M4; code checked): a resource moves elsewhere in the step in which it is taken, so the label never finds it (`dycon42/install.py:67-74`) | **open**, corrected in v4.5; the λ_int arms (Part 6.13) do not test what they were meant to test | Part 6.13 |
 | 32 | v4.4 loses 22 to 23 points; messages or encoder? (Part 4.10) | **open**; needs v4.2 with map sharing and only the new encoder, not scheduled | Part 4.10 |
-| 33 | Paper ladder: what do the robots send in the first communication step, before they have a map? (user, 2026-12-27; the A-QMIX radio arm sends the map, `dycon4/aqmix_comm.py`) | **open, user decision** | Part 6.8 |
-| 34 | Paper ladder: which hard-coded consensus stands before the learned one, v4.3's rule or v4's averaging? (user, 2026-12-27) | **open, user decision** | Part 4.4, 4.6 |
+| 33 | Paper ladder: what do the robots send in the first communication step, before they have a map? (user, 2026-12-27; the A-QMIX radio arm sends the map, `dycon4/aqmix_comm.py`) | **decided** (2027-01-01): position, load and skills | Part 6.8 |
+| 34 | Paper ladder: which hard-coded consensus stands before the learned one, v4.3's rule or v4's averaging? (user, 2026-12-27) | **decided** (2027-01-01): v4.5's exact solver with hand-written values; v4 and v4.3 stand in a second table with their old runs | Part 4.4, 4.6 |
 
 ### 7.3 Open scientific questions
 
@@ -4086,16 +4123,16 @@ policy trained *with* consensus: no averaging −2.54 (paired p = 0.0026), no me
 (`results/2026-12-13_final_compare/data/FINDINGS.txt` items 11 and 16, was `r_evals/final_compare_20261213/FINDINGS.txt`).
 
 **What is not known**, and why it matters for the project's claim:
-- Whether a *fixed* agreement is as good as a learned one. No fixed agreement has ever been trained. v4.3 is that
-  arm (Part 1.7).
+- Whether a *fixed* agreement is as good as a learned one. v4.3 is a fixed rule: −11.1 against v4.2 (p = 0.086, 6 seeds), no
+  answer yet (Part 6.15).
 - Whether agreement helps under the conditions it was built for: joins and leaves, several invaders, a worse radio.
   None has been tested with a consensus ablation (Part 1.6, point 6).
-- Whether agreement improves things that reward does not show at n = 6: fewer conflicting targets, fewer job
-  switches, a lower `cons_disagree`. No arm has recorded these (§7.7.3).
+- Whether it lowers conflicts on *targets*. Job conflicts and job switches (`M4_switch_rate`) are in every `episodes.csv`: the
+  exchange lowers job conflicts (0.478 to 0.262 in v4.2), and the reward does not follow.
 
-**The cleanest available comparison** is v4.3 against v4.2 noCons (152.6). Both have the same learned predictions;
-one has a guaranteed agreement and the other has no exchange at all. A difference there would measure what *agreeing*
-adds over *predicting* (Part 1.7, outcome table).
+**The closest available comparison** is v4.3 against v4.2 noCons (152.6). Both have the same learned predictions;
+one has a guaranteed agreement and the other has no exchange at all. They also differ in the `L_job` target, so this is an
+indication only (Part 1.7). v4.5 against its own twin without exchange will be the one-variable test.
 
 **Update 2026-12-27: agreement was reached, and it still did not pay.** v4.3 agrees almost never when messages are delayed
 (Part 7.4, item 2), so the delay could have hidden the value of agreement. It does not. In the S5 episodes **without delay**:
@@ -4181,20 +4218,19 @@ for future gates is a user decision (§7.8).
 
 #### 7.3.5 The gap to COPA
 
-COPA's coach sees the whole state, so the gap is an information gap, not a learning gap (Research log §10.5; Part
+COPA's coach sees the whole state, so the gap is at least partly an information gap (Research log §10.5; Part
 5.2, reading 1). On 12 seeds COPA is 164.9 ± 14.6 against v4.2's 144.6 ± 10.2 (−20.3, Welch p = 0.001)
 (`results/2026-12-16_v42-seeds12/data/v42_12_compare_S5.txt`, section "All seeds, Welch vs +COPA_std", was
 `results_v42/v42_12_compare_S5.txt`). The same file shows where it comes from. v4.2 **collects more** than COPA (22.1
 against 19.9) and delivers more (20.1 against 17.9), but lets more invaders through (breaches 1.3 against 0.9).
 Since a pick-up pays 10 × the agent's skill for that colour (Research log §2.4), COPA's remaining lead must come from
-defence and from **which** resource each agent picks. On the 3-seed runs of 2026-11-24, COPA's skill per pick-up was
-0.651 against DyCon's 0.554 (Research log §10.5).
+defence and from **which** resource each agent picks.
 
-**Open.** The skill-per-pick-up decomposition of Research log §10.5 has not been redone for v4 or v4.2 on 12 seeds.
-It is an evaluation-only step (§7.7.5). It would say how much of the remaining 20 points is colour choice (which needs
-knowing *other* agents' skills and *far* resources: information a claim exchange could carry) and how much is
-defence (which needs seeing the invader early: perception). At 0.2 L, COPA (3 seeds) is no longer ahead of v4.2:
-146.4 against 154.9, Welch p = 0.329 (Part 5.4). That points at perception, with the caveat of §7.3.7, item 2.
+**Answered on 12 seeds (2026-12-27).** COPA minus v4.2 is +18.7 from pick-ups, −2.2 from deliveries and +3.8 from defence. Skill
+per pick-up: COPA 0.645, `+AQMIX_memComm` 0.590, A-QMIX 0.563, v4 without averaging 0.525, v4 0.504, v4.2 0.497; chance is 0.497
+and always taking the best colour 0.698. So the gap is mostly colour choice, and a part of it needs no coach: DyCon does not use
+the robots' own skills (§7.3.8). At 0.2 L, COPA (3 seeds) is no longer ahead of v4.2: 146.4 against 154.9, Welch p = 0.329
+(Part 5.4). That points at perception as the other part, with the caveat of §7.3.7, item 2.
 
 #### 7.3.6 The number of rounds K, and when to run the consensus
 
@@ -4240,7 +4276,8 @@ the teammates, whose predictions about the agent can use them.
 - The encoder gets zeros instead of the characteristics (`dycon42/agent.py:191`, `v4.c_in_encoder: false`,
   `dycon4/config/defaults.yaml:5`). This was decided for v4 on 2026-11-25: skills enter through the plan only.
 - v4.2 replaced v4's plan scorer, the part that read the skills, by `pi_self`, which reads `[e, h, z]`
-  (`dycon42/agent.py:217`). The response and the Q-head do not read them either. The skills were lost in that step.
+  (`dycon42/agent.py:217`). The response and the Q-head do not read them either. That step alone does not explain the problem: v4's
+  scorer does read the skills, and v4 also chooses colours almost at random (0.504 on 12 seeds; 0.525 without averaging).
 
 **Evidence.** S5, the 6 seeds 1001-1011, all kept. Skill per pick-up = (reward − deliveries − 4 × (caught − breaches)) /
 (10 × pick-ups), from each run's `episodes.csv`. A random colour choice gives 0.497, always the own best colour 0.70.
@@ -4263,9 +4300,8 @@ This table is sorted by skill per pick-up, not by reward.
   (99), because it makes more of them. The gain from a fix may therefore be small.
 - `noplanQ` and `auxQ` are not a clean test: they also take the plan out of the acting Q-head.
 
-**Test proposed, not scheduled.** v4.2 with `v4.c_in_encoder: true` and nothing else changed, 6 seeds, paired against `tr_A_v42`
-(about 11 h). If the reward rises clearly, v4.3, v4.4 and the v4.2 ablations need the setting too, because all of them train
-without it.
+**Decision (user, 2027-01-01).** v4.2 stays as it is. v4.5 gives every robot its own skills as an input and lets the robots share
+learned values "robot × task", so that the plan can depend on who is good at what.
 
 ### 7.4 Open points of v4.3
 
@@ -6362,6 +6398,329 @@ within noise on 6 seeds (0.1 stays the default).
 | Commands | `docs/COMMANDS.md` |
 
 <!-- research-log:end -->
+
+---
+
+## Appendix A2. Sentences replaced in Parts 1 to 7
+
+The Parts are corrected in place (user, 2027-01-01). The replaced text stands here word for word, with the date and the reason.
+
+### 2027-01-01, after the reviews of 2026-12-27 (`_review/2026-12-27_*`)
+
+**Contents** (line 15 in commit `2986b33c`): heading 1.7 changed.
+
+```text
+  - [1.7 Why v4.3 is the clean test of "is learning the consensus itself necessary"](#17-why-v43-is-the-clean-test-of-is-learning-the-consensus-itself-necessary)
+```
+
+**Part 1** (line 247 in commit `2986b33c`): v4.3 changes three things at once, so it is not a clean test.
+
+```text
+- **v4.3** (a fixed rule with a proof of agreement) is the clean test of whether the agreement must be learned at all
+  (§1.7). Result (2026-12-27): 139.6 against 150.7, −11.1 (p = 0.086); no answer at 6 seeds (Part 6.15).
+```
+
+**Part 1.4** (line 317 in commit `2986b33c`): the messages and inputs are not the same.
+
+```text
+`tr_AQ_comm` has **the same information as DyCon v4**: the same map rule, the same merged maps, the same teammate
+positions, held colours and characteristics. What it lacks is a plan, a consensus and the target decoding. So
+```
+
+**Part 1.5.1** (line 476 in commit `2986b33c`): on all 12 seeds the gain is borderline.
+
+```text
+- **v4 beats communication alone on the same seeds.** On the 5-seed campaign v4 is +18.7 above `tr_AQ_comm`
+```
+
+**Part 1.5.1** (line 478 in commit `2986b33c`): strongest comparison was missing.
+
+```text
+  +10.8 (p = 0.022); on all 12 seeds it is +8.8 (p = 0.079) (`noplanq_compare_S5.txt`, all three sections).
+```
+
+**Part 1.5.4** (line 608 in commit `2986b33c`): noPred has been trained since.
+
+```text
+predictions instead, `noPred` (`dycon42/config/v42_noPred.yaml`), is configured but has no result file. Its result says that, given merged maps and the
+```
+
+**Part 1.5.6** (line 658 in commit `2986b33c`): see 1.4.
+
+```text
+| v4 beats the same information without a plan (`AQ_comm` / `memComm`) | +18.7 (p = 0.019, 5 seeds); +19.2 (p = 0.005, same 6 seeds); +8.8 (p = 0.079, 12 seeds) | likely; weaker on 12 seeds |
+```
+
+**Part 1.5.6** (line 662 in commit `2986b33c`): other tests and the history of the comparison were not stated.
+
+```text
+| v4.2 beats v4 | paired +10.6, p = 0.023 (12 seeds); +0.5, p = 0.85 at 0.2 L | yes at 0.1 L, from fewer bad seeds; not at 0.2 L |
+```
+
+**Part 1.6** (line 673 in commit `2986b33c`): a hypothesis was written as a result.
+
+```text
+2. **Prediction substitutes for agreement when the observations are shared.** Once the maps are merged and every robot
+   knows its teammates' positions, carried items and skills, a learned predictor of their jobs reaches the same plan
+   most of the time. Exchanging claims then mostly repeats what each robot could already infer. The claim exchange
+   should matter more where the predictions are poor: in the robot's blind spots, after a join or a leave, or with
+   heterogeneous robots whose skills are not shared.
+```
+
+**Part 1.7** (line 692 in commit `2986b33c`): v4.3 changes three things at once.
+
+```text
+### 1.7 Why v4.3 is the clean test of "is learning the consensus itself necessary"
+```
+
+**Part 1.7** (line 734 in commit `2986b33c`): v4.3 changes three things at once.
+
+```text
+| v4.3 against v4.2 noCons (152.6) | a guaranteed agreement against no exchange at all, with the same learned predictions: the cleanest available measure of what *agreeing* adds over *predicting* |
+```
+
+**Part 2** (line 989 in commit `2986b33c`): v4.3 is trained; outdated.
+
+```text
+  training (`dycon43/install.py:126-138`), and v4.3 has not been trained (`docs/ALGORITHMS.md:914`).
+```
+
+**Part 3** (line 1572 in commit `2986b33c`): the paired test has almost no advantage here.
+
+```text
+  It removes the seed effect shared by two runs (same seed, same episodes) and is the main test for the v4.2 and v4.3
+```
+
+**Part 4** (line 1696 in commit `2986b33c`): see 1.4.
+
+```text
+  `+AQMIX_memComm`). **Why:** `+AQMIX_memComm` has the same memory and the same information as DyCon v4; only the plan,
+```
+
+**Part 4.5** (line 1852 in commit `2986b33c`): the reason was a hypothesis that the data do not confirm.
+
+```text
+vector over the teammates' claims. **Why** (Research log §23.1): max fusion gives exact agreement per agent within
+the hops covered, where averaging gives only approximate agreement; and the critic should see what the teammates
+```
+
+**Part 4.5** (line 1922 in commit `2986b33c`): the labels miss almost every pick-up.
+
+```text
+- $\mathcal L_{int}$: the likelihood that the own job's decoded entry is the entry actually reached 12 steps later
+  (`:413-424`). It grounds the claim in what the agent then does.
+```
+
+**Part 4.5** (line 1958 in commit `2986b33c`): outdated status.
+
+```text
+- `noMap` (user arm added to campaign 2026-12-17 on 2026-12-18, **training now**): `v4.share_map: false`, so each agent
+```
+
+**Part 4.5** (line 1970 in commit `2986b33c`): outdated status.
+
+```text
+  $\lambda_{job}$, $\lambda_{pred}$, $\lambda_{int}$ ∈ {0, 0.2, 0.3}; done, Part 6.13; `archive/scripts/chain_20261217.sh:103-112`), and the planned chain arms
+  `noGRU`, `noMem`, `noPred`, `flatCert` ($p = 1$ for every claim), `noCtxQ`, `vdn` (`scripts/chain_ablations_20261217.sh`,
+  not started).
+```
+
+**Part 5** (line 2393 in commit `2986b33c`): outdated status.
+
+```text
+  `dycon42/config/v42_noMap.yaml` in the live tree), training now. The arm without map **memory** (map lifetimes 0)
+  is called `noMapMem` on this branch (`dycon42/config/v42_noMapMem.yaml`) and has not been trained. Neither has a
+```
+
+**Part 5.1** (line 2423 in commit `2986b33c`): the assumption has been checked.
+
+```text
+  assumption is not checked. Where both tests exist, both are given.
+```
+
+**Part 5.1** (line 2433 in commit `2986b33c`): user decision of 2027-01-01 (Q30).
+
+```text
+- Every table states whether it is "all seeds" or "trimmed". **The all-seeds table is the main result**
+  (Research log §15); the trimmed table is a sensitivity check.
+```
+
+**Part 5.2** (line 2580 in commit `2986b33c`): 3-seed numbers replaced by 12 seeds.
+
+```text
+   coach sees the whole state, so it is an information advantage, not a better learner. The task numbers say where
+   it shows. COPA lets fewer invaders reach home (0.9 against 1.3 for v4.2 and 1.5 for v4) but **collects fewer
+   resources than v4.2** (19.9 against 22.1). Its remaining advantage is therefore in how much each pick-up pays:
+   on the 3-seed runs, COPA's mean skill per pick-up was 0.651 against 0.554 for DyCon, because a global view can
+   send each robot to the colour it is good at (Research log §10.5). A decentralised team picks what is near.
+```
+
+**Part 5.3** (line 2636 in commit `2986b33c`): "removes the bad runs" is more than the data show.
+
+```text
+  seeds where v4 scored 123.1, 122.8 and 111.5. Where v4 trained well (143–151), v4.2 is within a few points. So
+  v4.2's main effect is to **remove v4's bad runs**, which is why its seed std is lower (10.2 against 14.7). Its best
+  seed (158.6) is also above v4's best (151.3), so the ceiling moved too, but less.
+```
+
+**Part 5.6** (line 2755 in commit `2986b33c`): wrong: the configuration trains with 3 to 5.
+
+```text
+The models are always **trained with 5-agent teams** and one invader. S3 and S4 test them with 3 and 4 agents;
+```
+
+**Part 5.6** (line 2790 in commit `2986b33c`): wrong: the configuration trains with 3 to 5.
+
+```text
+  defend less. No method collapses although none was trained with 3 or 4 agents. v4.2's defence success falls from
+```
+
+**Part 5.10** (line 2947 in commit `2986b33c`): see 1.4; v4.2 against memComm was missing.
+
+```text
+| 8 | v4's plan and consensus beat the same information without them (`+AQMIX_memComm`) | +8.8, Welch p = 0.079 (all); p = 0.022 (trimmed); p = 0.005 (first 6) | **borderline** |
+```
+
+**Part 5.10** (line 2953 in commit `2986b33c`): one collapsed seed had been left out after the result.
+
+```text
+| 14 | Full observation with memory is the ceiling of this task | `tr_AQF_mem` 177.8 against v4 142.5, +35.3, Welch p = 0.001 (4 v 5) | **solid for the gap**, small n (§5.2, 5-seed table) |
+```
+
+**Part 5.10** (line 2954 in commit `2986b33c`): outdated status.
+
+```text
+| 15 | v4.2's hand-coded map merge beats a learned merge | lmerge −6.2, paired p = 0.139 (6) | **not significant**; the no-map-sharing arm is still training (status 15:03; it has finished, row 16) |
+```
+
+**Part 5.11** (line 2993 in commit `2986b33c`): outdated status.
+
+```text
+    or multi-invader-map results for v4.2; **no results at all for v4.3**. The 2026-12-17 campaign (v4.2 noMap, K5 and
+    the coefficient arms) is still running (`r_evals/campaign_20261217/week_2026-12-18.md`); its results belong to
+    Part 6 when they arrive.
+```
+
+**Part 6.1** (line 3077 in commit `2986b33c`): the seed effect is not shared between runs.
+
+```text
+  knockouts (the same checkpoint evaluated twice). Pairing removes the seed effect, which dominates: the per-seed
+```
+
+**Part 6.13** (line 3714 in commit `2986b33c`): the loss did not do what the arms were meant to test.
+
+```text
+- **The intent loss is the lead to follow.** Its two outer values are the two largest losses (about −15) and its middle value
+  (0.2) costs nothing (−2.2). That is the shape of an optimum near 0.1 to 0.2, but it rests on 6 seeds per arm, and a
+  jump from −2.2 at 0.2 to −14.7 at 0.3 is steep. It needs more seeds before it counts as a result.
+```
+
+**Part 6.14** (line 3740 in commit `2986b33c`): outdated status.
+
+```text
+| 11-12 | Test-time robustness and knockouts | §6.2, §6.4 | not started (evaluation only, needs no training) |
+| 13 | Generalisation sets (S3, S4, D3to5, D5to3, Dvar, S5_inv2, S5_inv3) | Part 5.6 | not started |
+```
+
+**Part 6.15** (line 3778 in commit `2986b33c`): 6 seeds were compared with 12.
+
+```text
+   points and falls below A-QMIX with memory and radio (125.3 on 12 seeds). It is used in training only, so it costs nothing at execution.
+```
+
+**Part 6.16** (line 3910 in commit `2986b33c`): job conflicts are recorded.
+
+```text
+sizes, radii and seed counts**: no 6-seed arm detects a loss below about 9-14 points (§6.1), and none of the
+agreement ablations has been measured for agreement-specific benefits such as fewer conflicting targets, which
+`dycon42/homogeneity.py` measures and the reward alone may hide. Second, the largest single effects (radius, global view) are properties of the task's information
+```
+
+**Part 7.1** (line 3943 in commit `2986b33c`): outdated status.
+
+```text
+   not the exchange of claims. The candidates are the map sharing (arm `noMap`, training now), the learned proposals
+```
+
+**Part 7.2** (line 3981 in commit `2986b33c`): user decision of 2027-01-01 (Q26).
+
+```text
+| 11 | The v4 ablations repeated on v4.2, 15 tests (Research log §21, §23.7) | **partly answered** | done: 12 seeds, radius 0.2 L, noCons, lmerge, homogeneity. Training: noMap. Queued: K5, 9 coefficient arms. Not started: tests 3, 6, 8, 10-13 (table in §7.7.6). Update 20:12 JST: noMap done (−12.6, paired p = 0.077, Welch p = 0.033; §6.10); K5 training; 9 coefficient arms queued. Update 2026-12-23: K5 and the 9 coefficient arms done (Parts 6.10, 6.13) | Part 6.14 |
+```
+
+**Part 7.2** (line 3987 in commit `2986b33c`): user decisions of 2027-01-01.
+
+```text
+| 17 | Multi-invader map; mode B with several invaders (Research log §21) | **postponed** (user, 2026-12-07) | one invader slot (`dycon4/tasks.py:77-84`); mode B refuses `n_invaders > 1` (`dycon/env/dynamic_env.py:203-205`) | §7.5 |
+| 18 | Agents are penetrable in training (Research log §21; user, 2026-12-12) | **open, not started** | soft MPE contact: `contact_force` 1e2, `contact_margin` 1e-3 (`copa/multiagent-particle-envs/multiagent/core.py:140-141`, `get_collision_force` at `:237`) | §7.5 |
+```
+
+**Part 7.2** (line 4005 in commit `2986b33c`): user decisions of 2027-01-01.
+
+```text
+| 30 | **An agent's own skills never reach its own decision** in v4.2, v4.3 and v4.4 (user, 2026-12-23; found by the reviews in `_review/`) | **open**: cause known, a one-setting fix exists, not trained | §7.3.8 |
+| 31 | **The labels of the intent loss `L_int` miss 98 to 99 % of the pick-ups** (reviews of 2026-12-23, M4; code checked): a resource moves elsewhere in the step in which it is taken, so the label never finds it (`dycon42/install.py:67-74`) | **open**; the λ_int arms (Part 6.13) do not test what they were meant to test | Part 6.13 |
+```
+
+**Part 7.2** (line 4008 in commit `2986b33c`): user decisions of 2027-01-01.
+
+```text
+| 33 | Paper ladder: what do the robots send in the first communication step, before they have a map? (user, 2026-12-27; the A-QMIX radio arm sends the map, `dycon4/aqmix_comm.py`) | **open, user decision** | Part 6.8 |
+| 34 | Paper ladder: which hard-coded consensus stands before the learned one, v4.3's rule or v4's averaging? (user, 2026-12-27) | **open, user decision** | Part 4.4, 4.6 |
+```
+
+**Part 7.3.2** (line 4089 in commit `2986b33c`): outdated, and job conflicts are recorded.
+
+```text
+- Whether a *fixed* agreement is as good as a learned one. No fixed agreement has ever been trained. v4.3 is that
+  arm (Part 1.7).
+- Whether agreement helps under the conditions it was built for: joins and leaves, several invaders, a worse radio.
+  None has been tested with a consensus ablation (Part 1.6, point 6).
+- Whether agreement improves things that reward does not show at n = 6: fewer conflicting targets, fewer job
+  switches, a lower `cons_disagree`. No arm has recorded these (§7.7.3).
+```
+
+**Part 7.3.2** (line 4096 in commit `2986b33c`): v4.3 and noCons differ in more than the agreement.
+
+```text
+**The cleanest available comparison** is v4.3 against v4.2 noCons (152.6). Both have the same learned predictions;
+one has a guaranteed agreement and the other has no exchange at all. A difference there would measure what *agreeing*
+adds over *predicting* (Part 1.7, outcome table).
+```
+
+**Part 7.3.5** (line 4184 in commit `2986b33c`): half of the gap is not about information of the world.
+
+```text
+COPA's coach sees the whole state, so the gap is an information gap, not a learning gap (Research log §10.5; Part
+```
+
+**Part 7.3.5** (line 4189 in commit `2986b33c`): done on 12 seeds.
+
+```text
+Since a pick-up pays 10 × the agent's skill for that colour (Research log §2.4), COPA's remaining lead must come from
+defence and from **which** resource each agent picks. On the 3-seed runs of 2026-11-24, COPA's skill per pick-up was
+0.651 against DyCon's 0.554 (Research log §10.5).
+
+**Open.** The skill-per-pick-up decomposition of Research log §10.5 has not been redone for v4 or v4.2 on 12 seeds.
+It is an evaluation-only step (§7.7.5). It would say how much of the remaining 20 points is colour choice (which needs
+knowing *other* agents' skills and *far* resources: information a claim exchange could carry) and how much is
+defence (which needs seeing the invader early: perception). At 0.2 L, COPA (3 seeds) is no longer ahead of v4.2:
+146.4 against 154.9, Welch p = 0.329 (Part 5.4). That points at perception, with the caveat of §7.3.7, item 2.
+```
+
+**Part 7.3.8** (line 4243 in commit `2986b33c`): v4's scorer reads the skills and v4 still chooses colours at random.
+
+```text
+  (`dycon42/agent.py:217`). The response and the Q-head do not read them either. The skills were lost in that step.
+```
+
+**Part 7.3.8** (line 4266 in commit `2986b33c`): user decision of 2027-01-01.
+
+```text
+**Test proposed, not scheduled.** v4.2 with `v4.c_in_encoder: true` and nothing else changed, 6 seeds, paired against `tr_A_v42`
+(about 11 h). If the reward rises clearly, v4.3, v4.4 and the v4.2 ablations need the setting too, because all of them train
+without it.
+```
 
 ---
 

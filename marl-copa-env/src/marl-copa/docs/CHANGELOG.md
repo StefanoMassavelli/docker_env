@@ -5,6 +5,11 @@ Newest first. Frozen in every entry:
 - the approved scenario sets (val, val35, S3, S4, S5, D3to5, D5to3, Dvar) and their seeds;
 - the 145-step test protocol.
 
+## 2027-01-01: report corrected after the reviews of 2026-12-27
+- 45 passages of `docs/TECHNICAL_REPORT.md`, Parts 1 to 7: intent-loss labels, training team sizes (3 to 5), conflict rates, own
+  skills, v4.2 against A-QMIX with memory and radio (+19.3), status of finished runs, pairing, decisions of 2027-01-01.
+- The replaced text is kept word for word in the new Appendix A2. No result file changed.
+
 ## 2027-01-01: files tidied before the v4.5 / v4.6 campaign
 - Finished campaign scripts moved from `scripts/` to `archive/scripts/`; the ablation chain's logs and summary to
   `results/2026-12-23_ablation-chain/data/`; the campaign summary from `docs/` to `results/2026-12-17_campaign/data/`.
