@@ -11,9 +11,13 @@ Map, encoder, tasks, own values and losses are v4.5's. What differs, per step of
 
 Training: gradients flow through the messages, in two ways.
 * TD loss: the chosen job and target enter Q as a straight-through choice over the softmax of the final scores.
-* ``L_neg``: minus the expected team pay-off of the soft choices when a target claimed by two robots pays nobody,
-  ``sum_k sum_i w_i[k] v_i[k] prod_{j != i} (1 - w_j[k])``, ``v`` = the value targets of L_val. It tells a robot to leave a
-  task to a teammate that gains more. The TD loss alone only makes Q more accurate, it does not prefer better choices.
+* ``L_neg``: minus the expected team pay-off of the soft choices under the last check, where a target claimed twice goes to
+  the higher score: ``sum_k sum_i w_i[k] v_i[k] prod_{j ahead of i} (1 - w_j[k])``, ``v`` = the value targets of L_val. A robot
+  learns to leave a task to a teammate that gains more, and to look for another one when a teammate is ahead. Plus the
+  entropy of the choice: the best score is then the own gain times the chance that nobody ahead takes the task, minus
+  what the teammates behind lose. Without it every score ran to the limit :data:`MOVE` and the tasks looked alike.
+  (First version: a target claimed twice paid nobody. Similar robots then all scored below 0 and nobody went.)
+  The TD loss alone only makes Q more accurate, it does not prefer better choices.
 
 Twin (``v45.exchange: false``): no scores and no ``m`` are sent; teammates' final scores come from the predictor.
 """
@@ -95,7 +99,7 @@ class V46Agent(V45Agent):
         super().__init__(cfg, dims)
         if self.hand:
             raise ValueError('DyCon v4.6 needs learned values: v45.values must be learned')
-        self.lambda_neg = float(cfg.v46.lambda_neg)
+        self.lambda_neg, self.td_choice = float(cfg.v46.lambda_neg), bool(cfg.v46.td_choice)
         self.talk = Negotiator(self.hidden)
 
     def own_row(self, *args):
@@ -147,15 +151,18 @@ class V46Agent(V45Agent):
         """Softmax over [private option; tasks] of the final scores ``[B, N, 1 + K]``; an explored choice has no gradient."""
         s = torch.where(talk['valid'] > 0, talk['s'].clamp(-G_MAX, G_MAX), torch.full_like(talk['s'], -1e9))
         talk['w'] = torch.softmax(torch.cat([torch.zeros_like(s[..., :1]), s], -1), -1)
-        return torch.where(talk['explored'].unsqueeze(-1), talk['w'].detach(), talk['w'])
+        return torch.where(talk['explored'].unsqueeze(-1), talk['w'].detach(), talk['w']) if self.td_choice else None
 
     def stash_extra(self, talk):
         return dict(shown=talk['s'].clamp(-G_MAX, G_MAX), w=talk['w'])
 
     def step_loss(self, s, target, ok):
-        """``L_neg`` of one step: minus the expected team pay-off per robot; a target claimed twice pays nobody."""
+        """``L_neg`` of one step: minus the expected team pay-off per robot; a target claimed twice goes to the higher score."""
         w = s['w'][..., 1:] * s['alive'].unsqueeze(-1)                                 # [B, N, K]
         N = w.shape[1]
-        eye = torch.eye(N, dtype=torch.bool, device=w.device).view(1, N, N, 1)
-        alone = torch.where(eye, torch.ones_like(w).unsqueeze(1), 1 - w.unsqueeze(1)).prod(2)      # prod_{j != i} (1 - w_j)
-        return -(w * target * ok * alone).sum() / s['alive'].sum().clamp_min(1)
+        sc, idx = s['shown'].detach(), torch.arange(N, device=w.device)
+        mine, other = sc.unsqueeze(2), sc.unsqueeze(1)                                 # [B, i, 1, K], [B, 1, j, K]
+        ahead = (other > mine) | ((other == mine) & (idx.view(1, 1, N, 1) < idx.view(1, N, 1, 1)))
+        free = torch.where(ahead, 1 - w.unsqueeze(1), torch.ones_like(w).unsqueeze(1)).prod(2)      # nobody ahead takes it
+        entropy = -(s['w'] * s['w'].clamp_min(1e-9).log()).sum(-1) * s['alive']
+        return -((w * target * ok * free).sum() + entropy.sum()) / s['alive'].sum().clamp_min(1)

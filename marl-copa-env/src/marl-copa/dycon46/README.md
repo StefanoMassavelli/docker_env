@@ -26,8 +26,8 @@ As v4.5. A row on the radio has 37 numbers instead of 20 (version and hidden mes
 ### Where the learning is
 v4.5's three losses, plus two paths into the messages:
 - the TD loss of the team, through a straight-through choice of the task;
-- `L_neg` (weight 0.1): the expected team pay-off of the choices, when a target claimed by two robots pays nobody. It teaches a robot
-  to leave a task to a teammate that gains more. **Added to the approved design**: the TD loss alone makes Q more accurate, but
+- `L_neg`: the expected team pay-off of the choices, when a target claimed by two robots goes to the higher score. It teaches a
+  robot to leave a task to a teammate that gains more, and to look for another one. **Added to the approved design**: the TD loss alone makes Q more accurate, but
   does not prefer better choices.
 
 The last layer starts at 0, so an untrained v4.6 begins with v4.5's values as scores.

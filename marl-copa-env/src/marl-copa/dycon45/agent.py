@@ -343,7 +343,10 @@ def value_losses(agent, learner, b):
         N = s['alive'].shape[1]
         off = 1 - torch.eye(N, device=al.device)
         both = s['v_pred'] * s['valid'].unsqueeze(1) * (s['known'] * off).unsqueeze(-1) * al.unsqueeze(1) * al.unsqueeze(2)
-        l_pred = l_pred + (((s['g_pred'] - s.get('shown', s['gain']).detach().unsqueeze(1)) ** 2) * both).sum() / both.sum().clamp_min(1)
+        said = s.get('shown', s['gain']).detach().unsqueeze(1)
+        n_both = both.sum().clamp_min(1)
+        scale = ((said ** 2 * both).sum() / n_both).clamp_min(1)                       # v4.6's scores are larger than v4.5's gains
+        l_pred = l_pred + (((s['g_pred'] - said) ** 2) * both).sum() / n_both / scale
     n = max(1, len(steps))
     l_int = zero
     if 'intent_label' in b and steps:

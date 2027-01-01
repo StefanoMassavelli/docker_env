@@ -118,9 +118,30 @@ class TestV46(unittest.TestCase):
         opt = torch.optim.Adam([score], 0.05)
         for _ in range(600):
             w = torch.softmax(torch.cat([torch.zeros(1, 2, 1), score], -1), -1)
-            loss = ag.step_loss(dict(w=w, alive=torch.ones(1, 2)), v, torch.ones(1, 2, 2))
+            loss = ag.step_loss(dict(w=w, shown=score, alive=torch.ones(1, 2)), v, torch.ones(1, 2, 2))
             opt.zero_grad(); loss.backward(); opt.step()
         self.assertEqual(score.argmax(-1).tolist(), [[0, 1]])                            # robot 1 leaves task 0 to robot 0
+
+    def test_best_scores_have_the_size_of_the_gains(self):
+        _, _, _, ag = T45.build('v46')
+        score = torch.zeros(1, 1, 3, requires_grad=True)
+        v = torch.tensor([[[2.0, 0.5, -1.0]]])                                           # alone: score = own gain
+        opt = torch.optim.Adam([score], 0.02)
+        for _ in range(1500):
+            w = torch.softmax(torch.cat([torch.zeros(1, 1, 1), score], -1), -1)
+            loss = ag.step_loss(dict(w=w, shown=score, alive=torch.ones(1, 1)), v, torch.ones(1, 1, 3))
+            opt.zero_grad(); loss.backward(); opt.step()
+        self.assertTrue(torch.allclose(score, v, atol=0.05), score)
+
+    def test_negotiation_loss_does_not_make_everybody_wait(self):
+        _, _, _, ag = T45.build('v46')
+        score = (0.01 * torch.randn(1, 5, 1, generator=torch.Generator().manual_seed(0))).requires_grad_(True)
+        opt = torch.optim.Adam([score], 0.05)                                            # five equal robots, one task
+        for _ in range(600):
+            w = torch.softmax(torch.cat([torch.zeros(1, 5, 1), score], -1), -1)
+            loss = ag.step_loss(dict(w=w, shown=score, alive=torch.ones(1, 5)), torch.ones(1, 5, 1), torch.ones(1, 5, 1))
+            opt.zero_grad(); loss.backward(); opt.step()
+        self.assertEqual(int((claim_check(score.detach(), torch.ones(1, 5, 1)) >= 0).sum()), 1)
 
     def test_short_training_and_children(self):
         from dycon45.install import rewrite_cmd

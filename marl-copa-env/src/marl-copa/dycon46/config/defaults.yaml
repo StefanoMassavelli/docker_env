@@ -1,4 +1,5 @@
 # DyCon v4.6 section, added at load time by dycon46/install.py. Everything else of v4.6 is in the v45 section.
 v46:
   enabled: false           # true = learned negotiation in place of v4.5's exact solver (dycon46/agent.py)
-  lambda_neg: 0.1          # L_neg: minus the expected team pay-off of the soft choices (a target claimed twice pays nobody)
+  td_choice: true          # true = the TD loss also changes the scores and messages (straight-through choice)
+  lambda_neg: 0.1          # L_neg: minus the expected team pay-off of the soft choices (a target claimed twice goes to the higher score)
