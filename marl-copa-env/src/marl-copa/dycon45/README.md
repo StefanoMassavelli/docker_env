@@ -33,7 +33,8 @@ robots that hear each other directly.
 
 ### Where the learning is
 - **Value network**, shared by all robots and tasks. Target: `dQ_tot/dQ_i x (max Q_i(task) - max Q_i(private option))`, so the
-  gains of different robots can be compared. MSE, weight 0.1.
+  gains of different robots can be compared. Measured in units of 0.05, the usual gap between two jobs in trained agents.
+  MSE, weight 0.1.
 - **Predictor** of a teammate's gains, for robots not heard for more than 6 steps (and for the twin). MSE, 0.1.
 - **Intent loss**: a second output of the value network predicts the first landmark the robot really uses in the next 12 steps.
   The label comes from the environment (`touch`), recorded before a taken resource reappears elsewhere. Cross-entropy, 0.1.

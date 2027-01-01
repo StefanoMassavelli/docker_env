@@ -21,7 +21,7 @@ Arms: ``exchange: false`` (twin, ladder step 6): the gains are not sent; the tea
 ``values: hand`` (ladder step 7): :func:`dycon45.tasks45.hand_values` in place of both networks.
 ``encoder: local``: map and teammates are not tokens of the encoder (v4.2's information flow), own skills still are.
 
-Training (:func:`value_losses`): the value's target is ``dQ_tot/dQ_i (max_a Q_i(task k) - max_a Q_i(private))``, which
+Training (:func:`value_losses`): the value's target is ``dQ_tot/dQ_i (max_a Q_i(task k) - max_a Q_i(private)) / UNIT``, which
 makes the gains of different robots comparable. Exploration: with probability eps a robot claims one random task.
 """
 import torch
@@ -44,6 +44,8 @@ GAINS = slice(META, D_ROW)
 NO = -1000.0                                                 # "cannot do this task"
 CLAIM = 100.0                                                # gain of an explored task: wins the assignment
 G_MAX = 50.0                                                 # learned gains are clipped to +-G_MAX
+UNIT = 0.05                                                  # a learned gain of 1 = 0.05 of Q_tot: the usual gap between two
+                                                             # jobs in trained v4.2 agents (median 0.03, 2026-12 seeds)
 N_FEAT = 10
 
 
@@ -320,7 +322,7 @@ def plan_disagreement(task, heard, alive):
 def value_losses(agent, learner, b):
     """``(named losses, statistics)`` of the stashed online steps of one batch of windows.
 
-    * ``L_val``: own gains vs ``dQ_tot/dQ_i (max_a Q_i(task) - max_a Q_i(private))``, MSE over the tasks the robot can do;
+    * ``L_val``: own gains vs ``dQ_tot/dQ_i (max_a Q_i(task) - max_a Q_i(private)) / UNIT``, MSE over the tasks the robot can do;
     * ``L_pred``: predicted gains of a teammate vs that teammate's own gains (stop-gradient), MSE;
     * ``L_int``: cross-entropy of the second output vs the first landmark the robot really used in the next 12 steps.
     """
@@ -331,7 +333,7 @@ def value_losses(agent, learner, b):
         al = s['alive'].unsqueeze(-1)
         qa = s['q'].gather(-1, b['a'][:, t].unsqueeze(-1)).squeeze(-1).requires_grad_(True)
         w = torch.autograd.grad(learner._mix(learner.mixer, b, t, qa).sum(), qa)[0].detach()          # dQ_tot / dQ_i
-        target = (w.unsqueeze(-1) * s['diff']).clamp(-G_MAX, G_MAX)
+        target = (w.unsqueeze(-1) * s['diff'] / UNIT).clamp(-G_MAX, G_MAX)
         ok = s['valid'] * s['can'] * al
         l_val = l_val + (((s['gain'] - target) ** 2) * ok).sum() / ok.sum().clamp_min(1)
         size = size + (target.abs() * ok).sum() / ok.sum().clamp_min(1)
