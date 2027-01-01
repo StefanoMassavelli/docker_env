@@ -10,6 +10,8 @@ condition); carrying only changes the target of a harvest job.
 
 Map memory of agent i, per landmark k = 0..7 (0 home, 1-6 resources, colour (k - 1) mod 3, 7 invader):
 ``M_i[k] = (info, present, x, y, age)``; positions in sim units (mode A) or p / L (mode B + ego); age in steps.
+Several invaders (test sets ``*_inv2`` / ``*_inv3``): an agent that reads the map as tokens may hold one slot per invader
+(7, 8, 9; ``all_invaders``); v4 to v4.4 have a fixed-size input and keep one slot, the nearest invader in view.
 
 The plan is decoded into ONE target by a deterministic rule; positions are never averaged.
 """
@@ -60,8 +62,10 @@ class MapParams:
 
 
 # ----------------------------------------------------------------------------- local inputs
-def local_inputs(obs, mode, alive):
+def local_inputs(obs, mode, alive, all_invaders=False):
     """Agent i's own position, held colour, home position and landmark sightings (local keys only).
+
+    ``all_invaders``: one entry per invader (``8`` below becomes ``7 + n_invaders``) instead of the nearest seen one.
 
     Returns:
         dict ``own [B,N,2]``, ``hold [B,N,4]``, ``home [B,N,2]``, ``seen [B,N,8]``, ``pos [B,N,8,2]``,
@@ -72,37 +76,42 @@ def local_inputs(obs, mode, alive):
         o = obs['o']
         N = o.shape[1]
         own, hold = o[..., 2:4], o[..., 4:8]
-        seen = obs['m'][:, :, N:N + N_LM] * a1
-        pos = obs['e'][:, None, :N_LM, :2].expand(-1, N, -1, -1)
-        if obs['e'].shape[1] > N_LM:            # several invaders (evaluation sets S5_inv2/3): the map's invader slot
-            inv_seen = obs['m'][:, :, N + N_LM - 1:] * a1                               # tracks the nearest seen one
-            inv_pos = obs['e'][:, None, N_LM - 1:, :2]                                  # [B,1,k,2]
-            d = (inv_pos - obs['o'][..., None, 2:4]).norm(dim=-1)                       # [B,N,k]
-            k = torch.where(inv_seen > 0, d, torch.full_like(d, BIG)).argmin(-1)        # [B,N]
-            seen = torch.cat([seen[..., :N_LM - 1], torch.gather(inv_seen, 2, k.unsqueeze(-1))], -1)
-            near = torch.gather(inv_pos.expand(-1, N, -1, -1), 2, k.view(*k.shape, 1, 1).expand(-1, -1, 1, 2))
-            pos = torch.cat([pos[:, :, :N_LM - 1], near], 2)
+        seen = obs['m'][:, :, N:] * a1
+        pos = obs['e'][:, None, :, :2].expand(-1, N, -1, -1)
         age = torch.zeros_like(seen)
         home = obs['e'][:, None, HOME, :2].expand(-1, N, -1)
     else:
         sf = obs['ob_self']
         N = sf.shape[1]
         own, hold, home = sf[..., 12:14], sf[..., 2:6], sf[..., 16:18]
-        seen = obs['ob_mask'][:, :, N:N + N_LM] * a1
-        tok = obs['ob_tok'][:, :, N:N + N_LM]
+        seen = obs['ob_mask'][:, :, N:] * a1
+        tok = obs['ob_tok'][:, :, N:]
         pos, age = tok[..., :2], tok[..., -1] * seen
+    if seen.shape[-1] > N_LM and not all_invaders:      # one invader slot: the nearest invader in view
+        d = (pos[:, :, INVADER:] - own.unsqueeze(-2)).norm(dim=-1)                      # [B,N,k]
+        k = INVADER + torch.where(seen[..., INVADER:] > 0, d, torch.full_like(d, BIG)).argmin(-1, keepdim=True)
+        seen = torch.cat([seen[..., :INVADER], seen.gather(2, k)], -1)
+        age = torch.cat([age[..., :INVADER], age.gather(2, k)], -1)
+        pos = torch.cat([pos[:, :, :INVADER], pos.gather(2, k.unsqueeze(-1).expand(-1, -1, 1, 2))], 2)
     return dict(own=own * a1, hold=hold * a1, home=home * a1, seen=seen, pos=pos * seen.unsqueeze(-1), age=age)
 
 
 # ----------------------------------------------------------------------------- map operations
-def init_map(B, N, device):
+def init_map(B, N, device, n_lm=N_LM):
     """Empty map ``[B, N, 8, 5]`` (home is written by the first :func:`observe`)."""
-    return torch.zeros(B, N, N_LM, MAP_FIELDS, device=device)
+    return torch.zeros(B, N, n_lm, MAP_FIELDS, device=device)
+
+
+def fit_map(M, n_lm):
+    """``M`` with empty invader slots added up to ``n_lm`` landmarks (the first step of an episode with more invaders)."""
+    if M.shape[2] >= n_lm:
+        return M
+    return torch.cat([M, M.new_zeros(*M.shape[:2], n_lm - M.shape[2], MAP_FIELDS)], 2)
 
 
 def _ttl(prm, pres, device):
     """Validity limit per entry: ttl of a present landmark of that kind, or the absent ttl."""
-    present = torch.tensor(prm.ttl_present, device=device)
+    present = torch.tensor(prm.ttl_present + prm.ttl_present[-1:] * (pres.shape[-1] - N_LM), device=device)
     return torch.where(pres > 0, present, torch.full_like(present, prm.ttl_absent))
 
 
@@ -124,12 +133,12 @@ def observe(M, inp, prm, alive):
     """
     info, pres = M[..., F_INFO], M[..., F_PRES]
     pos, age = M[..., F_X:F_Y + 1], (M[..., F_AGE] + 1) * info
-    # 1. The invader moves straight home: predicted one step; marked absent at the breach radius.
-    moving = info[..., INVADER] * pres[..., INVADER]
-    p_inv = advance_invader(pos[..., INVADER, :], moving, prm.speed)
+    # 1. Every invader moves straight home: predicted one step; marked absent at the breach radius.
+    moving = info[..., INVADER:] * pres[..., INVADER:]
+    p_inv = advance_invader(pos[..., INVADER:, :], moving, prm.speed)
     breach = moving * (p_inv.norm(dim=-1) <= prm.breach).float()
-    pos = torch.cat([pos[..., :INVADER, :], p_inv.unsqueeze(-2)], -2)
-    pres = torch.cat([pres[..., :INVADER], (pres[..., INVADER] * (1 - breach)).unsqueeze(-1)], -1)
+    pos = torch.cat([pos[..., :INVADER, :], p_inv], -2)
+    pres = torch.cat([pres[..., :INVADER], pres[..., INVADER:] * (1 - breach)], -1)
     # 2. Expiry.
     info = info * (age <= _ttl(prm, pres, M.device)).float()
     # 3. Own sighting (fresher than what is remembered).
@@ -147,11 +156,11 @@ def observe(M, inp, prm, alive):
         pres = pres * (1 - empty)
         age = age * (1 - empty)
     # 5. Home: fixed and always known.
-    k0 = torch.zeros(N_LM, device=M.device)
+    k0 = torch.zeros(M.shape[2], device=M.device)
     k0[HOME] = 1
     info = torch.maximum(info, k0)
     pres = torch.maximum(pres, k0)
-    pos = torch.where(k0.view(1, 1, N_LM, 1) > 0, inp['home'].unsqueeze(-2), pos)
+    pos = torch.where(k0.view(1, 1, -1, 1) > 0, inp['home'].unsqueeze(-2), pos)
     age = age * (1 - k0)
     return pack(info, pres, pos, age, alive)
 
@@ -171,7 +180,7 @@ def psi_from_map(own, hold, M, prm):
 
 def map_from_psi(psi, prm):
     """Map ``[..., 8, 5]`` carried in psi (ages back in steps)."""
-    m = psi[..., 2 + N_HOLD:].reshape(*psi.shape[:-1], N_LM, MAP_FIELDS)
+    m = psi[..., 2 + N_HOLD:].unflatten(-1, (-1, MAP_FIELDS))
     return torch.cat([m[..., :F_AGE], m[..., F_AGE:] * prm.age_scale], -1)
 
 
@@ -194,10 +203,10 @@ def merge(M, psi_in, direct, delay, prm, alive):
     cand = torch.where(valid > 0, l_age.unsqueeze(1).expand_as(valid), torch.full_like(valid, BIG))
     best_age, idx = cand.min(2)                                                      # [B,i,8]
     src = Ml.unsqueeze(1).expand(-1, M.shape[1], -1, -1, -1)                         # [B,i,l,8,5]
-    best = torch.gather(src, 2, idx.view(*idx.shape[:2], 1, N_LM, 1).expand(-1, -1, 1, -1, MAP_FIELDS)).squeeze(2)
-    inv = best[..., INVADER, F_X:F_Y + 1]
-    inv = advance_invader(inv, best[..., INVADER, F_PRES] * delay.to(M.dtype).view(-1, 1), prm.speed)
-    best_pos = torch.cat([best[..., :INVADER, F_X:F_Y + 1], inv.unsqueeze(-2)], -2)
+    best = torch.gather(src, 2, idx.view(*idx.shape[:2], 1, -1, 1).expand(-1, -1, 1, -1, MAP_FIELDS)).squeeze(2)
+    inv = best[..., INVADER:, F_X:F_Y + 1]
+    inv = advance_invader(inv, best[..., INVADER:, F_PRES] * d, prm.speed)
+    best_pos = torch.cat([best[..., :INVADER, F_X:F_Y + 1], inv], -2)
     own_age = torch.where(M[..., F_INFO] > 0, M[..., F_AGE], torch.full_like(best_age, BIG))
     take = (best_age < own_age).float()
     take = torch.cat([torch.zeros_like(take[..., :1]), take[..., 1:]], -1)           # never home

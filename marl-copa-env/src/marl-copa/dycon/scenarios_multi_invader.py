@@ -46,6 +46,12 @@ def n_invaders_of(scenarios):
     return 1 + max((len(sc.get('extra_invaders') or []) for sc in scenarios), default=0)
 
 
+def set_env_for(cfg, scenarios):
+    """Set ``env.n_invaders`` and ``env.scarce`` from a scenario list (every evaluator calls this)."""
+    cfg.env.n_invaders = n_invaders_of(scenarios)
+    cfg.env.scarce = any(sc.get('resources_on') for sc in scenarios)
+
+
 def main(argv=None):
     """Create the missing sets (or check the stored ones)."""
     from dycon.env.scenario import SCENARIO_DIR, _encode, load_set, save_set

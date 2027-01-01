@@ -231,7 +231,9 @@ class TestModeAUnchanged(unittest.TestCase):
         """SHA-256 of every Mode A observation array (3 S5 scenarios x 145 steps) matches the recorded one."""
         import modeA_golden
         stored = json.loads(modeA_golden.GOLDEN.read_text())
-        self.assertEqual(modeA_golden.fingerprint(), stored)
+        now = modeA_golden.fingerprint()
+        self.assertEqual(set(now) - set(stored), {'touch'})        # added 2027-01-01: a label, never an agent input
+        self.assertEqual({k: now[k] for k in stored}, stored)
 
 
 if __name__ == '__main__':

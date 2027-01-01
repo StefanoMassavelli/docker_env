@@ -1,4 +1,4 @@
-"""Several invaders at the same time (evaluation only; user request 2026-11-30).
+"""Several invaders at the same time, and scarce resources (evaluation only; user requests 2026-11-30 and 2027-01-01).
 
 COPA's ``mpe84`` task has exactly one invader (landmark 7) and its code is not edited. :class:`MultiInvaderScenario`
 extends :class:`dycon.env.dynamic_env.DynamicScenario` with extra invader landmarks 8, 9, ... that behave exactly
@@ -11,7 +11,10 @@ like COPA's invader: size 0.03, spawn on the radius-1.42 circle, walk 0.05 sim p
 
 With a single invader every line is COPA's, in the same order, with the same random draws. Each invader has its own
 respawn timer. The stored scenario carries the extra start positions in ``extra_invaders`` (sets ``S5_inv2`` /
-``S5_inv3``, :mod:`dycon.scenarios_multi_invader`). Mode A only (mode B's sensing has a fixed landmark count).
+``S5_inv3``, :mod:`dycon.scenarios_multi_invader`).
+
+Scarce resources (sets ``S5_scarce*``, :mod:`dycon.scenarios_scarce`): only the landmarks in ``resources_on`` exist, and a
+taken resource reappears ``return_delay`` steps after the pick-up (COPA: all six, 0 steps).
 """
 import numpy as np
 
@@ -19,13 +22,14 @@ from dycon.env.dynamic_env import DynamicScenario, INVADER_LANDMARK
 
 
 class MultiInvaderScenario(DynamicScenario):
-    """:class:`DynamicScenario` with ``n_invaders`` invaders (landmarks 7, 8, ...)."""
+    """:class:`DynamicScenario` with ``n_invaders`` invaders (landmarks 7, 8, ...) and optional scarce resources."""
 
     def __init__(self, n_slots, n_invaders):
-        """``n_invaders >= 2`` (one invader is the plain :class:`DynamicScenario`)."""
+        """``n_invaders >= 1`` (with 1 and six resources: the same episodes as :class:`DynamicScenario`)."""
         super().__init__(n_slots)
-        if int(n_invaders) < 2:
-            raise ValueError('MultiInvaderScenario needs n_invaders >= 2')
+        if int(n_invaders) < 1:
+            raise ValueError('MultiInvaderScenario needs n_invaders >= 1')
+        self.wait = [0] * INVADER_LANDMARK       # steps until resource landmark i reappears
         self.n_invaders = int(n_invaders)
         self.invader_ids = list(range(INVADER_LANDMARK, INVADER_LANDMARK + self.n_invaders))
         self.respawn = [0] * self.n_invaders
@@ -57,6 +61,14 @@ class MultiInvaderScenario(DynamicScenario):
         for k, idx in enumerate(self.invader_ids[1:]):
             world.landmarks[idx].state.p_pos = np.array(extra[k], dtype=float)
             world.other_entities[idx][:2] = world.landmarks[idx].state.p_pos
+        self.resources_on = set(self.episode.get('resources_on') or range(1, INVADER_LANDMARK))
+        self.return_delay = int(self.episode.get('return_delay') or 0)
+        self.wait = [0] * INVADER_LANDMARK
+        for idx in range(1, INVADER_LANDMARK):
+            if idx not in self.resources_on:
+                world.landmarks[idx].alive = False
+                world.landmarks[idx].state.p_pos = np.zeros(2)
+                world.other_entities[idx][:2] = 0.0
         self.fill_observability_mask(world)
 
     # ----------------------------------------------------------------- reward
@@ -88,6 +100,7 @@ class MultiInvaderScenario(DynamicScenario):
         for lm in world.landmarks[1:7]:                  # 3. pick-up (COPA)
             if lm.alive and self.is_collision(agent, lm) and agent.hold == 0:
                 lm.alive = False
+                self.wait[world.landmarks.index(lm)] = self.return_delay
                 agent.hold = lm.type
                 reward += agent.attribute[agent.hold - 1] * 10
                 agent.at = lm.type
@@ -107,7 +120,9 @@ class MultiInvaderScenario(DynamicScenario):
             if i == 0:
                 continue
             if i < INVADER_LANDMARK:
-                if not lm.alive:                         # resource respawn: COPA's rule
+                if not lm.alive and i in self.resources_on and self.wait[i] > 0:
+                    self.wait[i] -= 1
+                elif not lm.alive and i in self.resources_on:      # resource respawn: COPA's rule
                     lm.alive = True
                     flag, pos = False, None
                     while not flag:

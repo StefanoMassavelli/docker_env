@@ -65,6 +65,24 @@
     "sha256": "22ed09d8a766846bdad16b11d5d4fa5f5f05abc1a07bfedc2abb31ad5e09935f",
     "size": 1000
   },
+  "S5_scarce": {
+    "generation_seed": "S5+scarce",
+    "generator_version": 1,
+    "sha256": "38f2dc060cae6b0c36401f88d665b511fa9123c894046a15614b5f29d513691c",
+    "size": 1000
+  },
+  "S5_scarce_inv2": {
+    "generation_seed": "S5_inv2+scarce",
+    "generator_version": 1,
+    "sha256": "ea9bfe388d1c847d98d836331f8bba8705a068e54826a5d1aa4be3184cce67d6",
+    "size": 1000
+  },
+  "S5_scarce_inv3": {
+    "generation_seed": "S5_inv3+scarce",
+    "generator_version": 1,
+    "sha256": "445547cdab5f5642e30a881f020a805ac02ed6a85bb5360330571a462fcf25b2",
+    "size": 1000
+  },
   "val": {
     "generation_seed": 7100001,
     "generator_version": 1,

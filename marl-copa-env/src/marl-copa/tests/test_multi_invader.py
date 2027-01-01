@@ -48,15 +48,19 @@ class TestMultiInvader(unittest.TestCase):
         """dycon.final_eval (2026-12-02): S5_inv2 / S5_inv3 are final-evaluation sets; the invader count comes from the set."""
         from dycon import final_eval
         from dycon.env.scenario import load_set
-        from dycon.scenarios_multi_invader import n_invaders_of
+        from dycon.scenarios_multi_invader import n_invaders_of, set_env_for
         self.assertEqual(final_eval.set_name('S5_inv3'), 'S5_inv3')
         self.assertEqual(final_eval.set_name('S5_inv2'), 'S5_inv2')
         with self.assertRaises(SystemExit):
             final_eval.set_name('S5_inv9')
         self.assertEqual([n_invaders_of(load_set(s)) for s in ('S5', 'S4', 'S3', 'S5_inv2', 'S5_inv3')], [1, 1, 1, 2, 3])
         src = Path(final_eval.__file__).read_text()
-        self.assertIn('cfg.env.n_invaders = n_invaders_of(scenarios)', src)      # set before the environments are built
-        self.assertLess(src.index('cfg.env.n_invaders = n_invaders_of(scenarios)'), src.index('venv = VecEnv(cfg'))
+        self.assertLess(src.index('set_env_for(cfg, scenarios)'), src.index('venv = VecEnv(cfg'))   # set before the env is built
+        from dycon import config as C
+        cfg = C.load()
+        for name, want in (('S5', (1, False)), ('S5_inv2', (2, False)), ('S5_scarce_inv3', (3, True))):
+            set_env_for(cfg, load_set(name))
+            self.assertEqual((cfg.env.n_invaders, cfg.env.scarce), want)
 
     def test_shapes_and_reward_bookkeeping(self):
         """3 invaders: entity / mask columns grow; the team reward equals the sum of the logged event rewards."""

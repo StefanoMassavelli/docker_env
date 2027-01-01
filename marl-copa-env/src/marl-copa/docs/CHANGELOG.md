@@ -5,6 +5,15 @@ Newest first. Frozen in every entry:
 - the approved scenario sets (val, val35, S3, S4, S5, D3to5, D5to3, Dvar) and their seeds;
 - the 145-step test protocol.
 
+## 2027-01-01: harder test maps, solid robots, invader slots (defaults unchanged)
+- New test sets `S5_scarce`, `S5_scarce_inv2`, `S5_scarce_inv3`: 4 resources (one per colour and one of a random colour), back 15
+  steps after the pick-up (`dycon/scenarios_scarce.py`, `dycon/env/multi_invader.py`). Test only.
+- `env.solid_agents` / `dycon.evaluate --solid`: agents cannot overlap. Off by default, test only.
+- Mode B environment accepts several invaders. The step dict gains `touch [N]`, the landmark used in the step (a label).
+- The A-QMIX agents with a map keep one slot per invader, with the same weights. Their older results on `S5_inv2` / `S5_inv3`
+  used one slot and are measured again. v4 to v4.4 keep one slot, the nearest invader.
+- Checked: stored S5 episodes of 7 runs replay identically.
+
 ## 2027-01-01: report corrected after the reviews of 2026-12-27
 - 45 passages of `docs/TECHNICAL_REPORT.md`, Parts 1 to 7: intent-loss labels, training team sizes (3 to 5), conflict rates, own
   skills, v4.2 against A-QMIX with memory and radio (+19.3), status of finished runs, pairing, decisions of 2027-01-01.

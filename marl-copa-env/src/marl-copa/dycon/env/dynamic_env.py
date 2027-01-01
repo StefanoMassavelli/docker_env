@@ -43,7 +43,6 @@ from environment.mpe84 import Scenario as CopaScenario   # noqa: E402  (needs pa
 from multiagent.environment import MultiAgentEnv          # noqa: E402
 
 COLORS = {1: 'red', 2: 'green', 3: 'blue'}
-N_LANDMARKS = 8
 INVADER_LANDMARK = 7       # landmark order: home, 6 resources, invader (COPA mpe84); mask column = n_slots + 7
 NO_EVENT = 10 ** 6    # "steps since last composition event" when there was none
 
@@ -91,6 +90,8 @@ class DynamicScenario(CopaScenario):
     def reset_world(self, world):
         """Apply ``self.episode``: active slots, characteristics, positions, RNG seed."""
         sc = self.episode
+        if sc.get('resources_on') and not hasattr(self, 'wait'):
+            raise ValueError('a scarce-resource scenario needs env.scarce = true')
         # Reproducible respawns / invader delays inside the inherited COPA code.
         np.random.seed(sc['env_seed'])
         self.t = 0
@@ -184,6 +185,26 @@ class DynamicScenario(CopaScenario):
             self.fill_observability_mask(world)
 
 
+def separate_agents(world, passes=100, tol=1e-9):
+    """Push overlapping active agents apart, half each, until every pair is at least in contact distance."""
+    agents = [a for a in world.agents if a.alive]
+    for _ in range(passes):
+        moved = False
+        for i, a in enumerate(agents):
+            for b in agents[i + 1:]:
+                delta = a.state.p_pos - b.state.p_pos
+                dist, need = float(np.hypot(*delta)), a.size + b.size
+                if dist >= need - tol:
+                    continue
+                unit = delta / dist if dist > 1e-9 else np.array([1.0, 0.0])
+                push = unit * (need - dist) / 2
+                a.state.p_pos = a.state.p_pos + push
+                b.state.p_pos = b.state.p_pos - push
+                moved = True
+        if not moved:
+            return
+
+
 class DynamicResourceEnv:
     """One dynamic-team environment with channel, sensing and event log.
 
@@ -200,15 +221,22 @@ class DynamicResourceEnv:
         self.n = cfg.env.n_slots
         self.max_steps = cfg.env.max_steps
         self.n_invaders = int(cfg.env.get('n_invaders', 1))
-        if self.n_invaders > 1:                   # evaluation sets S5_inv2 / S5_inv3 (dycon/env/multi_invader.py)
-            if cfg.obs.mode != 'A':
-                raise ValueError('env.n_invaders > 1 is implemented for observation mode A only')
+        self.multi = self.n_invaders > 1 or bool(cfg.env.get('scarce', False))
+        if self.multi:                            # test sets S5_inv* / S5_scarce* (dycon/env/multi_invader.py)
             from dycon.env.multi_invader import MultiInvaderScenario
             self.scenario = MultiInvaderScenario(self.n, self.n_invaders)
         else:
             self.scenario = DynamicScenario(self.n)
         world = self.scenario.make_world()
         world.observable_range = geo.rho_o    # = 0.2, COPA's value, derived from the brief
+        if cfg.env.get('solid_agents', False):    # test only: bodies cannot overlap (off = COPA's soft contact)
+            physics = world.step
+
+            def solid_step():
+                """COPA's physics step, then the remaining overlaps removed."""
+                physics()
+                separate_agents(world)
+            world.step = solid_step
         self.env = MultiAgentEnv(world, reset_callback=self.scenario.reset_world,
                                  reward_callback=self._observe_reward,
                                  observation_callback=self.scenario.observation,
@@ -220,7 +248,7 @@ class DynamicResourceEnv:
         # Mode B: cone of aperture fov_deg and length fov_range_m (converted with L, never hard-coded).
         # --ego: global-frame features with the agent's own pose (pose noise stubs in metres / degrees).
         self.sensing = OnboardSensing(geo.fov_range, geo.fov_rad, cfg.assumptions.modeB_track_ttl,
-                                      self.n, N_LANDMARKS, cfg.assumptions.modeB_heading_min_speed,
+                                      self.n, len(world.landmarks), cfg.assumptions.modeB_heading_min_speed,
                                       ego=bool(cfg.obs.get('ego', False)), L=geo.L,
                                       pose_sigma=float(cfg.obs.get('pose_sigma_m', 0)) / geo.metres_per_unit,
                                       heading_sigma=np.radians(float(cfg.obs.get('heading_sigma_deg', 0))))
@@ -243,10 +271,16 @@ class DynamicResourceEnv:
         invader state before/after the original callback.
         """
         held_before = int(agent.hold)
-        if self.n_invaders > 1:
-            return self._observe_reward_multi(agent, world, held_before)
+        home = world.landmarks[0]                 # an invader that touches home is a breach, never a catch
+        active = [lm.alive and not (k >= INVADER_LANDMARK and self.scenario.is_collision(home, lm))
+                  for k, lm in enumerate(world.landmarks)]
+        if self.multi:
+            reward = self._observe_reward_multi(agent, world, held_before)
+            self._record_touch(agent, world, active)
+            return reward
         invader_alive = bool(world.landmarks[7].alive)
         reward = float(self.scenario.reward(agent, world))
+        self._record_touch(agent, world, active)
         if not agent.alive:
             return reward
         step = self.t + 1          # the environment step being computed
@@ -257,6 +291,18 @@ class DynamicResourceEnv:
                 self.events.append(dict(step=step, event='breach', agent_id=None, reward=-4.0))
         self._log_task_events(agent, held_before, step)
         return reward
+
+    def _record_touch(self, agent, world, active):
+        """Landmark this agent used in this step (before a resource reappears elsewhere): label of the v4.5 intent loss."""
+        if not agent.alive or agent.at < 0:
+            return
+        if agent.at == 0:                         # delivered at home
+            self.touch[agent.i] = 0
+            return
+        kind = range(INVADER_LANDMARK, len(active)) if agent.at == 4 else range(1, INVADER_LANDMARK)
+        gone = [k for k in kind if active[k] and not world.landmarks[k].alive]
+        if gone:
+            self.touch[agent.i] = gone[0]
 
     def _observe_reward_multi(self, agent, world, held_before):
         """Several invaders: an invader that dies while touching home is a breach, otherwise the agent caught it."""
@@ -299,6 +345,7 @@ class DynamicResourceEnv:
         self.current = scenario
         self.scenario.set_episode(scenario)
         self.events = []
+        self.touch = np.full(self.n, -1, dtype=np.int64)
         self.t = 0
         self.env.reset()
         self.channel.reset(scenario['channel']['p_loss'], scenario['channel']['delay'], scenario['drop_seed'])
@@ -336,6 +383,7 @@ class DynamicResourceEnv:
         """
         n_events = len(self.events)
         n_comp = len(self.scenario.composition)
+        self.touch = np.full(self.n, -1, dtype=np.int64)
         _, rewards, _, _ = self.env.step(np.asarray(actions))
         self.t += 1
         alive = self.alive()
@@ -366,7 +414,8 @@ class DynamicResourceEnv:
         only accepts :data:`~dycon.modules.agent.LOCAL_KEYS`):
             ``vel [N,2]`` velocities; ``hold [N]`` colour carried (0 = none);
             ``at [N]`` task event of this step (1-3 collected colour, 4 caught
-            invader, 0 delivered, -1 nothing); ``lm_alive [L]`` landmark activity.
+            invader, 0 delivered, -1 nothing); ``touch [N]`` landmark index of that event (-1 nothing);
+            ``lm_alive [L]`` landmark activity.
 
         Reconnect ``obs`` option only: ``rc [N, 6]`` ghost-teammate features
         (:class:`dycon.reconnect.GhostTracker`), an agent-local input.
@@ -387,6 +436,7 @@ class DynamicResourceEnv:
                    vel=np.stack([a.state.p_vel for a in w.agents]).astype(np.float32),
                    hold=np.array([int(a.hold) if a.alive else 0 for a in w.agents], dtype=np.int64),
                    at=np.array([int(a.at) if a.alive else -1 for a in w.agents], dtype=np.int64),
+                   touch=self.touch.copy(),
                    lm_alive=np.array([float(lm.alive) for lm in w.landmarks], dtype=np.float32))
         if self.mode == 'B':
             out['ob_self'], out['ob_tok'], out['ob_mask'] = self.sensing.observe(w, self.t)

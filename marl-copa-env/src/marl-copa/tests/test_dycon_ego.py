@@ -158,7 +158,8 @@ class TestEgoConfig(unittest.TestCase):
         self.assertIn('--ego has no effect in observation mode A', buf.getvalue())
         self.assertFalse(cfg.obs.ego)
         stored = json.loads(modeA_golden.GOLDEN.read_text())
-        self.assertEqual(modeA_golden.fingerprint(mode='A', overrides={'obs': {'ego': True}}), stored)
+        self.assertEqual(modeA_golden.fingerprint(mode='A', overrides={'obs': {'ego': True}}, keys=set(stored)),
+                         stored)
 
     def test_mode_b_without_ego_unchanged(self):
         """Mode B without --ego: every observation array recorded before --ego existed is bit-for-bit equal."""

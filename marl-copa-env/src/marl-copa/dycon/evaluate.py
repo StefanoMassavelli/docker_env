@@ -250,6 +250,7 @@ def main(argv=None):
     parser.add_argument('--r_c', type=float, help='communication radius (fraction of L) at test time')
     parser.add_argument('--reconnect', choices=['off', 'rule'],
                         help='test-time override of the reconnection rule (obs / shaping change training only)')
+    parser.add_argument('--solid', action='store_true', help='agents cannot overlap (env.solid_agents)')
     parser.add_argument('--n_envs', type=int)
     parser.add_argument('--device', choices=['cpu', 'cuda'])
     parser.add_argument('--traces', action='store_true')
@@ -270,11 +271,14 @@ def main(argv=None):
                              % cfg.reconnect.mode)
         cfg.reconnect.mode = args.reconnect
     # Multi-invader sets (S5_inv2 / S5_inv3, dycon/scenarios_multi_invader.py): the environment needs the invader count.
-    from dycon.scenarios_multi_invader import n_invaders_of
+    from dycon.scenarios_multi_invader import n_invaders_of, set_env_for
     counts = {name: n_invaders_of(load_set(name)) for name in args.scenario_set}
     if len(set(counts.values())) > 1:
         raise SystemExit('evaluate the sets with different invader counts separately: %s' % counts)
-    cfg.env.n_invaders = next(iter(counts.values()))
+    if len({'scarce' in name for name in args.scenario_set}) > 1:
+        raise SystemExit('evaluate the scarce sets separately')
+    set_env_for(cfg, load_set(args.scenario_set[0]))
+    cfg.env.solid_agents = bool(args.solid)
     validate(cfg)
     out = args.output or args.checkpoint / ('eval-' + '-'.join(args.scenario_set))
     out.mkdir(parents=True, exist_ok=False)

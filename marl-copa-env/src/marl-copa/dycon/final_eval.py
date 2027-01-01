@@ -59,7 +59,8 @@ from dycon import paths
 
 RESULTS = paths.results_root('dycon')
 TEST_SETS = ('S5', 'S3', 'S4', 'D3to5', 'D5to3', 'Dvar',
-             'S5_inv2', 'S5_inv3')   # 2 / 3 simultaneous invaders (dycon/scenarios_multi_invader.py; 2026-12-02)
+             'S5_inv2', 'S5_inv3',   # 2 / 3 simultaneous invaders (dycon/scenarios_multi_invader.py; 2026-12-02)
+             'S5_scarce', 'S5_scarce_inv2', 'S5_scarce_inv3')   # 4 resources, back after 15 steps (dycon/scenarios_scarce.py; 2027-01-01)
 SET_ALIASES = {'D3->5': 'D3to5', 'D5->3': 'D5to3', 'd3->5': 'D3to5', 'd5->3': 'D5to3'}
 REWARD = 'reward'
 
@@ -72,7 +73,7 @@ def set_name(name):
     """Canonical stored-set name (``D3->5`` -> ``D3to5``); refuses sets that are not test sets."""
     name = SET_ALIASES.get(name, name)
     if name not in TEST_SETS:
-        raise SystemExit('unknown evaluation set %r; choose one of S5, S3, S4, D3->5, D5->3, Dvar, S5_inv2, S5_inv3' % name)
+        raise SystemExit('unknown evaluation set %r; choose one of %s' % (name, ', '.join(TEST_SETS)))
     return name
 
 
@@ -383,8 +384,8 @@ def evaluate_seed(run, run_id, ckpt, set_, episodes, out, obs_mode=None, device=
     if episodes > len(scenarios):
         raise SystemExit('set %s has only %d stored scenarios (asked for %d)' % (set_, len(scenarios), episodes))
     scenarios = scenarios[:episodes]
-    from dycon.scenarios_multi_invader import n_invaders_of
-    cfg.env.n_invaders = n_invaders_of(scenarios)        # 1 for every single-invader set; 2 / 3 for S5_inv2 / S5_inv3
+    from dycon.scenarios_multi_invader import set_env_for
+    set_env_for(cfg, scenarios)                          # invader count and scarce resources of the set
     paths.setup()
     from dycon.env.vec_env import VecEnv
     from dycon.methods import build, dims_from_obs

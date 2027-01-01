@@ -90,7 +90,9 @@ class AQAgent(nn.Module):
     def map_tokens(self, M):
         """``[B, N, 8, 9]`` map tokens and their visibility ``[B, N, 8]`` (info = 1)."""
         B, N = M.shape[:2]
-        typ = LM_TYPE.to(M.device).view(1, 1, tasks.N_LM, 5).expand(B, N, -1, -1)
+        typ = LM_TYPE.to(M.device)
+        typ = torch.cat([typ, typ[-1:].expand(M.shape[2] - tasks.N_LM, -1)], 0)       # one slot per invader
+        typ = typ.view(1, 1, -1, 5).expand(B, N, -1, -1)
         tok = torch.cat([M[..., tasks.F_X:tasks.F_Y + 1], typ, M[..., tasks.F_PRES:tasks.F_PRES + 1],
                          M[..., tasks.F_AGE:] / self.prm.age_scale], -1)
         return tok * M[..., tasks.F_INFO:tasks.F_INFO + 1], M[..., tasks.F_INFO]
@@ -119,7 +121,8 @@ class AQAgent(nn.Module):
         msgs, heard = [], torch.zeros(B, N, N, device=dev)
         mate_feat = None
         if self.use_map or self.use_comm:
-            inp = tasks.local_inputs(obs, 'A', alive)
+            inp = tasks.local_inputs(obs, 'A', alive, all_invaders=True)
+            M = tasks.fit_map(M, inp['seen'].shape[-1])
             M = tasks.observe(M, inp, self.prm, alive)
             psi = tasks.psi_from_map(inp['own'], inp['hold'], M, self.prm)
             zeros_known = torch.zeros(B, N, N, device=dev)
