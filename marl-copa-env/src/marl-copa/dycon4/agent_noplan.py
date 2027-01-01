@@ -33,16 +33,24 @@ from dycon4.aqmix_comm import LM_TYPE, MAP_TOKEN
 
 
 class MapTokenEncoder(LocalEncoder):
-    """v4's mode-A encoder plus 8 per-agent map tokens (one MHA over ``[own; agents; landmarks; map]``, own = query).
+    """v4's encoder plus 8 per-agent map tokens (one MHA over ``[own; agents; landmarks; map]``, own = query).
 
     Reuses ``agent_encode``, ``other_encode``, ``mha`` and ``personal`` of :class:`LocalEncoder`; adds ``map_encode``.
     """
-    def __init__(self, *args, **kwargs):
-        super().__init__('A', *args, **kwargs)
+    def __init__(self, *args, mode='A', **kwargs):
+        super().__init__(mode, *args, **kwargs)
         self.map_encode = nn.Linear(MAP_TOKEN, self.personal[0].in_features)
 
     def forward(self, obs, c, a_prev_onehot, map_tok, map_vis):
         """``e [B, N, h]``; ``map_tok [B, N, 8, 9]``, ``map_vis [B, N, 8]`` (agent i's own map); ``obs['e']`` None: map only (v4.4)."""
+        if self.mode == 'B':                                                           # own token, own tracks (v4.4: agents only), map
+            B, N = c.shape[:2]
+            own = self.agent_encode(torch.cat([obs['ob_self'], c, a_prev_onehot], -1)).unsqueeze(2)
+            keep = obs['ob_tok'].shape[2] if obs.get('e', 0) is not None else N
+            x = torch.cat([own, self.other_encode(obs['ob_tok'][:, :, :keep]), self.map_encode(map_tok)], 2)
+            vis = torch.cat([torch.ones(B, N, 1, device=c.device), obs['ob_mask'][:, :, :keep], map_vis], -1)
+            n = x.shape[2]
+            return self.personal(self.mha(x.reshape(B * N, n, -1), vis.reshape(B * N, 1, n))).view(B, N, -1)
         ha = self.agent_encode(torch.cat([obs['o'], c, a_prev_onehot], -1))            # [B, N, h]
         he = ha[:, :0] if obs['e'] is None else self.other_encode(obs['e'])            # [B, L, h]
         hm = self.map_encode(map_tok)                                                  # [B, N, 8, h]

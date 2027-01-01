@@ -18,7 +18,7 @@ v4.3 (`dycon43/`) = this minus `Delta_self`: a fixed max rule with a convergence
 (`dycon43/consensus.py:40-63`), so a teammate cannot relay an agent's old own claim back over its fresh proposal.
 
 ### What it needs (inputs)
-- Observations: mode A only (`agent.py:431`), the local keys `o, e, m, c, alive, links, delay` (+ `rc` with the reconnect option, `dycon/modules/agent.py:47`);
+- Observations: mode A (mode B runs with `--ego` since 2027-01-01, never trained), the local keys `o, e, m, c, alive, links, delay` (+ `rc` with the reconnect option, `dycon/modules/agent.py:47`);
   any other key is refused (`agent.py:183`). Observation radius 0.1 L (`dycon/config/dycon.yaml:27`).
 - Messages, every round (`agent.py:247`): the claim table `L [N, 5 + 2]` (p * one-hot job, claimant, round), `known`, `age`,
   `c`, and `psi` (47 = v4's 46: own position, held colour, 8-entry map; + a per-step priority that breaks ties, `agent.py:203`).

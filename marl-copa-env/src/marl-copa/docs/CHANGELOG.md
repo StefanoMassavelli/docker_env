@@ -5,6 +5,16 @@ Newest first. Frozen in every entry:
 - the approved scenario sets (val, val35, S3, S4, S5, D3to5, D5to3, Dvar) and their seeds;
 - the 145-step test protocol.
 
+## 2027-01-01: DyCon v4.5 and v4.6 (code, not trained), ladder steps 2 to 4
+- New packages `dycon45/` (shared learned values, exact solver) and `dycon46/` (learned negotiation), each with a twin without exchange.
+- Ladder configs `dycon4/config/ladder2_radio.yaml`, `ladder3_gru.yaml`, `ladder4_map.yaml`; switches `v4.aq_share_map`, `v4.aq_gru`.
+- `episodes.csv` of plan methods has a new column `same_target` (share of pairs with the same target), v4.5 / v4.6 also
+  `cons_disagree`. Older columns are unchanged.
+- `scripts/oneoff/ceiling_test.py`: what a central planner would add.
+- **Observation mode B for every method** (code only, no training): v4.2, v4.3, v4.4 (need `--ego`), v4.5, v4.6, all ladder steps, stock
+  A-QMIX and COPA (`dycon/baselines.py` `AgentB`; COPA's files are unchanged, its coach still sees everything). Only A-QMIX-full
+  is refused. Mode A outputs are unchanged. Smoke tests: `dycon46/tests/test_mode_b.py`.
+
 ## 2027-01-01: harder test maps, solid robots, invader slots (defaults unchanged)
 - New test sets `S5_scarce`, `S5_scarce_inv2`, `S5_scarce_inv3`: 4 resources (one per colour and one of a random colour), back 15
   steps after the pick-up (`dycon/scenarios_scarce.py`, `dycon/env/multi_invader.py`). Test only.

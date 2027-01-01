@@ -153,9 +153,8 @@ def validate(cfg):
         raise ValueError('--pose-sigma and --heading-sigma must be >= 0')
     if cfg.obs.get('fov_noise_deg', 0):
         raise ValueError('--fov-noise is a documented stub and is not implemented yet (it must be 0)')
-    if cfg.obs.mode == 'B' and cfg.method != 'dycon':
-        raise ValueError('Observation mode B is implemented for the DyCon encoder only '
-                         '(the COPA baselines use the unmodified COPA encoder)')
+    if cfg.obs.mode == 'B' and cfg.method == 'aqmix_full':
+        raise ValueError('A-QMIX-full sees every entity: observation mode B does not apply to it')
     if not isinstance(cfg.consensus.K, int) or cfg.consensus.K < 0:
         raise ValueError('consensus.K must be a non-negative integer')
     for key in ('alpha', 'eps'):

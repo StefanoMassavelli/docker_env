@@ -1,5 +1,8 @@
 # dycon43 changelog
 
+## 2027-01-01
+- Mode B with `--ego` (2027-01-01), as v4.2.
+
 ## 1.0.0 = DyCon v4.3 (2026-12-17/18)
 **Requested by the user** (2026-12-17: "a consensus that is a set rule, not learned, with a proven convergence"; the
 order of the rule is the user's decision of 2026-12-18).

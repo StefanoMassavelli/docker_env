@@ -132,7 +132,7 @@ class TestConfigAndEnv(unittest.TestCase):
         with self.assertRaises(ValueError):
             from_cli(['--obs-mode', 'B', '--p-d', '0'])
         with self.assertRaises(ValueError):
-            from_cli(['--obs-mode', 'B', '--method', 'copa'])          # baselines: mode B not implemented
+            from_cli(['--obs-mode', 'B', '--method', 'aqmix_full'])    # it sees everything
 
     def test_noise_always_on(self):
         """Per-episode draws of the scenario are used; fixed values replace them (sigma in metres)."""

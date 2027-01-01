@@ -203,10 +203,14 @@ def check_config(cfg):
     """Refuse configurations this baseline does not implement."""
     if cfg.obs.mode == 'B' and (not cfg.obs.get('ego', False) or cfg.v4.get('full_mask')):
         raise ValueError('the A-QMIX+comm baseline in observation mode B needs --ego (maps in a common frame) and a local mask')
-    if int(cfg.model.n_roles) != M_DUMMY:
-        raise ValueError('the A-QMIX+comm baseline needs model.n_roles = %d (dummy plan outputs)' % M_DUMMY)
+    plan = bool((cfg.get('v45') or {}).get('enabled'))         # DyCon v4.5 / v4.6 build on this agent and add a plan
+    if int(cfg.model.n_roles) != (tasks.N_JOBS if plan else M_DUMMY):
+        raise ValueError('the A-QMIX+comm baseline needs model.n_roles = %d (dummy plan outputs); v4.5 and v4.6 need the %d jobs'
+                         % (M_DUMMY, tasks.N_JOBS))
     share = bool(cfg.v4.get('aq_share_map', True))
     want = tasks.D_PSI if share or not cfg.v4.get('aq_comm') else MATE_PSI
+    if plan:
+        want = MATE_PSI + 10 * tasks.MAP_FIELDS                # the map with three invader slots
     if int(cfg.assumptions.d_psi) != want:
         raise ValueError('the A-QMIX+comm baseline needs assumptions.d_psi = %d here' % want)
     if cfg.reconnect.mode != 'off':

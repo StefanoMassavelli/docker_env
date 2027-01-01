@@ -297,7 +297,8 @@ def _bytes_one_round(rows, cfg, d_c):
     """Bytes of one round: user formula with K = 1."""
     from dycon.comm import message_bytes
     from dycon.config import psi_size
-    return message_bytes(rows, 1, d_c, psi_size(cfg), cfg.model.n_roles,   # + 4 under --invader-psi
+    row = (cfg.get('v45') or {}).get('row_floats') or cfg.model.n_roles    # v4.5: a row = position, load, skills, gains
+    return message_bytes(rows, 1, d_c, psi_size(cfg), row,   # + 4 under --invader-psi
                          cfg.channel.bytes_per_float, cfg.assumptions.age_bytes_per_row)
 
 

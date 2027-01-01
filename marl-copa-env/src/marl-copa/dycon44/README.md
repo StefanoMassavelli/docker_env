@@ -42,7 +42,7 @@ measures the maps.
 
 ## Limits
 - One hop: a teammate two hops away, or its past, never reaches my map.
-- One invader slot; mode A only.
+- One invader slot. Mode B runs (with `--ego`) but was never trained.
 - 4 radio rounds per step instead of 3 (decision D9), so the comparison with v4.2 / v4.3 also gives v4.4 one more chance
   per step to hear a teammate under packet loss.
 - The communication-volume metric counts the full message size in every round, so it overstates v4.4: its claim

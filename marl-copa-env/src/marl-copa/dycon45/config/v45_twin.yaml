@@ -1,0 +1,35 @@
+# DyCon v4.5 twin without exchange = paper ladder step 6 (map still shared).
+# Everything else = ladder step 5 (dycon4/config/aq_comm.yaml). Agent: dycon45/agent.py.
+v4:
+  enabled: true            # dycon4 patches on (v4 results root, the agent factory)
+  baseline: aq             # the v4.5 agent extends AQAgent (ladder step 5)
+  aq_map: true             # the own v4 map as 8 extra observation tokens
+  aq_comm: true            # v4's radio: maps merged over K rounds + one token per heard teammate
+  full_mask: false         # observation tokens under the global mask M* (A-QMIX-full)
+  job_explore: false       # v4 switch, not used: v4.5 explores by claiming a random task in its own row
+  lambda_job: 0.0          # v4 job loss, not used
+model:
+  n_roles: 5               # the 5 job names of v4 (harvest red / green / blue, intercept, scout)
+  q_read_psi: false
+  invader_psi: false
+assumptions:
+  d_psi: 56                # position, held colour and the map with three invader slots
+consensus:
+  K: 3                     # radio rounds per step (v4 radio)
+loss:
+  use_acc: false           # TD + the three losses of v4.5
+  use_mi: false
+  use_coh: false
+  use_balance: false
+  use_target: false
+  lambda_div: 0.0
+  lambda_cap: 0.0
+training:
+  legacy: true             # no DyCon plan statistics / gradient ratios / plan guard
+reconnect:
+  mode: 'off'              # no steering of isolated agents (A-QMIX has none)
+v45:
+  enabled: true
+  encoder: tokens
+  exchange: false          # the gains are not sent; every robot predicts its teammates and runs the same solver alone
+  row_floats: 11

@@ -254,7 +254,9 @@ class TestStrategy(unittest.TestCase):
                     self.assertEqual(z[k].shape[:2], (12, 2))
                 alive = z['alive']
                 diag = np.array([[z['B_cert'][t, 1, i, i] for i in range(z['alive'].shape[1])] for t in range(12)])
-                self.assertTrue(np.all(diag[alive] == 1.0))
+                held = np.array([[z['B_job'][t, 1, i, i] >= 0 for i in range(z['alive'].shape[1])] for t in range(12)])
+                self.assertTrue(np.all(diag[alive & held] == 1.0))              # an expired claim leaves the own best job
+                self.assertTrue(held[:5][alive[:5]].all())
             d = strategy.load_json(tmp, 1000)
             for k in ('B_job', 'B_cert', 'B_src', 'B_slot', 'own_soft', 'rounds'):
                 self.assertIn(k, d)

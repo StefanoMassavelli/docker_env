@@ -12,6 +12,7 @@
 | `dycon/` | shared base: environment, radio, trainer, evaluation, dashboards |
 | `dycon4/` | DyCon v4, and the A-QMIX baselines with memory, map and radio |
 | `dycon42/`, `dycon43/`, `dycon44/` | DyCon v4.2, v4.3, v4.4 (each README: what it does, inputs, learned parts, results) |
+| `dycon45/`, `dycon46/` | DyCon v4.5 (shared learned values, exact plan) and v4.6 (learned negotiation); in training since January 2027 |
 | `ablations/<method>/<test>/` | 6-seed tests, one folder per test |
 | `results/<date>_<name>/` | 12-seed runs, campaigns, tables and figures ([guide](results/README.md)) |
 | `_review/` | strict reviews of the methods |

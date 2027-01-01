@@ -1,0 +1,15 @@
+# DyCon v4.5 section, added to the configuration at load time by dycon45/install.py (v4.6 uses it too).
+v45:
+  enabled: false           # true (dycon45/config/v45*.yaml, user 2027-01-01) = ladder step 5 + shared values + exact solver
+  encoder: tokens          # tokens = ladder step 5's encoder (map and teammates are tokens); local = v4.2's information flow
+                           # (they reach the action only through the plan); own skills are an input in both
+  exchange: true           # false = the twin without exchange (ladder step 6): gains are not sent, teammates are predicted
+  values: learned          # learned; hand = hand-written values (ladder step 7, dycon45/tasks45.py)
+  sync_delay: true         # with message delay d every robot plans with its own row of d steps ago, the one the others hold
+  row_ttl: 6               # steps a received row is used as it is (3 hops x delay 2); later the predictor fills in
+  forget: 20               # steps after which a silent robot leaves the plan
+  lambda_val: 0.1          # L_val: own gains vs dQ_tot/dQ_i (max Q_i(task) - max Q_i(private option)), MSE
+  lambda_pred: 0.1         # L_pred: predicted gains of a teammate vs its own gains, MSE
+  lambda_int: 0.1          # L_int: second output vs the first landmark really used in the next 12 steps
+  int_delay: 8             # windows are pushed this many steps late, for the label of L_int
+  row_floats: 20           # numbers per row on the radio, for the byte counter (11 without the gains)

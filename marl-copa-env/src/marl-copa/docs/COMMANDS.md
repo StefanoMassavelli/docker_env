@@ -493,6 +493,13 @@ default, or `dycon44/config/v44_learned.yaml`; `dycon44/README.md`). Quality of 
 for any v4 / v4.2 / v4.3 / v4.4 run:
 `CUDA_VISIBLE_DEVICES= python3 -B -m dycon44.map_quality --tags tr_A_v42 tr_A_v43 tr_A_v44_rule tr_A_v44_learned`.
 
+**DyCon v4.5 and v4.6** (`dycon45/`, `dycon46/`, user 2027-01-01): the same commands with `dycon45` or `dycon46`
+(`--config dycon45/config/v45.yaml` or `dycon46/config/v46.yaml` by default; other arms in the two READMEs). Tests:
+`CUDA_VISIBLE_DEVICES= python3 -B -m unittest discover -s dycon45/tests -t .`, and the same with `dycon46`.
+
+**Ladder steps 2 to 4** (A-QMIX with radio, memory, own map): `python3 -B -m dycon4.run_seeds --tag TAG --config
+dycon4/config/ladder2_radio.yaml` (`ladder3_gru.yaml`, `ladder4_map.yaml`).
+
 **Archived or removed on 2026-12-17:** `dycon5/` (now `archive/v5/dycon5/`), v4.2 latent (`archive/v5/`), `dycon_mag1/`,
 `dycon_mag2/`, `dycon_mag3/` (git history; design `archive/mag/MAGNET_IMPLEMENTATION.md`), and the finished chain scripts.
 Their command lines above are kept as a record and marked "(archived/removed 2026-12-17)".

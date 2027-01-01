@@ -60,7 +60,7 @@ class V43Agent(V42Agent):
         a1 = alive.unsqueeze(-1)
         c = (obs['c'] - 0.5) * a1
         a_oh = F.one_hot(state['a'], self.na).float()
-        enc_in = dict(obs, o=obs['o'] * a1)
+        enc_in = dict(obs, o=obs['o'] * a1) if self.mode == 'A' else obs
         e = self.encode(enc_in, c if self.c_in_encoder else torch.zeros_like(c), a_oh) * a1
         cons, prm, m = self.consensus, self.prm, self.m
         B, N = alive.shape

@@ -10,10 +10,11 @@ One step of :class:`ShareObs`, in front of the unchanged step of v4.3 (rule) or 
    position, held colour, c and the claims, and no sightings.
 
 The observation message has the usual message fields (psi = a map holding only this step's sightings, no claims), so the
-recorder and the replay need no change. Mode A only.
+recorder and the replay need no change. Mode B (with --ego): the cone's landmark tracks enter only through the map.
 """
 import torch
 
+from dycon.env.sensing import self_dim
 from dycon4 import tasks
 from dycon4.agent_noplan import MapTokenEncoder, map_tokens
 from dycon42.agent import PRIO_SALT
@@ -52,8 +53,11 @@ def observe_reported(M, psi_in, direct, delay, prm, alive):
     take = saw * older
     # seen-empty: the entry, where it was when the sender looked, is inside the sender's view, and the sender saw nothing
     then = shift_invader(pos, -d)
-    near = ((then.unsqueeze(2) - psi_in[..., :2].view(B, 1, N, 1, 2)).norm(dim=-1) <= prm.view).float()
-    gone = (heard * near * (1 - saw_l)).amax(2) * info * pres * older * (1 - saw)
+    if prm.view is None:                                                               # mode B: a cone cannot say "empty"
+        gone = torch.zeros_like(info)
+    else:
+        near = ((then.unsqueeze(2) - psi_in[..., :2].view(B, 1, N, 1, 2)).norm(dim=-1) <= prm.view).float()
+        gone = (heard * near * (1 - saw_l)).amax(2) * info * pres * older * (1 - saw)
     gone = torch.cat([torch.zeros_like(gone[..., :1]), gone[..., 1:]], -1)             # never home
     info = torch.maximum(info, take)
     pres = torch.maximum(pres, take) * (1 - gone)
@@ -71,8 +75,9 @@ class ShareObs:
         super().__init__(cfg, dims)
         self.K = int(cfg.consensus.K) - 1              # claim rounds; radio round 0 carries the observations
         self.encoder = MapTokenEncoder(dims['observation_dim'], self.d_c, dims['entity_dim'], self.na, self.hidden,
-                                       cfg.model.n_head)
-        del self.encoder.other_encode                  # the landmarks enter only as map entries
+                                       cfg.model.n_head, mode=self.mode, self_dim=self_dim(bool(cfg.obs.get('ego', False))))
+        if self.mode == 'A':
+            del self.encoder.other_encode              # the landmarks enter only as map entries
         self._map = None                               # this step's map, set before the base step
 
     def encode(self, enc_in, c, a_oh):

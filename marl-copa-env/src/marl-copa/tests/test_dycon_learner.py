@@ -151,11 +151,11 @@ class TestConfig(unittest.TestCase):
         for key in cfg.assumptions:
             self.assertIn(key, report)
 
-    def test_mode_B_refused_for_baselines(self):
-        """Observation mode B exists for the DyCon encoder only."""
+    def test_mode_B_refused_for_aqmix_full(self):
+        """A-QMIX-full sees everything, so onboard sensing does not apply to it."""
         from dycon.config import load
         with self.assertRaises(ValueError):
-            load(overrides={'method': 'copa', 'obs': {'mode': 'B'}})
+            load(overrides={'method': 'aqmix_full', 'obs': {'mode': 'B'}})
 
     def test_T_r_anneal(self):
         """T_r goes from 1.0 to 0.3 (linear or exponential) and stays at 0.3."""

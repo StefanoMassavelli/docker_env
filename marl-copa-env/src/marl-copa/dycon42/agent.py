@@ -187,7 +187,7 @@ class V42LatentAgent(V5Agent):
         a1 = alive.unsqueeze(-1)
         c = (obs['c'] - 0.5) * a1
         a_oh = F.one_hot(state['a'], self.na).float()
-        enc_in = dict(obs, o=obs['o'] * a1)
+        enc_in = dict(obs, o=obs['o'] * a1) if self.mode == 'A' else obs
         e = self.encode(enc_in, c if self.c_in_encoder else torch.zeros_like(c), a_oh) * a1
         cons, prm, m = self.consensus, self.prm, self.m
         B, N = alive.shape
@@ -428,8 +428,8 @@ def v42_losses(agent, b):
 
 def check_config(cfg):
     """Refuse settings v42 does not implement."""
-    if cfg.obs.mode != 'A':
-        raise ValueError('DyCon v4.2 is implemented for observation mode A only')
+    if cfg.obs.mode == 'B' and not cfg.obs.get('ego', False):
+        raise ValueError('DyCon v4.2 in observation mode B needs --ego: the map is shared in a common frame')
     if str(cfg.v5.job_mode) != 'latent':
         raise ValueError('DyCon v4.2 needs v5.job_mode: latent (fully latent jobs)')
     if str(cfg.v42.get('jobs', 'latent')) != 'explicit':

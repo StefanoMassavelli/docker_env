@@ -1,5 +1,8 @@
 # dycon42 changelog
 
+## 2027-01-01
+- Mode B with `--ego` (2027-01-01): the encoder reads the sensor tokens. Mode A is unchanged, never trained in mode B.
+
 ## 6.4.0 (2026-12-17/18): self-contained, seven ablation switches, new results root
 **Requested by the user** (2026-12-17): archive v5, remove Mag, repeat the v4 learning-layer ablations on v4.2, one
 dated results layout. Every default keeps v4.2 unchanged, with the same seeded weights (`tests/test_v42_ablations.py`).

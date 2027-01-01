@@ -147,8 +147,9 @@ class CopaPolicy:
         copa_cfg: COPA-style config namespace.
         device: Torch device.
     """
-    def __init__(self, mac, coach, copa_cfg, device):
-        """Store the networks."""
+    def __init__(self, mac, coach, copa_cfg, device, pack=None):
+        """Store the networks; ``pack`` (mode B): what replaces the mask ``m`` (:func:`dycon.baselines.pack_b`)."""
+        self.pack = pack
         self.mac, self.coach, self.cfg, self.device = mac, coach, copa_cfg, device
 
     def reset(self, obs):
@@ -162,7 +163,7 @@ class CopaPolicy:
     @torch.no_grad()
     def act(self, obs, epsilon, T_r=None, evaluate=False):
         """COPA step: coach every ``centralized_every`` steps, then ``Agent.step``."""
-        m = obs['ms'] if 'full' in self.cfg.method else obs['m']
+        m = self.pack(obs) if self.pack else obs['ms'] if 'full' in self.cfg.method else obs['m']
         o_, e_, c_, m_, ms_ = self.mac.tensorize(obs['o'], obs['e'], obs['c'], m, obs['ms'])
         self.broadcasts = 0
         if self.coach is not None and self.t % self.cfg.centralized_every == 0:

@@ -226,10 +226,10 @@ class TestRunSeedsCli(unittest.TestCase):
 
     @unittest.skipUnless(HAS_TORCH, 'PyTorch not installed; run inside the container')
     def test_invalid_forwarded_flag_fails_early(self):
-        """Mode B with a COPA baseline is rejected before any job starts."""
+        """Mode B with A-QMIX-full is rejected before any job starts."""
         from dycon.run_seeds import main
         with self.assertRaises(ValueError):
-            main(['--tag', 'unit_dry', '--dry_run', '--methods', 'copa', '--obs_mode', 'B'])
+            main(['--tag', 'unit_dry', '--dry_run', '--methods', 'aqmix_full', '--obs_mode', 'B'])
 
 
 if __name__ == '__main__':

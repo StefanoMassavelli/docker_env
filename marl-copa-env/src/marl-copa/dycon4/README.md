@@ -11,7 +11,7 @@ Paths in brackets: the new results layout (`scripts/oneoff/reorganize_20261217_d
 - **Plan-path arms:** `agent_noplan.py` (noplanQ: `Q = MLP(h)`, the plan is computed but never reaches the action) and `agent_auxq.py` (auxQ: noplanQ + an auxiliary critic that reads the plan, used only for training). Why: is the plan useful as an *input* or only as a *training signal*?
 
 ### What it needs (inputs)
-- **Observations, local only** (`dycon/modules/agent.py:46-49`; the agent refuses anything else, `dycon4/agent.py` `forward_step`): mode A `o, e, m, c, alive, links, delay`; mode B needs `--ego` (`dycon4/agent.py` `check_config`). The baselines are mode A only (`dycon4/aqmix_comm.py:178`).
+- **Observations, local only** (`dycon/modules/agent.py:46-49`; the agent refuses anything else, `dycon4/agent.py` `forward_step`): mode A `o, e, m, c, alive, links, delay`; mode B needs `--ego` (`dycon4/agent.py` `check_config`). The A-QMIX baselines also run in mode B with `--ego` since 2027-01-01 (never trained in it).
 - **Messages:** id, c (4), ψ (46 numbers, `assumptions.d_psi`), the plan rows; maps are merged after every round. Radio cost M7 = 4K Σ_i (1 + 4 + 46 + 5|S_i|) bytes per step.
 - **Config:** `dycon/config/dycon.yaml` + `dycon4/config/defaults.yaml` (`v4:` section) + an overlay (`v4.yaml`, or `aq_*.yaml` / `aqf_*.yaml`, `v4_noplanq.yaml`, `v4_auxq.yaml`, ablation overlays). K = 3, α = 0.7, ε = 0.5 (`dycon/config/dycon.yaml:101-103`).
 - **Training-only data (CTDE):** replay windows that also carry the map state (`dycon4/install.py:96`); the QMIX mixer reads the global state (o, e, c of all agents) and the global mask M* (`dycon/learner.py:279-287`).

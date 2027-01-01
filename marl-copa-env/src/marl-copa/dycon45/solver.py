@@ -12,7 +12,7 @@ import functools
 
 import torch
 
-SCALE = 1000                # gains are compared with 3 decimals
+SCALE = 10 ** 5             # gains are compared with 5 decimals (early in training they are about 0.001)
 LIMIT = 10 ** 9             # |gain| bound after scaling; also "impossible"
 
 

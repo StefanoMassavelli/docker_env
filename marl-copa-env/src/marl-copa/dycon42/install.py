@@ -193,6 +193,10 @@ def install():
                 if 'lm_alive' not in self.keys:          # true landmark activity: the L_map label (training only)
                     self.keys = self.keys + ('lm_alive',)
 
+        def label(self, seq, start):
+            """Intent label of the window that starts at ``seq[start]`` (``seq[-1]`` = 12 steps later); v4.5 replaces it."""
+            return intent_labels(seq[-1], self.r_reach)
+
         def windows(self, t):
             return [compact_window(w) for w in self._windows(t)]
 
@@ -221,7 +225,7 @@ def install():
                         w.update({'s0_' + k: v for k, v in win[0]['state'].items()})
                         w.update(self._history(pre, win[0]))
                     n = np.asarray(win[0]['alive']).shape[0]
-                    w['intent_label'] = intent_labels(seq[-1], self.r_reach) if labelled else \
+                    w['intent_label'] = self.label(seq, end - self.W) if labelled else \
                         np.full(n, -1, dtype=np.int64)
                     out.append(w)
             return out
