@@ -2,7 +2,8 @@
 v45:
   enabled: false           # true (dycon45/config/v45*.yaml, user 2027-01-01) = ladder step 5 + shared values + exact solver
   encoder: tokens          # tokens = ladder step 5's encoder (map and teammates are tokens); local = v4.2's information flow
-                           # (they reach the action only through the plan); own skills are an input in both
+                           # (they reach the action only through the plan); goal = memory and values as tokens, but the action
+                           # network reads only the robot itself, the teammates in sight and its task; own skills are an input in all
   exchange: true           # false = the twin without exchange (ladder step 6): gains are not sent, teammates are predicted
   values: learned          # learned; hand = hand-written values (ladder step 7, dycon45/tasks45.py)
   sync_delay: true         # with message delay d every robot plans with its own row of d steps ago, the one the others hold

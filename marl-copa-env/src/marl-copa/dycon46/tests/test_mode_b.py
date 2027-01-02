@@ -21,8 +21,9 @@ ROOT = Path(__file__).resolve().parents[2]
 DYCON = ['dycon4/config/v4.yaml', 'dycon4/config/ladder2_radio.yaml', 'dycon4/config/ladder3_gru.yaml',
          'dycon4/config/ladder4_map.yaml', 'dycon4/config/aq_comm.yaml', 'dycon42/config/v42.yaml', 'dycon43/config/v43.yaml',
          'dycon44/config/v44_rule.yaml', 'dycon44/config/v44_learned.yaml', 'dycon45/config/v45.yaml',
-         'dycon45/config/v45_local.yaml', 'dycon45/config/v45_twin.yaml', 'dycon45/config/v45_hand.yaml',
-         'dycon46/config/v46.yaml', 'dycon46/config/v46_twin.yaml']
+         'dycon45/config/v45_local.yaml', 'dycon45/config/v45_goal.yaml',
+         'dycon45/config/v45_twin.yaml', 'dycon45/config/v45_hand.yaml',
+         'dycon46/config/v46.yaml', 'dycon46/config/v46_goal.yaml', 'dycon46/config/v46_twin.yaml']
 
 
 class NoLog:

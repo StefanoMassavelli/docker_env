@@ -20,6 +20,8 @@ same rows, so they compute the same plan, and no two of them share an exclusive 
 Arms: ``exchange: false`` (twin, ladder step 6): the gains are not sent; the teammates' rows always come from the predictor.
 ``values: hand`` (ladder step 7): :func:`dycon45.tasks45.hand_values` in place of both networks.
 ``encoder: local``: map and teammates are not tokens of the encoder (v4.2's information flow), own skills still are.
+``encoder: goal`` (user 2027-01-02): values and memory as ``tokens``, but the action network reads only the robot itself, the
+teammates in sight and its task (:meth:`V45Agent.act_state`). Resources and invaders reach the action only through the plan.
 
 Training (:func:`value_losses`): the value's target is ``dQ_tot/dQ_i (max_a Q_i(task k) - max_a Q_i(private)) / UNIT``, which
 makes the gains of different robots comparable. Exploration: with probability eps a robot claims one random task.
@@ -28,6 +30,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from dycon.modules.encoder import MHA
 from dycon.modules.agent import LOCAL_KEYS
 from dycon.modules.consensus import PlanConsensus
 from dycon.modules.losses import TargetHead
@@ -92,6 +95,13 @@ class V45Agent(AQAgent):
         if str(g.encoder) == 'local':                       # the map and the teammates reach the action through the plan only
             self.use_map = self.use_comm = False
             del self.map_encode, self.mate_encode
+        self.goal = str(g.encoder) == 'goal'
+        if self.goal:                                       # the action network's own, narrow encoder
+            d_own = self.agent_encode.in_features
+            self.act_encode = nn.Linear(d_own, h)
+            self.act_mate = nn.Linear(self.other_encode.in_features if self.mode == 'B' else d_own, h)
+            self.act_mha = MHA(input_dim=h, hidden_dim=h, n_heads=cfg.model.n_head)
+            self.act_mlp = nn.Sequential(nn.Linear(h, h), nn.ReLU(), nn.Linear(h, h))
         self.value = TaskNet(h, 2)                          # [gain; score of the intent loss]
         self.private = nn.Linear(h, 1)                      # intent score of the private option
         self.predict = TaskNet(h, 1)                        # a teammate's gains as holder i estimates them
@@ -110,6 +120,24 @@ class V45Agent(AQAgent):
                     alive=alive.clone(), map=tasks.init_map(B, N, dev, N_LM),
                     jseed=torch.randint(0, tasks.HASH_MOD, (B, N)).float().to(dev), jeps=z(B, N),
                     L=z(B, N, N, self.d_row), known=z(B, N, N), age=z(B, N, N), rows=z(B, N, 2, self.d_row))
+
+    def act_state(self, obs, c, a_oh):
+        """``[B, N, h]``: what the action network knows besides its task: own state and skills, teammates in sight.
+
+        No memory, no map, no resource and no invader (``encoder: goal``)."""
+        alive = obs['alive']
+        B, N = alive.shape
+        if self.mode == 'B':
+            own = torch.cat([obs['ob_self'] * alive.unsqueeze(-1), c, a_oh], -1)
+            mates, seen = self.act_mate(obs['ob_tok'][..., :N, :]), obs['ob_mask'][..., :N]
+        else:
+            own = torch.cat([obs['o'] * alive.unsqueeze(-1), c, a_oh], -1)
+            mates, seen = self.act_mate(own).unsqueeze(1).expand(B, N, N, -1), obs['m'][..., :N]
+        seen = seen * (1 - torch.eye(N, device=alive.device))
+        x = torch.cat([self.act_encode(own).unsqueeze(2), mates], 2)                    # [B, N, 1 + N, h]
+        vis = torch.cat([alive.unsqueeze(-1), seen], -1) * alive.unsqueeze(-1)
+        e = self.act_mha(x.reshape(B * N, N + 1, -1), vis.reshape(B * N, 1, N + 1))
+        return self.act_mlp(e).view(B, N, -1) * alive.unsqueeze(-1)
 
     # -------------------------------------------------------------------- rows
     def own_row(self, M, own, hold, c, h_prev, jseed, jeps, alive):
@@ -238,10 +266,11 @@ class V45Agent(AQAgent):
             hard = F.one_hot(mine + 1, N_TASK + 1).float()
             st = (hard + w - w.detach()).unsqueeze(-1)
             z_in, tau_in = (st * z_all).sum(2), (st * tau_all).sum(2)
-        q = self.q_head(torch.cat([h, z_in * a1, tau_in * a1], -1))
+        h_act = self.act_state(obs, c, a_oh) if self.goal else h
+        q = self.q_head(torch.cat([h_act, z_in * a1, tau_in * a1], -1))
         if self.collect and torch.is_grad_enabled():
             with torch.no_grad():
-                x = torch.cat([h.unsqueeze(2).expand(B, N, N_TASK + 1, -1), z_all, tau_all], -1)
+                x = torch.cat([h_act.unsqueeze(2).expand(B, N, N_TASK + 1, -1), z_all, tau_all], -1)
                 V = self.q_head(x).max(-1)[0]                                          # [B, N, 1 + K]
             self._stash.append(dict(gain=gain, intent=intent, private=self.private(h_prev).squeeze(-1), valid=valid, can=can,
                                     diff=V[..., 1:] - V[..., :1], q=q.detach(), alive=alive, g_pred=g_pred, v_pred=v_pred,
@@ -370,8 +399,8 @@ def value_losses(agent, learner, b):
 def check_config(cfg):
     """Refuse settings v4.5 does not implement."""
     g = cfg.v45
-    if str(g['values']) not in ('learned', 'hand') or str(g.encoder) not in ('tokens', 'local'):
-        raise ValueError('v45.values must be learned or hand, v45.encoder tokens or local')
+    if str(g['values']) not in ('learned', 'hand') or str(g.encoder) not in ('tokens', 'local', 'goal'):
+        raise ValueError('v45.values must be learned or hand, v45.encoder tokens, local or goal')
     if not (cfg.v4.get('aq_map') and cfg.v4.get('aq_comm') and cfg.v4.get('aq_share_map', True) and cfg.v4.get('aq_gru', True)):
         raise ValueError('DyCon v4.5 is ladder step 5 plus a plan: v4.aq_map, aq_comm, aq_share_map and aq_gru must be true')
     if str(g['values']) == 'hand' and max(float(g.lambda_val), float(g.lambda_pred), float(g.lambda_int)) > 0:

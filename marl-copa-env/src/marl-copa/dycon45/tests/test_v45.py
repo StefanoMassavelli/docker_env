@@ -149,7 +149,7 @@ class TestTwinAndSkills(unittest.TestCase):
             self.assertEqual(torch.equal(p0[:, others], p1[:, others]), same)
 
     def test_own_skills_change_the_values_and_the_action(self):
-        for name in ('v45', 'v45_local', 'v45_hand'):
+        for name in ('v45', 'v45_local', 'v45_goal', 'v45_hand'):
             _, venv, obs, ag = build(name)
             o = local_view(to_torch(obs, 'cpu'), 'A')
             o['links'] = o['links'] * 0
@@ -167,6 +167,28 @@ class TestTwinAndSkills(unittest.TestCase):
             self.assertTrue(blind.any())
             self.assertTrue(torch.allclose(q0[blind], q1[blind], atol=1e-5), name)     # no radio: the others do not know
             self.assertTrue(torch.equal(m0[0]['L'][:, 1:], m1[0]['L'][:, 1:]), name)
+
+    def test_goal_encoder_sees_resources_only_through_the_task(self):
+        kw = dict(values='hand', lambda_val=0.0, lambda_pred=0.0, lambda_int=0.0)
+        for name, sees in (('v45_goal', False), ('v45', True)):
+            _, venv, obs, ag = build(name, **kw)                                  # hand values: memory cannot move the tasks
+            o = local_view(to_torch(obs, 'cpu'), 'A')
+            o['links'] = o['links'] * 0
+            st = ag.init_state(o['alive'])
+            head = []
+            hook = ag.q_head.register_forward_pre_hook(lambda m, x: head.append(x[0]))
+            other = dict(st, h=torch.randn_like(st['h']))                         # another memory
+            moved = dict(o, e=o['e'] + 0.3, m=torch.cat([o['m'][..., :N], 1 - o['m'][..., N:]], -1))      # other landmarks
+            with torch.no_grad():
+                for x, s in ((o, st), (o, other), (moved, st)):
+                    ag.forward_step(x, s, [], 1.0)
+            hook.remove()
+            for x in head[1:]:
+                self.assertEqual(torch.allclose(head[0][..., :ag.hidden], x[..., :ag.hidden], atol=1e-6), not sees, name)
+            self.assertFalse(torch.equal(head[0][..., ag.hidden:], head[2][..., ag.hidden:]))       # the task does change
+            with torch.no_grad():                                                  # and the action listens to it
+                self.assertFalse(torch.allclose(ag.q_head(head[0]), ag.q_head(torch.cat([head[0][..., :ag.hidden],
+                                                                                          head[2][..., ag.hidden:]], -1))))
 
     def test_three_invaders(self):
         _, venv, obs, ag = build(sets='S5_inv3')
@@ -203,17 +225,18 @@ class TestTraining(unittest.TestCase):
         return L, L._batch_to_torch(b), b
 
     def test_losses_and_gradients(self):
-        L, b, raw = self.batch('v45')
-        self.assertTrue((raw['intent_label'] >= 0).any())
-        loss, named, _ = L.loss_terms(b, 1.0, 0)
-        for k in ('val_loss', 'pred_loss', 'int_loss', 'q_loss', 'int_labelled', 'value_target_abs'):
-            self.assertTrue(torch.isfinite(named[k]).item(), k)
-            self.assertGreater(float(named[k]), 0.0, k)
-        loss.backward()
-        grads = {n: float(p.grad.abs().sum()) for n, p in L.agent.named_parameters() if p.grad is not None}
-        for part in ('value.net', 'value.out', 'private', 'predict', 'q_head', 'map_encode', 'mate_encode', 'rnn'):
-            self.assertGreater(sum(v for n, v in grads.items() if n.startswith(part)), 0.0, part)
-        self.assertEqual(len(L.agent._stash), 0)
+        for name, more in (('v45', ()), ('v45_goal', ('act_encode', 'act_mate', 'act_mha', 'act_mlp'))):
+            L, b, raw = self.batch(name)
+            self.assertTrue((raw['intent_label'] >= 0).any())
+            loss, named, _ = L.loss_terms(b, 1.0, 0)
+            for k in ('val_loss', 'pred_loss', 'int_loss', 'q_loss', 'int_labelled', 'value_target_abs'):
+                self.assertTrue(torch.isfinite(named[k]).item(), k)
+                self.assertGreater(float(named[k]), 0.0, k)
+            loss.backward()
+            grads = {n: float(p.grad.abs().sum()) for n, p in L.agent.named_parameters() if p.grad is not None}
+            for part in ('value.net', 'value.out', 'private', 'predict', 'q_head', 'map_encode', 'mate_encode', 'rnn') + more:
+                self.assertGreater(sum(v for n, v in grads.items() if n.startswith(part)), 0.0, part)
+            self.assertEqual(len(L.agent._stash), 0)
 
     def test_hand_values_train_with_td_only(self):
         L, b, _ = self.batch('v45_hand')
@@ -235,7 +258,7 @@ class TestTraining(unittest.TestCase):
         self.assertGreater(float(same), 0.95)                                    # float16 storage: rare ties may flip
 
     def test_short_training(self):
-        for name in ('v45', 'v45_local_twin'):
+        for name in ('v45', 'v45_local_twin', 'v45_goal'):
             with tempfile.TemporaryDirectory() as tmp:
                 import yaml
                 conf = yaml.safe_load((CONF / (name + '.yaml')).read_text())

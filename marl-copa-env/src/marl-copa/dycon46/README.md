@@ -21,7 +21,8 @@ As v4.5. A row on the radio has 37 numbers instead of 20 (version and hidden mes
 | Config | Arm |
 |---|---|
 | `v46.yaml`, `v46_local.yaml` | v4.6 with the encoder of ladder step 5, or with v4.2's information flow |
-| `v46_twin.yaml`, `v46_local_twin.yaml` | twin: no scores and no hidden messages are sent |
+| `v46_goal.yaml` | with v4.5's encoder `goal`: the action network sees only its own state, teammates in sight and its task |
+| `v46_twin.yaml`, `v46_local_twin.yaml`, `v46_goal_twin.yaml` | twin: no scores and no hidden messages are sent |
 
 ### Where the learning is
 v4.5's three losses, plus two paths into the messages:

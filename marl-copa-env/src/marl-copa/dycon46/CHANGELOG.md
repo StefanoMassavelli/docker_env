@@ -1,5 +1,9 @@
 # Changelog, dycon46
 
+## 1.1.0 (2027-01-02)
+- Encoder `goal` and its configs (`v46_goal*.yaml`): the action network reads only the robot itself, the teammates in sight and its
+  task (user 2027-01-02). The other encoders are unchanged: trained runs replay identically.
+
 ## 1.0.1 (2027-01-02)
 - `v46.lambda_neg` 0.1 -> 1.0 before the first training (200k-step probes).
 

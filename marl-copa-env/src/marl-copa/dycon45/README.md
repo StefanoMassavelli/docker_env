@@ -28,8 +28,9 @@ robots that hear each other directly.
 |---|---|
 | `v45.yaml` | v4.5, encoder of ladder step 5 (map and teammates are tokens) |
 | `v45_local.yaml` | the same with v4.2's information flow: map and teammates reach the action only through the plan |
-| `v45_twin.yaml`, `v45_local_twin.yaml` | twin: gains are not sent, every robot predicts its teammates and solves alone (ladder step 6) |
-| `v45_hand.yaml`, `v45_local_hand.yaml` | hand-written values, same solver (ladder step 7) |
+| `v45_goal.yaml` | the action network reads only the robot itself, the teammates in sight and its task, so the robot needs its plan (`docs/PLAN_NEEDED_PROPOSAL.md`) |
+| `v45_twin.yaml`, `v45_local_twin.yaml`, `v45_goal_twin.yaml` | twin: gains are not sent, every robot predicts its teammates and solves alone (ladder step 6) |
+| `v45_hand.yaml`, `v45_local_hand.yaml`, `v45_goal_hand.yaml` | hand-written values, same solver (ladder step 7) |
 
 ### Where the learning is
 - **Value network**, shared by all robots and tasks. Target: `dQ_tot/dQ_i x (max Q_i(task) - max Q_i(private option))`, so the
@@ -41,7 +42,8 @@ robots that hear each other directly.
 - The solver has no parameters. Exploration: with probability epsilon a robot claims one random task.
 
 ### What it achieves
-Not trained yet.
+S5, 6 seeds, all kept: encoder `tokens` 125.7, as A-QMIX with shared maps (125.3); v4.2 has 150.7 on the same seeds. The trained robots
+do not use their plan: a random task costs nothing (`scripts/oneoff/plan_follow_test.py`). Encoder `goal` answers this; not trained yet.
 
 ## Files
 `agent.py` (step, values, losses), `solver.py` (exact assignment), `tasks45.py` (task list, features, hand-written values),
