@@ -1,0 +1,14 @@
+=== +AQMIX_radio: 12 seeds, median 121.17, removed 1009, 1019
+  seed 1001  reward  123.66  |r - median|   2.48  kept
+  seed 1003  reward  123.85  |r - median|   2.68  kept
+  seed 1005  reward  115.19  |r - median|   5.98  kept
+  seed 1007  reward  121.02  |r - median|   0.15  kept
+  seed 1009  reward  136.01  |r - median|  14.84  REMOVED
+  seed 1011  reward  116.58  |r - median|   4.59  kept
+  seed 1013  reward  126.38  |r - median|   5.21  kept
+  seed 1015  reward  117.87  |r - median|   3.30  kept
+  seed 1017  reward  133.78  |r - median|  12.61  kept
+  seed 1019  reward  104.52  |r - median|  16.65  REMOVED
+  seed 1021  reward  121.32  |r - median|   0.15  kept
+  seed 1023  reward  120.43  |r - median|   0.75  kept
+written to /root/marl-copa/dycon4/config/excluded_seeds.yaml: {'+AQMIX_radio': [1009, 1019]}

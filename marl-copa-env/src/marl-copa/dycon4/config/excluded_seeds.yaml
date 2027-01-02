@@ -104,3 +104,6 @@ tr_AQF_mem:
   1009: "auto rule (user 2026-12-02): 1 farthest from the median of 6 seeds (median 127.6, reward 111.6)"
 'tr_A_v45_local':
   1011: "auto rule (user 2026-12-02): 1 farthest from the median of 6 seeds (median 113.5, reward 101.1)"
+'+AQMIX_radio':
+  1009: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 121.2, reward 136.0)"
+  1019: "auto rule (user 2026-12-02): 2 farthest from the median of 12 seeds (median 121.2, reward 104.5)"
