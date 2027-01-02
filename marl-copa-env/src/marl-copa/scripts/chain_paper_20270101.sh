@@ -2,10 +2,11 @@
 # Trainings of the paper ladder (plan of 2027-01-01, step 9), unattended, in the container:
 #   docker exec -d copa_lab_rtx50 bash /root/marl-copa/scripts/chain_paper_20270101.sh
 #
-#   1. 6 seeds each (1001-1011): v4.5 tokens, v4.5 local; the encoder with the higher S5 mean is used from here on;
-#      then the v4.5 twin, v4.6, the v4.6 twin.
-#   2. to 12 seeds (+ 1013-1023): the better of v4.5 / v4.6 (higher S5 mean, 6 seeds), its twin, and the v4.5 twin (ladder step 6).
-#   3. 12 seeds each: ladder step 7 (hand-written values), then ladder steps 2, 3, 4.
+#   1. 6 seeds each (1001-1011): v4.5 tokens, v4.5 local; the encoder with the higher S5 mean is used from here on.
+#   2. 12 seeds each: ladder steps 2, 3, 4.
+#   3. 6 seeds each: the v4.5 twin, v4.6, the v4.6 twin.
+#   4. to 12 seeds (+ 1013-1023): the better of v4.5 / v4.6 (higher S5 mean, 6 seeds), its twin, and the v4.5 twin (ladder step 6).
+#   5. 12 seeds: ladder step 7 (hand-written values).
 # Every arm through scripts/chain_arm.sh: shared lock, 3 trainings in parallel, S5 on best_val. Outliers: 1 of 6, 2 of 12.
 # Only the normal S5 decides, never the harder maps. Decisions: DATA/decisions.txt (kept when the chain is resumed).
 # Resumable (finished arms are skipped); CHAIN_DRY=1 prints the commands. Needs the host RAM guard (55 GiB).
@@ -84,6 +85,13 @@ arm dycon45 tr_A_v45_local dycon45/config/v45_local.yaml "$SIX" 1 "tr_A_v45 $REF
 ENC=$(choose encoder tr_A_v45 tokens tr_A_v45_local local) || exit 1
 E=; [[ $ENC == local ]] && E=_local
 echo "DECISION encoder $ENC $(date)"
+
+# --- 2. ladder steps 2, 3, 4, twelve seeds each (moved forward on 2027-01-02, the user leaves the order to us)
+arm dycon4 +AQMIX_radio dycon4/config/ladder2_radio.yaml "$SIX $NEW" 2 "$REFS"
+arm dycon4 +AQMIX_gru   dycon4/config/ladder3_gru.yaml   "$SIX $NEW" 2 "$REFS"
+arm dycon4 +AQMIX_map   dycon4/config/ladder4_map.yaml   "$SIX $NEW" 2 "$REFS"
+
+# --- 3. six seeds: the twins and v4.6
 V45=tr_A_v45$E
 arm dycon45 tr_A_v45_twin dycon45/config/v45${E}_twin.yaml "$SIX" 1 "$V45 $REFS"
 arm dycon46 tr_A_v46      dycon46/config/v46$E.yaml        "$SIX" 1 "$V45 $REFS"
@@ -91,7 +99,7 @@ arm dycon46 tr_A_v46_twin dycon46/config/v46${E}_twin.yaml "$SIX" 1 "tr_A_v46 $V
 BEST=$(choose version $V45 v45 tr_A_v46 v46) || exit 1
 echo "DECISION version $BEST $(date)"
 
-# --- 2. twelve seeds: the winner, its twin, ladder step 6
+# --- 4. twelve seeds: the winner, its twin, ladder step 6
 if [[ $BEST == v45 ]]; then twelve dycon45 +v45A dycon45/config/v45$E.yaml $V45
 else
   twelve dycon46 +v46A      dycon46/config/v46$E.yaml        tr_A_v46
@@ -99,9 +107,6 @@ else
 fi
 twelve dycon45 +v45A_twin dycon45/config/v45${E}_twin.yaml tr_A_v45_twin
 
-# --- 3. the other ladder steps, twelve seeds each
+# --- 5. ladder step 7, twelve seeds
 arm dycon45 +v45A_hand  dycon45/config/v45${E}_hand.yaml "$SIX $NEW" 2 "$REFS"
-arm dycon4 +AQMIX_radio dycon4/config/ladder2_radio.yaml "$SIX $NEW" 2 "$REFS"
-arm dycon4 +AQMIX_gru   dycon4/config/ladder3_gru.yaml   "$SIX $NEW" 2 "$REFS"
-arm dycon4 +AQMIX_map   dycon4/config/ladder4_map.yaml   "$SIX $NEW" 2 "$REFS"
 echo "=== all done chain_paper_20270101 $(date)"
