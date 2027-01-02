@@ -1,4 +1,6 @@
-# Proposal: robots that need their plan (2027-01-02, NOT approved, nothing implemented)
+# Proposal: robots that need their plan (2027-01-02)
+
+**Approved by the user on 2027-01-02** (encoder `goal` and the pilot). The pilot runs after ladder step 4.
 
 ## The problem
 A consensus can only pay if the robots act on the plan. Today they hardly do (S5, trained robots, paired):
